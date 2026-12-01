@@ -751,14 +751,14 @@
 <li><strong>+ Icon</strong> adds a label symbol. Choose it in the panel below the canvas:<ul>
 <li><strong>Hourglass</strong>: use by / best before date (ISO 7000-2607; on cosmetics in the EU, Regulation 1223/2009, for products that keep 30 months or less).</li>
 <li><strong>Calendar</strong> and <strong>Clock</strong>: date and time.</li>
-<li><strong>Smiley</strong>, <strong>Snowflake</strong> (keep frozen or cold), <strong>Sun</strong> (keep away from sunlight or heat), the crossed-out <strong>Snowflake</strong> (do not freeze) and <strong>Sun</strong> (protect from sunlight), <strong>Thermometer</strong> (temperature, for example next to a storage range such as 2-8 °C as a text element), <strong>Antibody</strong> and two <strong>Mouse</strong> symbols (front and side view, for animal samples): own drawings, printed as dots like the ISO symbols.</li>
+<li><strong>Smiley</strong>, <strong>Snowflake</strong> (keep frozen or cold), <strong>Sun</strong> (keep away from sunlight or heat), the crossed-out <strong>Snowflake</strong> (do not freeze) and <strong>Sun</strong> (protect from sunlight), <strong>Thermometer</strong> (temperature, for example next to a storage range such as 2-8 °C as a text element), <strong>Antibody</strong> and <strong>Mouse</strong> (animal sample): own drawings, printed as dots like the ISO symbols.</li>
 <li><strong>Factory, outline</strong>: date of manufacture (ISO 7000-2497). <strong>Factory, filled</strong>: manufacturer (ISO 7000-3082), next to name and address.</li>
 <li><strong>Open jar</strong>: period after opening (PAO) on cosmetics that keep longer than 30 months. The months are printed inside the jar, for example <em>12M</em>; enter them under <em>Months in the jar</em>. Use a width of at least 60 dots so the number stays readable.</li>
-<li>The ISO symbols and the jar are the public domain drawings from Wikimedia Commons, printed as dots like an image (they cannot be rotated); thin lines are widened a little at small sizes so they print without gaps. On the canvas they are drawn smooth; the printed dots are the same shapes, at 300 dots per inch. Calendar and clock are drawn with the printer's own lines and circles and can be rotated. Set the width in dots (40 dots are 3.4 mm).</li>
+<li>The ISO symbols and the jar are the public domain drawings from Wikimedia Commons, printed as dots like an image (they turn in 90° steps like images); thin lines are widened a little at small sizes so they print without gaps. On the canvas they are drawn smooth; the printed dots are the same shapes, at 300 dots per inch. Calendar and clock are drawn with the printer's own lines and circles and can be rotated. Set the width in dots (40 dots are 3.4 mm).</li>
 <li>Put the date or text next to the symbol as a text element, for example <code>${DATE}</code>. A symbol alone is not always enough: on food in Germany the words <em>mindestens haltbar bis</em> must be printed, not only the hourglass.</li>
 </ul>
 </li>
-<li><strong>+ Image</strong> adds a picture from a file (PNG, JPEG, GIF, WebP or SVG), for example a logo or licensed ISO symbols. It is printed as black and white dots (ZPL <code>^GF</code>), and the canvas shows exactly these dots. <strong>Width (dots)</strong> sets the size (the height follows the picture; dragging the blue corner works too), <strong>Black below</strong> sets the grey value below which a dot prints black (higher makes it darker; coloured areas may turn black or white). <strong>Replace picture…</strong> keeps size and position. The picture is stored with the template, which makes it larger, and images cannot be rotated. Use pictures with clear contrast, and check small ones with a test print.</li>
+<li><strong>+ Image</strong> adds a picture from a file (PNG, JPEG, GIF, WebP or SVG), for example a logo or licensed ISO symbols. It is printed as black and white dots (ZPL <code>^GF</code>), and the canvas shows exactly these dots. <strong>Width (dots)</strong> sets the size (the height follows the picture; dragging the blue corner works too), <strong>Black below</strong> sets the grey value below which a dot prints black (higher makes it darker; coloured areas may turn black or white). <strong>Replace picture…</strong> keeps size and position. The picture is stored with the template, which makes it larger, and images turn in 90° steps (Rotation). Pictures are sent compressed; a label above about 30,000 characters of ZPL is flagged in the designer and asks before printing, because very large labels can fail to reach the printer. Use pictures with clear contrast, and check small ones with a test print.</li>
 <li><strong>Text blocks</strong>: with a <strong>Block width</strong> above 0, text wraps inside the block, at spaces, in long words after a hyphen and otherwise anywhere, with the chosen alignment. PRINT Studio breaks the lines itself when printing. If the text needs more than <strong>Max. lines</strong>, the label is refused with a message instead of being cut off.</li>
 <li>The <strong>dotted line</strong> is the recommended margin. Elements may cross it, a warning then says that parts near the edge can be cut off. A QR code can start 10 dots below the label edge at the highest.</li>
 <li>The canvas is drawn in your browser, nothing is sent out. The printer's own font differs slightly: check every design with a test print, and that all codes scan. A DataMatrix code cannot contain a backtick character.</li>
@@ -1268,6 +1268,9 @@ function onPrinterChange(lid) {
   modeSel().printer = lid;
   save();
 }
+
+/** Labels above this many characters of ZPL (mostly pictures) are flagged: the print path to the printer has size limits. */
+const LABEL_ZPL_WARN = 30000;
 
 /** Jobs above this size ask for confirmation before printing. */
 const LARGE_JOB = 500;
@@ -3859,6 +3862,8 @@ async function printLabelsInner() {
     return { id: uid(), data: single?.set ? withCopies(data, single.set) : data };
   });
   if (zplIssues.length) return setStatus(`Not printed: ${zplIssues[0]}`, 'error');
+  const biggest = Math.max(...payload.map(p => p.data.length));
+  if (biggest > LABEL_ZPL_WARN && !await askConfirm(`One label is ${Math.round(biggest / 1000)},000 characters of ZPL (mostly pictures). Labels this large can fail to reach the printer. Print anyway?`, { title: 'Large label', ok: 'Print anyway' })) return;
   const copies = payload.map(p => labelCopies(p.data));
   const total = copies.reduce((a, b) => a + b, 0);
   const tooMany = copies.findIndex(c => c > PQ_MAX_PER_LABEL || c < 1);
@@ -3993,11 +3998,12 @@ async function printLabelsInner() {
     msg = `Printer problem: ${problem}`;
   }
   const again = [...unsureIdx, ...badIdx, ...notSent];
+  const lbl = list => (list.length === 1 ? 'Label ' : 'Labels ') + jobRanges(list), was = list => (list.length === 1 ? 'was' : 'were');
   const parts = [msg + '.'];
   if (okIdx.length) parts.push(`${okIdx.length} of ${n} labels printed (labels ${jobRanges(okIdx)}).`);
-  if (unsureIdx.length) parts.push(`Labels ${jobRanges(unsureIdx)} may or may not have printed: check the printer and the printed labels before printing them again.`);
-  if (badIdx.length) parts.push(`Labels ${jobRanges(badIdx)} were not printed.`);
-  if (notSent.length) parts.push(`Labels ${jobRanges(notSent)} were not sent.`);
+  if (unsureIdx.length) parts.push(`${lbl(unsureIdx)} may or may not have printed: check the printer and the printed ${unsureIdx.length === 1 ? 'label' : 'labels'} before printing again.`);
+  if (badIdx.length) parts.push(`${lbl(badIdx)} ${was(badIdx)} not printed.`);
+  if (notSent.length) parts.push(`${lbl(notSent)} ${was(notSent)} not sent.`);
   if (!okIdx.length && !unsureIdx.length) parts.push('No label was printed.');
   // Prefill the range with what may be missing, so the retry is one click.
   if (again.length && again.length < n) {
@@ -5107,7 +5113,7 @@ function sanitizeDesign(d) {
       const src = typeof e.src === 'string' && e.src.length < 3e6 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(e.src) ? e.src : '';
       const bits = typeof e.bits === 'string' && /^[0-9A-F]*$/.test(e.bits) && e.bits.length === Math.ceil(w / 8) * h * 2 ? e.bits : '';
       const sym = Object.hasOwn(dzSymbols(), e.sym) && dzSymbols()[e.sym].svg ? e.sym : '';   // a library symbol, kept for the picker
-      if (src && bits) out.elements.push({ id: 'e' + i, type: 'img', x: num(e.x, 0, 4000, 0), y: num(e.y, 0, 4000, 0), rot: 'N', data: '', size: w, sw, sh, threshold: num(e.threshold, 1, 254, 128), src, bits,
+      if (src && bits) out.elements.push({ id: 'e' + i, type: 'img', x: num(e.x, 0, 4000, 0), y: num(e.y, 0, 4000, 0), rot: ['N', 'R', 'I', 'B'].includes(e.rot) ? e.rot : 'N', data: '', size: w, sw, sh, threshold: num(e.threshold, 1, 254, 128), src, bits,
         ...(sym ? { sym } : {}), ...(sym && dzSymbols()[sym].label ? { label: String(e.label ?? '').replace(/[\r\n]/g, '').slice(0, 6) } : {}) });
       return;
     }
@@ -5253,6 +5259,47 @@ function designField(e) {
   return `${needs ? '^FH_' : ''}^FD${e.type === 'qr' ? 'LA,' : ''}${body}^FS`;
 }
 
+/**
+ * Zebra's ASCII compression for ^GFA data (row by row): a run of the same hex
+ * digit becomes a count letter plus the digit (G–Y = 1–19, g–z = 20–400),
+ * "," fills the rest of a row with 0, "!" with F, and ":" repeats the row
+ * above. Pictures with plain areas shrink 5 to 10 times, so labels with
+ * images stay small enough to reach the printer.
+ */
+function gfaCompress(hex, bpr) {
+  const n = bpr * 2, rows = [];
+  const count = k => { let c = ''; while (k >= 400) { c += 'z'; k -= 400; } if (k >= 20) { c += String.fromCharCode(102 + Math.floor(k / 20)); k %= 20; } if (k) c += String.fromCharCode(70 + k); return c; };
+  let prev = null;
+  for (let i = 0; i < hex.length; i += n) {
+    const row = hex.slice(i, i + n);
+    if (row === prev) { rows.push(':'); continue; }
+    prev = row;
+    let body = row, tail = '';
+    const m = /(0+|F+)$/.exec(body);
+    if (m) { body = body.slice(0, -m[1].length); tail = m[1][0] === '0' ? ',' : '!'; }
+    rows.push(body.replace(/(.)\1*/g, r => (r.length > 1 ? count(r.length) : '') + r[0]) + tail);
+  }
+  return rows.join('');
+}
+
+/**
+ * The dots of a picture turned in 90° steps like a field (R = clockwise), as
+ * ZPL cannot turn ^GF graphics itself. Returns the new hex rows and size.
+ */
+function rotateBits(hex, w, h, rot) {
+  if (rot === 'N') return { hex, w, h };
+  const bpr = Math.ceil(w / 8), on = (x, y) => (parseInt(hex.substr((y * bpr + (x >> 3)) * 2, 2), 16) >> (7 - (x & 7))) & 1;
+  const [W, H] = rot === 'I' ? [w, h] : [h, w], nbpr = Math.ceil(W / 8);
+  const src = { R: (x, y) => [y, h - 1 - x], I: (x, y) => [w - 1 - x, h - 1 - y], B: (x, y) => [w - 1 - y, x] }[rot];
+  let out = '';
+  for (let y = 0; y < H; y++) for (let b = 0; b < nbpr; b++) {
+    let v = 0;
+    for (let k = 0; k < 8; k++) { const x = b * 8 + k; if (x < W && on(...src(x, y))) v |= 128 >> k; }
+    out += v.toString(16).toUpperCase().padStart(2, '0');
+  }
+  return { hex: out, w: W, h: H };
+}
+
 /** Height in dots of an image element of width w, keeping the picture's proportions. */
 function imgHeight(w, sw, sh) { return Math.max(1, Math.round(w * sh / sw)); }
 
@@ -5374,8 +5421,6 @@ function dzSymbols() {
       svg: '<g transform="translate(-2 -22)" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M43.5 95V54L20 30.5"/><path d="M56.5 95V54L80 30.5"/><path d="M30 56L11 37"/><path d="M70 56L89 37"/></g>' },
     mouse: { name: 'Mouse: animal sample', w: 100, h: 90,
       svg: '<path d="M28 55L6 49M28 61L5 62M29 67L8 75M72 55L94 49M72 61L95 62M71 67L92 75" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="25" r="16" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="25" cy="25" r="8.5"/><circle cx="75" cy="25" r="16" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="75" cy="25" r="8.5"/><circle cx="50" cy="54" r="29" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="40" cy="50" r="4"/><circle cx="60" cy="50" r="4"/><circle cx="50" cy="59" r="3.6"/><path d="M42 65Q46 70 50 65Q54 70 58 65" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' },
-    mouseSide: { name: 'Mouse, side view: animal sample', w: 94, h: 62,
-      svg: '<g transform="translate(-3 -13)"><g fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 64C21 42 42 26 60 30C72 33 84 44 92 56C86 61 74 64 60 64Z"/><path d="M52 33C49 22 60 15 67 21C71 25 70 31 66 34"/><path d="M24 64C12 65 5 56 9 47C12 41 20 41 22 47" stroke-width="4"/><path d="M44 64L42 71M62 64L64 71" stroke-width="4.5"/></g><circle cx="77" cy="47" r="3.4"/></g>' },
     thermometer: { name: 'Thermometer: temperature, storage temperature', w: 60, h: 100,
       svg: '<path d="M23 69V13A7 7 0 0 1 37 13V69A15 15 0 1 1 23 69Z" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/><circle cx="30" cy="82.3" r="8.5"/><rect x="27.3" y="30" width="5.4" height="52"/><path d="M42 20H51M42 32H48M42 44H51M42 56H48" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>' },
     factory: { name: 'Factory, outline: date of manufacture (ISO 7000-2497)', w: 148, h: 138,
@@ -5436,7 +5481,7 @@ async function dzPickSymbol(key) {
     const { src, sw, sh } = await symbolSrc(key, label);
     const bits = await imgBits(imgSource({ sym: key, label }, width), width, imgHeight(width, sw, sh), 128);
     dzSnap();
-    Object.assign(e, { type: 'img', data: '', rot: 'N', sw, sh, src, bits, threshold: 128, sym: key, ...(sym.label ? { label } : {}) });
+    Object.assign(e, { type: 'img', data: '', rot: e.rot || 'N', sw, sh, src, bits, threshold: 128, sym: key, ...(sym.label ? { label } : {}) });
     if (!sym.label) delete e.label;
   }
   dzChanged(); renderDz();
@@ -5522,14 +5567,14 @@ function iconSvg(key, S) {
  * oldForm: as designs were written first, with ^LH at the margin (same print);
  * only to recognise saved templates (isDesignZpl).
  */
-function designZpl(d, oldForm = false) {
+function designZpl(d, oldForm = false, rawGfa = false) {
   const lines = ['^FX PRINT Studio designer ^FS', '^MTT^MUD,300,300', '^PR2', '^MD30', `^PW${d.w}`, oldForm ? `^LH${d.margin},${d.margin}` : '^LH0,0', '^CI28'];
   const org = oldForm ? d.margin : 0;
   d.elements.forEach(e => {
     if (e.type === 'icon') { lines.push(iconZpl(e, Math.max(0, e.x - org), Math.max(0, e.y - org))); return; }
-    if (e.type === 'img') {   // ^GFA: 1 bit per dot, rows padded to whole bytes
-      const bpr = Math.ceil(e.size / 8), n = bpr * imgHeight(e.size, e.sw, e.sh);
-      lines.push(`^FO${Math.max(0, e.x - org)},${Math.max(0, e.y - org)}^GFA,${n},${n},${bpr},${e.bits}^FS`);
+    if (e.type === 'img') {   // ^GFA: 1 bit per dot, rows padded to whole bytes, turned and compressed here
+      const r = rotateBits(e.bits, e.size, imgHeight(e.size, e.sw, e.sh), e.rot || 'N'), bpr = Math.ceil(r.w / 8), n = bpr * r.h;
+      lines.push(`^FO${Math.max(0, e.x - org)},${Math.max(0, e.y - org)}^GFA,${n},${n},${bpr},${rawGfa ? r.hex : gfaCompress(r.hex, bpr)}^FS`);
       return;
     }
     const fo = `^FO${Math.max(0, e.x - org)},${Math.max(0, e.y - org - (e.type === 'qr' ? 10 : 0))}`;
@@ -5568,7 +5613,7 @@ let dzParked = null;   // working design while the ZPL view is shown
 let dz = null, dzSel = '', dzUndoStack = [], dzDrag = null;
 
 /** Is this the ZPL of the design, in the current or the first form? */
-function isDesignZpl(d, zpl) { return designZpl(d) === zpl || designZpl(d, true) === zpl; }
+function isDesignZpl(d, zpl) { return designZpl(d) === zpl || designZpl(d, true) === zpl || designZpl(d, false, true) === zpl; }   // the last: images saved before compression
 
 /** The template's design, only if it still produces exactly the stored ZPL. */
 function designOf(t) {
@@ -5877,7 +5922,7 @@ function renderDzCanvas() {
   const warn = [];
   let sel = '', overMargin = 0;
   const body = dz.elements.map(e => {
-    const p = dzPlaced(e), name = `${DZ_TYPES[e.type]} "${e.data.slice(0, 30)}"`;
+    const p = dzPlaced(e), name = e.type === 'img' || e.type === 'icon' ? (e.sym || e.type === 'icon' ? `Symbol "${dzSymbols()[e.sym || e.data]?.name.split(':')[0] || ''}"` : 'Image') : `${DZ_TYPES[e.type]} "${e.data.slice(0, 30)}"`;
     if (p.error) warn.push(`${name}: ${p.error}.`);
     const slack = e.type === 'text' && (e.rot === 'N' || e.rot === 'I') ? e.size * 0.2 : 0;   // line height below the letters
     if (e.x + p.w > dz.w + 1 || e.y + p.h - slack > dz.h + 1) warn.push(`${name} reaches beyond the label with these values.`);
@@ -5890,6 +5935,8 @@ function renderDzCanvas() {
   svg.setAttribute('viewBox', dzViewBox(dz));
   const shape = dzShapeBackground(dz);
   svg.innerHTML = `${shape}<rect x="${dz.margin}" y="${dz.margin}" width="${dz.w - 2 * dz.margin}" height="${dz.h - 2 * dz.margin}" fill="none" stroke="#d6d3d1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${body}${sel}`;
+  const zplSize = designZpl(dz).length;
+  if (zplSize > LABEL_ZPL_WARN) warn.push(`This label is ${Math.round(zplSize / 1000)},000 characters of ZPL, mostly pictures. Labels above about ${LABEL_ZPL_WARN / 1000},000 characters can fail to reach the printer: make pictures smaller or use fewer.`);
   if (overMargin) warn.push(`${overMargin} element${overMargin !== 1 ? 's cross' : ' crosses'} the dotted margin: parts near the edge can be cut off if the label is slightly off.`);
   dzWarn(warn);
 }
@@ -5908,6 +5955,7 @@ function renderDzProps() {
     <p class="text-xs text-gray-500 mb-2">Printed as black and white dots (${e.size} × ${h} dots, ${Math.round(e.size * h / 300 / 300 * 645) / 100} cm²). The canvas shows exactly these dots. Drag the blue corner or enter a width to resize; use a picture with clear contrast.</p>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
       ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}${inp('size', 'Width (dots)', 'The height follows the picture; 300 dots are 25.4 mm')}${inp('threshold', 'Black below', 'Grey value (1 to 254) below which a dot prints black: higher makes the image darker')}
+      ${opt('rot', 'Rotation', [['N', '0°'], ['R', '90°'], ['I', '180°'], ['B', '270°']])}
     </div>
     <div class="flex gap-4 mt-2"><button type="button" ${uiOn('click', 'dzPickImage', true)} class="text-xs text-blue-600 hover:underline">Replace picture…</button>
     <button type="button" ${uiOn('click', 'dzDelete')} class="text-xs text-red-500 hover:underline">Delete element</button></div>`;
@@ -5923,7 +5971,7 @@ function renderDzProps() {
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
       ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}
       ${e.type === 'icon' ? num('size', 'Size (dots)', 'Width and height of the icon; 40 dots are 3.4 mm') + opt('rot', 'Rotation', [['N', '0°'], ['R', '90°'], ['I', '180°'], ['B', '270°']])
-        : `<label class="block min-w-0 text-xs text-gray-500" title="The height follows the symbol; 40 dots are 3.4 mm"><span class="block truncate mb-0.5">Width (dots)</span><input type="number" value="${e.size}" ${uiOn('change', 'dzImgSet', 'size', { $: 'value' })} class="field-input w-full" autocomplete="off"></label>`}
+        : `<label class="block min-w-0 text-xs text-gray-500" title="The height follows the symbol; 40 dots are 3.4 mm"><span class="block truncate mb-0.5">Width (dots)</span><input type="number" value="${e.size}" ${uiOn('change', 'dzImgSet', 'size', { $: 'value' })} class="field-input w-full" autocomplete="off"></label>` + opt('rot', 'Rotation', [['N', '0°'], ['R', '90°'], ['I', '180°'], ['B', '270°']])}
     </div>
     <button type="button" ${uiOn('click', 'dzDelete')} class="text-xs text-red-500 hover:underline mt-2">Delete element</button>`;
     return;

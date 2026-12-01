@@ -50,7 +50,7 @@ const checkQr = (src, templates) => t(`QR fields in ${src} have the LA, prefix`,
 checkQr('the default templates', [...html.matchAll(/^\s*"zpl": (".*"),$/gm)].map(m => ({ zpl: JSON.parse(m[1]) })));
 checkQr('the example config', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates);
 // Label designer: design → ZPL
-const { sanitizeDesign, designZpl } = new Function(['sanitizeDesign', 'imgHeight', 'designWidth', 'monoFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+const { sanitizeDesign, designZpl } = new Function(['sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'designWidth', 'monoFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
 const design = (...elements) => sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements, samples: { NAME: 'x' } });
 const last = d => designZpl(d).split('\n').pop();
 t('designer: text', () => assert.equal(last(design({ type: 'text', x: 10, y: 20, data: 'a ${NAME}', size: 25 })), '^FO10,20^A0N,25^FDa ${NAME}^FS'));
@@ -172,7 +172,8 @@ t('designer: images print as ^GFA from their stored dots; bad pictures or dots a
   const ok = { type: 'img', x: 5, y: 6, size: 10, sw: 20, sh: 4, src, bits: 'FFC0FFC0' };   // 10 × 2 dots, 2 bytes per row
   const d = design(ok, { ...ok, src: 'data:image/svg+xml;base64,PHN2Zz4=' }, { ...ok, bits: 'FFC0' }, { ...ok, src: 'javascript:alert(1)' });
   assert.equal(d.elements.length, 1);
-  assert.equal(designZpl(d).split('\n')[7], '^FO5,6^GFA,4,4,2,FFC0FFC0^FS');
+  assert.equal(designZpl(d).split('\n')[7], '^FO5,6^GFA,4,4,2,HFC,:^FS');            // compressed: FF C0 with trailing zeros, row repeated
+  assert.equal(designZpl(d, false, true).split('\n')[7], '^FO5,6^GFA,4,4,2,FFC0FFC0^FS');   // the uncompressed form is still recognised
   assert.equal(d.elements[0].rot, 'N');
   // Library symbols keep their key (for the picker) and the PAO months; unknown keys are dropped.
   const sy = design({ ...ok, sym: 'opened', label: '24M\nX' }, { ...ok, sym: 'calendar' }, { ...ok, sym: 'evil' });
@@ -198,4 +199,14 @@ t('GS1: designer keeps readable content, printing adds separators, YYMMDD dates 
   assert.equal(gs1Date('2026-04-21'), '260421');
   // a plain Code 128 stays in automatic mode and is not touched
   assert.match(designZpl(design({ type: 'c128', size: 2, height: 50, data: '(01)x' })), /\^BCN,50,N,N,N,A\^FD\(01\)x\^FS/);
+});
+t('designer: images are compressed (Zebra ASCII) and turned in 90 degree steps', () => {
+  const img = (bits, w, rows, rot = 'N') => designZpl(sanitizeDesign({ v: 1, w: 300, h: 150, margin: 0, elements: [{ type: 'img', x: 0, y: 0, size: w, sw: w, sh: rows, src: 'data:image/png;base64,iVBORw0KGgo=', bits, rot }] })).split('\n')[7];
+  // zero row -> ",", full row -> "!", runs -> count letter + digit
+  assert.equal(img('0000FFFF8001FFFF', 16, 4), '^FO0,0^GFA,8,8,2,,!8H01!^FS');
+  // 10 x "0" = P0, 45 x "A" = hK (40 + 5) A, trailing F -> "!"
+  assert.equal(img('0'.repeat(10) + 'A'.repeat(45) + 'F'.repeat(9), 256, 1), '^FO0,0^GFA,32,32,32,P0hKA!^FS');
+  // 8 x 2 dots, left half of the top row black; turned clockwise: 2 x 8, right column black in the top 4 rows
+  assert.equal(img('F000', 8, 2, 'R'), '^FO0,0^GFA,8,8,1,4,:::,:::^FS');
+  assert.equal(img('F000', 8, 2, 'I'), '^FO0,0^GFA,2,2,1,,0!^FS');
 });
