@@ -12,7 +12,7 @@
     {
       "id": "6a5a4362-bc7d-4c34-add5-d4210f3c007b",
       "name": "Type 1 Labels (text only)",
-      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH0,0\n^CI28\n^FO20,20^A0N,25^FDuser: ${USER}^FS\n^FO20,42^A0N,25^FDdate: ${DATE}^FS\n^FO20,64^A0N,25^FDname: ${NAME}^FS\n^FO20,86^A0N,25^FDbatch: ${BATCH_ID}^FS\n^FO20,108^A0N,25^FDtype: ${TYPE}^FS\n^FO20,130^A0N,25^FDsample: ${SAMPLE_COUNT}^FS",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH0,0\n^CI28\n^FO20,20^A0N,25^FDuser: ${USER}^FS\n^FO20,42^A0N,25^FDdate: ${DATE}^FS\n^FO20,64^A0N,25^FDname: ${NAME}^FS\n^FO20,86^A0N,25^FDbatch: ${BATCH_ID}^FS\n^FO20,108^A0N,25^FDtype: ${TYPE}^FS\n^FO165,105^A0N,25^FDsample: ${SAMPLE_COUNT}^FS",
       "labelWidth": 1,
       "labelHeight": 0.5,
       "labelDpmm": 12,
@@ -90,8 +90,8 @@
           {
             "id": "e5",
             "type": "text",
-            "x": 20,
-            "y": 130,
+            "x": 165,
+            "y": 105,
             "rot": "N",
             "data": "sample: ${SAMPLE_COUNT}",
             "size": 25,

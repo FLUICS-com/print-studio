@@ -21,6 +21,8 @@
     .zpl-editor, .tpl-code { font-family: 'Courier New', monospace; font-size: 12px; }
     /* Template manager cards: preview and code boxes always the same height */
     .tpl-box { height: 11rem; box-sizing: border-box; }
+    /* Single Print, label without placeholders: no gap above Identical labels */
+    #single-rows:empty + div { margin-top: 0; }
     .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
     .scrollbar-hide::-webkit-scrollbar { display: none; }
     /* Print mode selector */
@@ -95,7 +97,7 @@
        The FLUICS colours, font and corners are in tools/tailwind/tailwind.config.js. -->
   <style id="tailwind-css">
 /* Built by tools/build_css.py (tailwindcss@3.4.17, tools/tailwind/tailwind.config.js). Do not edit by hand. */
-*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(54,51,50,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(54,51,50,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e7e5e4}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Hind,system-ui,Helvetica,Arial,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#a8a29e}input::placeholder,textarea::placeholder{opacity:1;color:#a8a29e}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.visible{visibility:visible}.collapse{visibility:collapse}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.left-0{left:0}.left-0\.5{left:.125rem}.right-0{right:0}.right-2{right:.5rem}.top-0{top:0}.top-0\.5{top:.125rem}.top-1\/2{top:50%}.z-20{z-index:20}.z-50{z-index:50}.m-0{margin:0}.mx-1{margin-left:.25rem;margin-right:.25rem}.mx-auto{margin-left:auto;margin-right:auto}.my-0\.5{margin-top:.125rem;margin-bottom:.125rem}.my-2{margin-top:.5rem;margin-bottom:.5rem}.my-3{margin-top:.75rem;margin-bottom:.75rem}.mb-0\.5{margin-bottom:.125rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.ml-0\.5{margin-left:.125rem}.ml-2{margin-left:.5rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-1\.5{margin-right:.375rem}.mr-2{margin-right:.5rem}.mr-3{margin-right:.75rem}.mr-auto{margin-right:auto}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-8{margin-top:2rem}.mt-auto{margin-top:auto}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.\!table{display:table!important}.table{display:table}.table-row{display:table-row}.grid{display:grid}.hidden{display:none}.aspect-square{aspect-ratio:1/1}.aspect-video{aspect-ratio:16/9}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-14{height:3.5rem}.h-20{height:5rem}.h-3{height:.75rem}.h-32{height:8rem}.h-4{height:1rem}.h-44{height:11rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-9{height:2.25rem}.h-96{height:24rem}.h-\[2\.4375rem\]{height:2.4375rem}.h-full{height:100%}.max-h-60{max-height:15rem}.max-h-72{max-height:18rem}.max-h-full{max-height:100%}.min-h-32{min-height:8rem}.min-h-\[1\.25rem\]{min-height:1.25rem}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-14{width:3.5rem}.w-16{width:4rem}.w-20{width:5rem}.w-28{width:7rem}.w-3{width:.75rem}.w-32{width:8rem}.w-4{width:1rem}.w-48{width:12rem}.w-5{width:1.25rem}.w-56{width:14rem}.w-7{width:1.75rem}.w-72{width:18rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-auto{width:auto}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[14rem\]{min-width:14rem}.min-w-\[4rem\]{min-width:4rem}.max-w-3xl{max-width:48rem}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.flex-shrink,.shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.basis-full{flex-basis:100%}.border-collapse{border-collapse:collapse}.-translate-y-1\/2{--tw-translate-y:-50%}.-translate-y-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-grab{cursor:grab}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize-y{resize:vertical}.\!resize{resize:both!important}.resize{resize:both}.list-disc{list-style-type:disc}.list-none{list-style-type:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-x-2{-moz-column-gap:.5rem;column-gap:.5rem}.gap-x-4{-moz-column-gap:1rem;column-gap:1rem}.gap-y-1{row-gap:.25rem}.gap-y-1\.5{row-gap:.375rem}.gap-y-2{row-gap:.5rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.overflow-auto{overflow:auto}.overflow-hidden,.truncate{overflow:hidden}.truncate{text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.whitespace-pre{white-space:pre}.whitespace-pre-wrap{white-space:pre-wrap}.break-all{word-break:break-all}.rounded{border-radius:.375rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.75rem}.rounded-md{border-radius:.5rem}.rounded-xl{border-radius:1rem}.border{border-width:1px}.border-0{border-width:0}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-\[\#E35625\]{--tw-border-opacity:1;border-color:rgb(227 86 37/var(--tw-border-opacity,1))}.border-\[\#ffe000\]{--tw-border-opacity:1;border-color:rgb(255 224 0/var(--tw-border-opacity,1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(236 224 143/var(--tw-border-opacity,1))}.border-gray-100{--tw-border-opacity:1;border-color:rgb(245 245 244/var(--tw-border-opacity,1))}.border-gray-200{--tw-border-opacity:1;border-color:rgb(231 229 228/var(--tw-border-opacity,1))}.border-gray-300{--tw-border-opacity:1;border-color:rgb(214 211 209/var(--tw-border-opacity,1))}.border-gray-800{--tw-border-opacity:1;border-color:rgb(54 51 50/var(--tw-border-opacity,1))}.border-red-400{--tw-border-opacity:1;border-color:rgb(248 113 113/var(--tw-border-opacity,1))}.bg-\[\#E35625\]{--tw-bg-opacity:1;background-color:rgb(227 86 37/var(--tw-bg-opacity,1))}.bg-\[\#fdf0eb\]{--tw-bg-opacity:1;background-color:rgb(253 240 235/var(--tw-bg-opacity,1))}.bg-\[\#ffe000\]{--tw-bg-opacity:1;background-color:rgb(255 224 0/var(--tw-bg-opacity,1))}.bg-\[\#fffbe0\]{--tw-bg-opacity:1;background-color:rgb(255 251 224/var(--tw-bg-opacity,1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.bg-black\/70{background-color:rgba(0,0,0,.7)}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(255 251 224/var(--tw-bg-opacity,1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(245 245 244/var(--tw-bg-opacity,1))}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(231 229 228/var(--tw-bg-opacity,1))}.bg-gray-400{--tw-bg-opacity:1;background-color:rgb(168 162 158/var(--tw-bg-opacity,1))}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(250 250 249/var(--tw-bg-opacity,1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242/var(--tw-bg-opacity,1))}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/90{background-color:hsla(0,0%,100%,.9)}.object-contain{-o-object-fit:contain;object-fit:contain}.object-cover{-o-object-fit:cover;object-fit:cover}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0{padding-top:0;padding-bottom:0}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pb-4{padding-bottom:1rem}.pb-8{padding-bottom:2rem}.pl-1{padding-left:.25rem}.pl-4{padding-left:1rem}.pl-5{padding-left:1.25rem}.pr-1{padding-right:.25rem}.pt-1{padding-top:.25rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[0\.65rem\]{font-size:.65rem}.text-\[0\.8125rem\]{font-size:.8125rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[8px\]{font-size:8px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.lowercase{text-transform:lowercase}.normal-case{text-transform:none}.italic{font-style:italic}.not-italic{font-style:normal}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-normal{letter-spacing:0}.tracking-wide{letter-spacing:.025em}.text-\[\#E35625\]{--tw-text-opacity:1;color:rgb(227 86 37/var(--tw-text-opacity,1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-blue-400{--tw-text-opacity:1;color:rgb(184 164 0/var(--tw-text-opacity,1))}.text-blue-600{--tw-text-opacity:1;color:rgb(0 128 159/var(--tw-text-opacity,1))}.text-blue-700,.text-blue-800{--tw-text-opacity:1;color:rgb(54 51 50/var(--tw-text-opacity,1))}.text-gray-300{--tw-text-opacity:1;color:rgb(214 211 209/var(--tw-text-opacity,1))}.text-gray-400{--tw-text-opacity:1;color:rgb(168 162 158/var(--tw-text-opacity,1))}.text-gray-500{--tw-text-opacity:1;color:rgb(113 108 106/var(--tw-text-opacity,1))}.text-gray-600{--tw-text-opacity:1;color:rgb(87 83 78/var(--tw-text-opacity,1))}.text-gray-700{--tw-text-opacity:1;color:rgb(68 64 60/var(--tw-text-opacity,1))}.text-gray-800{--tw-text-opacity:1;color:rgb(54 51 50/var(--tw-text-opacity,1))}.text-gray-900{--tw-text-opacity:1;color:rgb(41 37 36/var(--tw-text-opacity,1))}.text-green-700{--tw-text-opacity:1;color:rgb(21 128 61/var(--tw-text-opacity,1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68/var(--tw-text-opacity,1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.decoration-dotted{text-decoration-style:dotted}.opacity-70{opacity:.7}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.shadow-sm,.shadow-xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.outline{outline-style:solid}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-\[\#ffe000\]{--tw-ring-opacity:1;--tw-ring-color:rgb(255 224 0/var(--tw-ring-opacity,1))}.invert{--tw-invert:invert(100%)}.filter,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.hover\:border-\[\#ffe000\]:hover{--tw-border-opacity:1;border-color:rgb(255 224 0/var(--tw-border-opacity,1))}.hover\:bg-\[\#c94a1f\]:hover{--tw-bg-opacity:1;background-color:rgb(201 74 31/var(--tw-bg-opacity,1))}.hover\:bg-\[\#f2d400\]:hover{--tw-bg-opacity:1;background-color:rgb(242 212 0/var(--tw-bg-opacity,1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(255 243 168/var(--tw-bg-opacity,1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 224/var(--tw-bg-opacity,1))}.hover\:bg-gray-100:hover{--tw-bg-opacity:1;background-color:rgb(245 245 244/var(--tw-bg-opacity,1))}.hover\:bg-gray-50:hover{--tw-bg-opacity:1;background-color:rgb(250 250 249/var(--tw-bg-opacity,1))}.hover\:text-amber-900:hover{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.hover\:text-blue-500:hover{--tw-text-opacity:1;color:rgb(54 51 50/var(--tw-text-opacity,1))}.hover\:text-blue-600:hover{--tw-text-opacity:1;color:rgb(0 128 159/var(--tw-text-opacity,1))}.hover\:text-gray-600:hover{--tw-text-opacity:1;color:rgb(87 83 78/var(--tw-text-opacity,1))}.hover\:text-gray-700:hover{--tw-text-opacity:1;color:rgb(68 64 60/var(--tw-text-opacity,1))}.hover\:text-gray-800:hover{--tw-text-opacity:1;color:rgb(54 51 50/var(--tw-text-opacity,1))}.hover\:text-red-500:hover{--tw-text-opacity:1;color:rgb(239 68 68/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.hover\:shadow-sm:hover{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.focus\:border-blue-400:focus{--tw-border-opacity:1;border-color:rgb(184 164 0/var(--tw-border-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-blue-200:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(236 224 143/var(--tw-ring-opacity,1))}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:opacity-30:disabled{opacity:.3}.disabled\:opacity-40:disabled{opacity:.4}.group[open] .group-open\:rotate-180{--tw-rotate:180deg}.group[open] .group-open\:rotate-180,.peer:checked~.peer-checked\:translate-x-4{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.peer:checked~.peer-checked\:translate-x-4{--tw-translate-x:1rem}.peer:checked~.peer-checked\:bg-gray-800{--tw-bg-opacity:1;background-color:rgb(54 51 50/var(--tw-bg-opacity,1))}@media (min-width:640px){.sm\:order-last{order:9999}.sm\:block{display:block}.sm\:hidden{display:none}.sm\:h-6{height:1.5rem}.sm\:w-20{width:5rem}.sm\:w-28{width:7rem}.sm\:w-44{width:11rem}.sm\:w-52{width:13rem}.sm\:w-auto{width:auto}.sm\:min-w-\[20rem\]{min-width:20rem}.sm\:max-w-sm{max-width:24rem}.sm\:flex-1{flex:1 1 0%}.sm\:flex-none{flex:none}.sm\:basis-auto{flex-basis:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-\[1fr_3fr\]{grid-template-columns:1fr 3fr}.sm\:flex-row{flex-direction:row}.sm\:flex-col{flex-direction:column}.sm\:flex-nowrap{flex-wrap:nowrap}.sm\:items-center{align-items:center}.sm\:gap-3{gap:.75rem}.sm\:space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-4{padding-top:1rem;padding-bottom:1rem}.sm\:py-8{padding-top:2rem;padding-bottom:2rem}.sm\:pl-0{padding-left:0}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}}@media (min-width:1024px){.lg\:sticky{position:sticky}.lg\:top-4{top:1rem}.lg\:mt-0{margin-top:0}.lg\:block{display:block}.lg\:grid{display:grid}.lg\:max-h-80{max-height:20rem}.lg\:grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}.lg\:grid-cols-\[minmax\(0\2c 1fr\)_340px\]{grid-template-columns:minmax(0,1fr) 340px}.lg\:gap-4{gap:1rem}}
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(54,51,50,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(54,51,50,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e7e5e4}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Hind,system-ui,Helvetica,Arial,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#a8a29e}input::placeholder,textarea::placeholder{opacity:1;color:#a8a29e}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.visible{visibility:visible}.collapse{visibility:collapse}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.left-0{left:0}.left-0\.5{left:.125rem}.right-0{right:0}.right-2{right:.5rem}.right-3{right:.75rem}.top-0{top:0}.top-0\.5{top:.125rem}.top-1\/2{top:50%}.top-2{top:.5rem}.z-20{z-index:20}.z-50{z-index:50}.m-0{margin:0}.mx-1{margin-left:.25rem;margin-right:.25rem}.mx-auto{margin-left:auto;margin-right:auto}.my-0\.5{margin-top:.125rem;margin-bottom:.125rem}.my-2{margin-top:.5rem;margin-bottom:.5rem}.my-3{margin-top:.75rem;margin-bottom:.75rem}.mb-0\.5{margin-bottom:.125rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.ml-0\.5{margin-left:.125rem}.ml-2{margin-left:.5rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-1\.5{margin-right:.375rem}.mr-2{margin-right:.5rem}.mr-3{margin-right:.75rem}.mr-auto{margin-right:auto}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-8{margin-top:2rem}.mt-auto{margin-top:auto}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.\!table{display:table!important}.table{display:table}.table-row{display:table-row}.grid{display:grid}.hidden{display:none}.aspect-square{aspect-ratio:1/1}.aspect-video{aspect-ratio:16/9}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-14{height:3.5rem}.h-20{height:5rem}.h-3{height:.75rem}.h-32{height:8rem}.h-4{height:1rem}.h-44{height:11rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-96{height:24rem}.h-full{height:100%}.max-h-60{max-height:15rem}.max-h-72{max-height:18rem}.max-h-full{max-height:100%}.min-h-32{min-height:8rem}.min-h-\[1\.25rem\]{min-height:1.25rem}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-14{width:3.5rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-3{width:.75rem}.w-32{width:8rem}.w-4{width:1rem}.w-44{width:11rem}.w-48{width:12rem}.w-5{width:1.25rem}.w-56{width:14rem}.w-7{width:1.75rem}.w-72{width:18rem}.w-9{width:2.25rem}.w-auto{width:auto}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[12rem\]{min-width:12rem}.min-w-\[4rem\]{min-width:4rem}.max-w-3xl{max-width:48rem}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.flex-shrink,.shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.basis-full{flex-basis:100%}.border-collapse{border-collapse:collapse}.-translate-y-1\/2{--tw-translate-y:-50%}.-translate-y-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-grab{cursor:grab}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize-y{resize:vertical}.\!resize{resize:both!important}.resize{resize:both}.list-disc{list-style-type:disc}.list-none{list-style-type:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-x-2{-moz-column-gap:.5rem;column-gap:.5rem}.gap-x-4{-moz-column-gap:1rem;column-gap:1rem}.gap-y-1{row-gap:.25rem}.gap-y-1\.5{row-gap:.375rem}.gap-y-2{row-gap:.5rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.overflow-auto{overflow:auto}.overflow-hidden,.truncate{overflow:hidden}.truncate{text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.whitespace-pre{white-space:pre}.whitespace-pre-wrap{white-space:pre-wrap}.break-all{word-break:break-all}.rounded{border-radius:.375rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.75rem}.rounded-md{border-radius:.5rem}.rounded-xl{border-radius:1rem}.border{border-width:1px}.border-0{border-width:0}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-\[\#E35625\]{--tw-border-opacity:1;border-color:rgb(227 86 37/var(--tw-border-opacity,1))}.border-\[\#ffe000\]{--tw-border-opacity:1;border-color:rgb(255 224 0/var(--tw-border-opacity,1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(236 224 143/var(--tw-border-opacity,1))}.border-gray-100{--tw-border-opacity:1;border-color:rgb(245 245 244/var(--tw-border-opacity,1))}.border-gray-200{--tw-border-opacity:1;border-color:rgb(231 229 228/var(--tw-border-opacity,1))}.border-gray-300{--tw-border-opacity:1;border-color:rgb(214 211 209/var(--tw-border-opacity,1))}.border-gray-800{--tw-border-opacity:1;border-color:rgb(54 51 50/var(--tw-border-opacity,1))}.border-red-400{--tw-border-opacity:1;border-color:rgb(248 113 113/var(--tw-border-opacity,1))}.bg-\[\#E35625\]{--tw-bg-opacity:1;background-color:rgb(227 86 37/var(--tw-bg-opacity,1))}.bg-\[\#fdf0eb\]{--tw-bg-opacity:1;background-color:rgb(253 240 235/var(--tw-bg-opacity,1))}.bg-\[\#ffe000\]{--tw-bg-opacity:1;background-color:rgb(255 224 0/var(--tw-bg-opacity,1))}.bg-\[\#fffbe0\]{--tw-bg-opacity:1;background-color:rgb(255 251 224/var(--tw-bg-opacity,1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.bg-black\/70{background-color:rgba(0,0,0,.7)}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(255 251 224/var(--tw-bg-opacity,1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(245 245 244/var(--tw-bg-opacity,1))}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(231 229 228/var(--tw-bg-opacity,1))}.bg-gray-400{--tw-bg-opacity:1;background-color:rgb(168 162 158/var(--tw-bg-opacity,1))}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(250 250 249/var(--tw-bg-opacity,1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242/var(--tw-bg-opacity,1))}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/90{background-color:hsla(0,0%,100%,.9)}.object-contain{-o-object-fit:contain;object-fit:contain}.object-cover{-o-object-fit:cover;object-fit:cover}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0{padding-top:0;padding-bottom:0}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pb-4{padding-bottom:1rem}.pb-8{padding-bottom:2rem}.pl-1{padding-left:.25rem}.pl-4{padding-left:1rem}.pl-5{padding-left:1.25rem}.pr-1{padding-right:.25rem}.pt-1{padding-top:.25rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[0\.65rem\]{font-size:.65rem}.text-\[0\.8125rem\]{font-size:.8125rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[8px\]{font-size:8px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.lowercase{text-transform:lowercase}.normal-case{text-transform:none}.italic{font-style:italic}.not-italic{font-style:normal}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-normal{letter-spacing:0}.tracking-wide{letter-spacing:.025em}.text-\[\#E35625\]{--tw-text-opacity:1;color:rgb(227 86 37/var(--tw-text-opacity,1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-blue-400{--tw-text-opacity:1;color:rgb(184 164 0/var(--tw-text-opacity,1))}.text-blue-600{--tw-text-opacity:1;color:rgb(0 128 159/var(--tw-text-opacity,1))}.text-blue-700,.text-blue-800{--tw-text-opacity:1;color:rgb(54 51 50/var(--tw-text-opacity,1))}.text-gray-300{--tw-text-opacity:1;color:rgb(214 211 209/var(--tw-text-opacity,1))}.text-gray-400{--tw-text-opacity:1;color:rgb(168 162 158/var(--tw-text-opacity,1))}.text-gray-500{--tw-text-opacity:1;color:rgb(113 108 106/var(--tw-text-opacity,1))}.text-gray-600{--tw-text-opacity:1;color:rgb(87 83 78/var(--tw-text-opacity,1))}.text-gray-700{--tw-text-opacity:1;color:rgb(68 64 60/var(--tw-text-opacity,1))}.text-gray-800{--tw-text-opacity:1;color:rgb(54 51 50/var(--tw-text-opacity,1))}.text-gray-900{--tw-text-opacity:1;color:rgb(41 37 36/var(--tw-text-opacity,1))}.text-green-700{--tw-text-opacity:1;color:rgb(21 128 61/var(--tw-text-opacity,1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68/var(--tw-text-opacity,1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.decoration-dotted{text-decoration-style:dotted}.opacity-40{opacity:.4}.opacity-70{opacity:.7}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.shadow-sm,.shadow-xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.outline{outline-style:solid}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-\[\#ffe000\]{--tw-ring-opacity:1;--tw-ring-color:rgb(255 224 0/var(--tw-ring-opacity,1))}.invert{--tw-invert:invert(100%)}.filter,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.hover\:border-\[\#ffe000\]:hover{--tw-border-opacity:1;border-color:rgb(255 224 0/var(--tw-border-opacity,1))}.hover\:bg-\[\#c94a1f\]:hover{--tw-bg-opacity:1;background-color:rgb(201 74 31/var(--tw-bg-opacity,1))}.hover\:bg-\[\#f2d400\]:hover{--tw-bg-opacity:1;background-color:rgb(242 212 0/var(--tw-bg-opacity,1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(255 243 168/var(--tw-bg-opacity,1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 224/var(--tw-bg-opacity,1))}.hover\:bg-gray-100:hover{--tw-bg-opacity:1;background-color:rgb(245 245 244/var(--tw-bg-opacity,1))}.hover\:bg-gray-50:hover{--tw-bg-opacity:1;background-color:rgb(250 250 249/var(--tw-bg-opacity,1))}.hover\:text-amber-900:hover{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.hover\:text-blue-500:hover{--tw-text-opacity:1;color:rgb(54 51 50/var(--tw-text-opacity,1))}.hover\:text-blue-600:hover{--tw-text-opacity:1;color:rgb(0 128 159/var(--tw-text-opacity,1))}.hover\:text-gray-600:hover{--tw-text-opacity:1;color:rgb(87 83 78/var(--tw-text-opacity,1))}.hover\:text-gray-700:hover{--tw-text-opacity:1;color:rgb(68 64 60/var(--tw-text-opacity,1))}.hover\:text-gray-800:hover{--tw-text-opacity:1;color:rgb(54 51 50/var(--tw-text-opacity,1))}.hover\:text-red-500:hover{--tw-text-opacity:1;color:rgb(239 68 68/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.hover\:shadow-sm:hover{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.focus\:border-blue-400:focus{--tw-border-opacity:1;border-color:rgb(184 164 0/var(--tw-border-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-blue-200:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(236 224 143/var(--tw-ring-opacity,1))}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:opacity-30:disabled{opacity:.3}.disabled\:opacity-40:disabled{opacity:.4}.group[open] .group-open\:rotate-180{--tw-rotate:180deg}.group[open] .group-open\:rotate-180,.peer:checked~.peer-checked\:translate-x-4{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.peer:checked~.peer-checked\:translate-x-4{--tw-translate-x:1rem}.peer:checked~.peer-checked\:bg-gray-800{--tw-bg-opacity:1;background-color:rgb(54 51 50/var(--tw-bg-opacity,1))}@media (min-width:640px){.sm\:block{display:block}.sm\:hidden{display:none}.sm\:h-6{height:1.5rem}.sm\:w-44{width:11rem}.sm\:w-auto{width:auto}.sm\:max-w-sm{max-width:24rem}.sm\:basis-auto{flex-basis:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-\[1fr_3fr\]{grid-template-columns:1fr 3fr}.sm\:flex-row{flex-direction:row}.sm\:flex-col{flex-direction:column}.sm\:flex-nowrap{flex-wrap:nowrap}.sm\:items-center{align-items:center}.sm\:gap-3{gap:.75rem}.sm\:space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-4{padding-top:1rem;padding-bottom:1rem}.sm\:py-8{padding-top:2rem;padding-bottom:2rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}}@media (min-width:1024px){.lg\:sticky{position:sticky}.lg\:top-4{top:1rem}.lg\:mt-0{margin-top:0}.lg\:block{display:block}.lg\:grid{display:grid}.lg\:max-h-80{max-height:20rem}.lg\:grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}.lg\:grid-cols-\[minmax\(0\2c 1fr\)_340px\]{grid-template-columns:minmax(0,1fr) 340px}.lg\:gap-4{gap:1rem}}
 </style>
 </head>
 <body class="bg-gray-50 min-h-screen text-gray-800">
@@ -178,8 +180,8 @@
               <button onclick="loadPrinters()" title="Refresh printers" class="px-3 py-2 border border-gray-300 rounded text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors text-base leading-none">↻</button>
             </div>
             <!-- Shown instead of the dropdown while no API key is stored -->
-            <button type="button" id="printer-connect-link" onclick="openSettings('connect')" class="hidden w-full text-left field-input border-dashed text-blue-600 hover:bg-blue-50">
-              No printer connected. Enter your API key under Settings, Connect printer →
+            <button type="button" id="printer-connect-link" onclick="openSettings('connect')" class="hidden w-full text-left field-input border-dashed text-sm text-gray-500 hover:bg-blue-50" title="Enter your API key under Settings, Connect printer">
+              No printer connected · <span class="text-blue-600 underline">Connect printer</span>
             </button>
           </div>
         </div>
@@ -260,44 +262,33 @@
             <!-- Bundle: choose + name -->
             <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
               <h2 class="text-sm font-semibold text-gray-800 mb-3">Bundle</h2>
-              <div class="flex flex-wrap items-end gap-3">
-                <div class="flex-1 min-w-[14rem]">
-                  <label class="field-label">Bundle</label>
-                  <select id="bundle-select" class="field-input w-full" onchange="selectBundle(this.value)"></select>
-                </div>
-                <button type="button" onclick="addBundle()" class="btn-ghost text-sm h-[2.4375rem]">+ New bundle</button>
-                <button type="button" onclick="deleteBundle()" id="bundle-delete" class="btn-ghost text-sm h-[2.4375rem]" style="color:#dc2626">Delete</button>
-              </div>
-              <div class="mt-4" id="bundle-name-wrap">
-                <label class="field-label">Bundle name</label>
-                <input id="bundle-name" type="text" class="field-input w-full" placeholder="e.g. Patient sample collection" autocomplete="off" spellcheck="false" oninput="setBundleName(this.value)">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="bundle-select" class="field-input flex-1 min-w-[12rem]" aria-label="Bundle" onchange="selectBundle(this.value)"></select>
+                <button type="button" onclick="renameBundle()" id="bundle-rename" class="btn-ghost text-sm">Rename</button>
+                <button type="button" onclick="addBundle()" class="btn-ghost text-sm">+ New</button>
+                <button type="button" onclick="deleteBundle()" id="bundle-delete" class="btn-ghost text-sm" style="color:#dc2626">Delete</button>
               </div>
             </div>
 
             <!-- Shared values -->
             <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 mt-4">
               <h2 class="text-sm font-semibold text-gray-800 mb-3">Shared values</h2>
-              <p class="text-xs text-gray-400 mb-3">Printed on every label of the bundle. Pick a placeholder per row and enter its value; placeholders used under Labels in this bundle (label type and numbering) are set there instead. <button type="button" onclick="openSettings('templates')" class="text-blue-600 underline">Edit label templates</button></p>
+              <p class="text-xs text-gray-400 mb-3">Printed on every label of the bundle.</p>
               <div id="bundle-rows" class="space-y-4 sm:space-y-2"></div>
-              <div class="flex flex-wrap items-center gap-3 mt-3">
-                <button type="button" onclick="addFieldRow('bundle')" class="btn-secondary text-xs">+ Row</button>
-                <span id="bundle-placeholder-hint" class="text-xs text-gray-400"></span>
-              </div>
             </div>
 
             <!-- Labels in this bundle -->
             <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 mt-4">
               <h2 class="text-sm font-semibold text-gray-800 mb-3">Labels in this bundle</h2>
-              <p class="text-xs text-gray-400 mb-2">One row per label type: the placeholder that differs, its value, and how many labels of it. Example: <code>${TEST_NAME}</code> = Serum × 3, Plasma × 2, Saliva × 1.</p>
-              <div id="bundle-items" class="space-y-4 sm:space-y-2"></div>
-              <div class="flex flex-wrap items-center gap-3 mt-3 mb-4">
+              <div id="bundle-type" class="field-row flex flex-wrap items-center gap-2 mb-3"></div>
+              <div id="bundle-items" class="space-y-2"></div>
+              <div class="flex flex-wrap items-center gap-3 mt-3">
                 <button type="button" onclick="addBundleItem()" class="btn-secondary text-xs">+ Label type</button>
                 <span id="bundle-items-summary" class="text-xs text-gray-500"></span>
               </div>
-              <div class="border-t border-gray-100 pt-4">
-                <label class="field-label">Numbering within each label type</label>
-                <div id="bundle-counter" class="flex flex-wrap items-center gap-2"></div>
-                <div id="bundle-counter-hint" class="text-xs px-3 py-2 rounded-md border mt-3"></div>
+              <div class="border-t border-gray-100 pt-3 mt-4">
+                <div id="bundle-counter" class="field-row flex flex-wrap items-center gap-2"></div>
+                <p id="bundle-counter-hint" class="text-xs text-gray-400 mt-1.5"></p>
               </div>
             </div>
           </div>
@@ -405,7 +396,7 @@
                 <div id="labelary-container" class="relative bg-gray-100 rounded-lg flex items-center justify-center min-h-32 p-4 text-sm text-gray-400 italic cursor-pointer" title="Click to render this label" onclick="onLabelaryContainerClick()">
                   Select a template and fill in the form to render a label
                 </div>
-                <p class="text-xs text-gray-400 mt-1.5 text-right">Rendered by <a href="https://labelary.com" target="_blank" rel="noopener" class="underline hover:text-gray-600">Labelary</a> · <button type="button" onclick="openSettings('general')" class="underline hover:text-gray-600">Preview settings</button></p>
+                <p id="labelary-credit" class="text-xs text-gray-400 mt-1.5 text-right">Rendered by <a href="https://labelary.com" target="_blank" rel="noopener" class="underline hover:text-gray-600">Labelary</a> · <button type="button" onclick="openSettings('general')" class="underline hover:text-gray-600">Preview settings</button></p>
               </div>
             </div>
           </div>
@@ -451,8 +442,6 @@
           <button onclick="saveLabelsPdf()" id="pdf-btn" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Render all labels with Labelary and download them as a PDF, one label per page">
             Save as PDF
           </button>
-          <span id="no-printer-hint" class="hidden text-xs text-gray-500">No printer connected: <button type="button" onclick="openSettings('connect')" class="text-blue-600 underline">enter your API key</button> to print, or save the labels as PDF.</span>
-          <span id="pdf-labelary-hint" class="hidden text-xs text-amber-700">Save as PDF needs the label renderer (Labelary, an external service): <button type="button" onclick="enableLabelary()" class="underline">switch on the rendered preview</button>.</span>
         </div>
         <div id="print-status" style="display:none"></div>
       </div>
@@ -704,7 +693,7 @@
 <p>First start:</p>
 <ol>
 <li>Open the HTML file. The book icon (top right) opens this manual, the gear icon opens the settings; the version number is in the footer.</li>
-<li>As long as no API key is stored, the printer field in the Print column shows a link <em>No printer connected</em> that opens the right place: the gear icon, section <strong>Connect printer</strong> (the first one, highlighted while no key is stored). Enter your API key there; it is masked, the eye icon shows it. The field is deliberately not a browser password field, so no browser offers to save the key as a password. Leave the base URL unchanged unless FLUICS told you otherwise. Click <strong>Save and load printers</strong>. Under <strong>General</strong>, pick your date format and whether label sizes are shown in inches or millimetres.</li>
+<li>As long as no API key is stored, the printer field in the Print column shows a link <em>No printer connected · Connect printer</em> that opens the right place: the gear icon, section <strong>Connect printer</strong> (the first one, highlighted while no key is stored). Enter your API key there; it is masked, the eye icon shows it. The field is deliberately not a browser password field, so no browser offers to save the key as a password. Leave the base URL unchanged unless FLUICS told you otherwise. Click <strong>Save and load printers</strong>. Under <strong>General</strong>, pick your date format and whether label sizes are shown in inches or millimetres.</li>
 <li>Check the <strong>Label templates</strong> section. A fresh installation already contains the FLUICS demo setup: the templates <em>Type 1 Labels (text only)</em>, <em>Type 1 Labels (qr code)</em>, <em>Type 4 Labels (textblock, icons, image)</em> and <em>Type 12 Labels (circle+rectangle)</em>, plus two example bundles. Matching labels and ribbons are at https://fluics.com/labels.</li>
 <li>If you received a configuration file (<code>fluics-print-studio-config-….json</code>), import it in the <strong>General</strong> section → Import. Templates, placeholders, bundles and printer names are restored; a shared file contains no API key, so enter your own under <strong>Connect printer</strong>.</li>
 </ol>
@@ -759,7 +748,7 @@
 <li>The fields below the canvas change the selected element: content, position, size, rotation (not for QR codes). Click a placeholder such as <code>${NAME}</code> to insert it; anything you write as <code>${…}</code> becomes a placeholder. 300 dots are 25.4 mm.</li>
 <li><strong>Font</strong> of a text element: <strong>Proportional</strong> (the printer's scalable font, the default) or <strong>Monospace</strong>, where every character is equally wide, for example for IDs that should line up. Monospace uses the printer's built-in fixed-width fonts, which come in fixed heights (18, 26, 36, 52, 54, 72, 78 … dots): the nearest one to the entered font height is used and shown. On the canvas a similar font stands in, set to the printer's character width.</li>
 <li><strong>GS1 barcodes</strong>: select a Code 128 or DataMatrix element and click <strong>GS1</strong> in the Plain / GS1 switch next to <em>Content</em> (GS1-128, GS1 DataMatrix). A selected QR code offers <em>Make it a GS1 DataMatrix</em>, because GS1 uses DataMatrix and Code 128, not QR codes. Write each value after its application identifier, for example <code>(01)09501101530003(17)${DATE}(10)${BATCH_ID}(21)${SN}</code>; the buttons below the content insert common identifiers (01 GTIN, 10 batch or lot, 17 expiry date, 15 best before, 11 production date, 21 serial number, 30 count). When printing, PRINT Studio fills in the values, prints dates as YYMMDD whatever the date format of the app is, adds the separators (FNC1) that scanners need after fields of variable length, and checks the data: digits and length of fixed fields, the check digit of a GTIN, valid dates and the characters GS1 allows (no spaces). A label with a mistake is not printed; the message names the field. GS1-128 prints the readable text below the bars. The canvas shows the code with the current values and warns about mistakes already while designing.</li>
-<li><strong>+ Icon</strong> opens the symbol palette below the toolbar, in two groups: <strong>ISO symbols</strong> (ISO 7000, ISO 15223-1) and <strong>other symbols</strong> (own drawings and the EU cosmetics jar). Drag a symbol onto the label to place it there. The palette stays open for the next symbol until you click + Icon again or its ×. A selected symbol shows its meaning and ISO number (or other source), what usually goes next to it and its settings (for the open jar the months). The symbols, in this order:<ul>
+<li><strong>+ Icon</strong> opens the symbol palette below the toolbar, in two groups: <strong>Standard symbols</strong> (ISO 7000, ISO 15223-1 and the EU cosmetics jar) and <strong>Own symbols</strong> (own drawings). Drag a symbol onto the label to place it there. The palette stays open for the next symbol until you click + Icon again or its ×. A selected symbol shows its meaning and ISO number (or other source), what usually goes next to it and its settings (for the open jar the months). The symbols, in this order:<ul>
 <li><strong>Calendar</strong> and <strong>Clock</strong>: date and time (drawn with the printer's own lines, can be rotated freely like text).</li>
 <li><strong>Hourglass</strong>: use by / best before date (ISO 7000-2607; on cosmetics in the EU, Regulation 1223/2009, for products that keep 30 months or less).</li>
 <li><strong>Open jar</strong>: period after opening (PAO) on cosmetics that keep longer than 30 months. The months are printed inside the jar, for example <em>12M</em>; enter them under <em>Months in the jar</em>. Use a width of at least 60 dots so the number stays readable.</li>
@@ -825,14 +814,14 @@
 <h3>3.4 Label Bundles</h3>
 <p>A <strong>bundle</strong> is a set of labels that share the same content and differ in <strong>one field</strong> (the label type) plus a running number. Example: a bundle <em>Patient sample collection</em> with 3 serum, 2 plasma and 1 saliva label. You enter the patient ID, date and user once; the bundle produces 6 labels: Serum #1…#3, Plasma #1…#2, Saliva #1. The box <strong>What is a label bundle?</strong> at the top of the page shows this as a diagram of the three parts Bundle, Shared values and Labels in this bundle; click its title to fold it away.</p>
 <p>The left column has three parts, followed by the table of labels:</p>
-<p><strong>Bundle.</strong> Choose a bundle from the dropdown or click <strong>+ New bundle</strong>, and give it a name (for example <em>Patient sample collection</em>). <strong>Delete</strong> removes the selected bundle. Everything below (label template, shared values, label types, numbering) is stored with the bundle, so switching bundles switches all of it, including the template in the Template bar.</p>
-<p><strong>Shared values.</strong> The values printed on every label of the bundle, stored with the bundle: switching bundles brings back the values you entered for each one. Each row has a <strong>placeholder dropdown</strong> (the placeholders of the bundle's template), a kind (Text or Date, dates as in Batch Print) and the value. When you select a template, one row per remaining placeholder is created; <strong>+ Row</strong> adds one, <strong>×</strong> removes one (a removed row stays removed; the placeholder is then printed empty, which the grey hint below the rows tells you). Placeholders that Labels in this bundle fills (label type and numbering) are not offered here.</p>
-<p><strong>Labels in this bundle.</strong> One row per label type: the <strong>placeholder</strong> that differs (for example <code>${TEST_NAME}</code>), its <strong>value</strong> (Serum) and the <strong>count</strong> (3). <strong>+ Label type</strong> adds a row, <strong>×</strong> removes one; the line below sums it up (<em>Serum × 3, Plasma × 2, Saliva × 1 → 6 labels</em>).</p>
-<p><strong>Numbering within each label type</strong> (same section): choose the placeholder that carries the running number (for example <code>${SAMPLE}</code>), plus start, digits and prefix. The blue line states that the number <strong>restarts for every label type</strong>, and the range next to each label type row shows what it gets (<em>#01 … #03</em>). Choose <em>No numbering</em> if the labels of a type should be identical.</p>
+<p><strong>Bundle.</strong> Choose a bundle from the dropdown. <strong>Rename</strong> gives it a name (for example <em>Patient sample collection</em>), <strong>+ New</strong> creates one and asks for its name, <strong>Delete</strong> removes the selected bundle. Everything below (label template, shared values, label types, numbering) is stored with the bundle, so switching bundles switches all of it, including the template in the Template bar.</p>
+<p><strong>Shared values.</strong> The values printed on every label of the bundle, entered like in Batch Print: one row per placeholder of the template, with its name, a kind (Text or Date, dates as in Batch Print) and the value. The placeholders used for the label type and the numbering are not listed here. The values are stored with the bundle: switching bundles brings back what you entered for each one.</p>
+<p><strong>Labels in this bundle.</strong> First choose the placeholder that takes the label type (<strong>Label type goes into</strong>, for example <code>${TEST_NAME}</code>); it applies to every row. Then one row per label type: its <strong>value</strong> (Serum) and the <strong>count</strong> (3), with the numbers it gets next to it (<em>1 … 3</em>). <strong>+ Label type</strong> adds a row, <strong>×</strong> removes one; the line below sums it up (<em>Serum × 3, Plasma × 2, Saliva × 1 → 6 labels</em>).</p>
+<p><strong>Numbering</strong> (same section, one line): the placeholder that carries the running number (for example <code>${SAMPLE}</code>), plus <strong>Start</strong>, <strong>Digits</strong> and <strong>Prefix</strong>. The number restarts for every label type, as the grey line below says. Choose <em>No numbering</em> if the labels of a type should be identical.</p>
 <p>Bundles from earlier versions (product groups) are converted: every test becomes a label type row; the product itself is entered as a shared value.</p>
 <h3>3.5 Preview</h3>
 <p>The preview shows exactly the labels that will be sent, one row per label, after all counters and copies have been expanded. The number of labels is shown next to the heading <strong>Labels</strong> and on the Print button.</p>
-<p>The table of labels sits in the left column (Batch Print and Label Bundles; in Paste to Print the grid itself is the list of labels); the rendered label image (Labelary) is in the Print column on the right. To keep the number of requests to Labelary low, typing never triggers a render. The image is refreshed once when the page or a print mode is opened, whenever you move on to the next field (click or tab into another input, change a dropdown, a date or a checkbox), and when you click the image itself. Until then the old image is dimmed with the note <em>Content changed. Click to render</em>. Use ‹ › to step through the labels (each step renders that label). The image is rendered by the third-party service labelary.com; the label code, including the values printed on it, is sent there for every render. The rendered preview is therefore <strong>off until you switch it on</strong>: the image field shows <em>Rendered label preview, Click to switch it on</em>; clicking it asks once whether label content may be sent to labelary.com, and only after you agree are images rendered. The switch under Settings, General does the same. It can be switched off again at any time. The table preview always works and sends nothing.</p>
+<p>The table of labels sits in the left column (Batch Print and Label Bundles; in Paste to Print the grid itself is the list of labels); the rendered label image (Labelary) is in the Print column on the right. To keep the number of requests to Labelary low, typing never triggers a render. The image is refreshed once when the page or a print mode is opened, whenever you move on to the next field (click or tab into another input, change a dropdown, a date or a checkbox), and when you click the image itself. Until then the old image is dimmed with the note <em>Content changed. Click to render</em>. Use ‹ › to step through the labels (each step renders that label). The image is rendered by the third-party service labelary.com; the label code, including the values printed on it, is sent there for every render. The rendered preview is therefore <strong>off until you switch it on</strong>: the image field shows <em>Label preview off · Switch on</em>; clicking it asks once whether label content may be sent to labelary.com, and only after you agree are images rendered. The switch under Settings, General does the same. It can be switched off again at any time. The table preview always works and sends nothing.</p>
 <p>A yellow warning appears when a template placeholder has no value, for example <em>${BATCH_ID} (empty in 3 of 25)</em>. Fix the data or the mapping before printing. More than 100 labels are sent in several requests automatically; a red note appears when a job has more than 1,000 labels, which is more than one job may print.</p>
 <h3>3.6 Printing</h3>
 <p>Select template and printer, check the preview, click <strong>Print</strong>. The button shows the number of labels. The result is shown below the button and written to the audit log, also when the print fails.</p>
@@ -846,7 +835,7 @@
 - Large jobs are sent in several requests of at most 100 labels and 100 copies. If a request fails, the following ones are not sent and the message lists the labels to print again.
 - A value used inside a ZPL command of the template (for example <code>^PQ${COPIES}</code>) may not contain <code>^</code>, <code>~</code> or a line break; such a job is refused instead of printing something else. Values in text fields may contain any character: <code>^</code>, <code>~</code> and <code>\</code> are printed literally (the app adds <code>^FH</code> and hex escapes, and respects an <code>^FH</code> indicator that the template already sets).</p>
 <p>Values are printed exactly as entered: characters that ZPL would treat as commands (<code>^</code>, <code>~</code>, <code>\</code>) are escaped automatically, so a value like <code>A^B</code> prints as <code>A^B</code>.</p>
-<p><strong>Save as PDF</strong> renders the same labels through Labelary and downloads <code>fluics-print-studio-labels-&lt;date_time&gt;.pdf</code> with one label per page, at the template's label size. Use it when no printer is connected (the hint next to the buttons says so when no API key is stored), to print on an office printer, or to archive a job. The rendered preview must be switched on (see 3.5): if it is off, the button is disabled and a note offers to switch it on. PDF exports are written to the audit log with <em>PDF file</em> as printer.</p>
+<p><strong>Save as PDF</strong> renders the same labels through Labelary and downloads <code>fluics-print-studio-labels-&lt;date_time&gt;.pdf</code> with one label per page, at the template's label size. Use it when no printer is connected, to print on an office printer, or to archive a job. It needs the rendered preview (see 3.5): while that is off, clicking <strong>Save as PDF</strong> first asks whether label content may be sent to Labelary. PDF exports are written to the audit log with <em>PDF file</em> as printer.</p>
 <table>
 <thead>
 <tr>
@@ -896,7 +885,7 @@
 <p><strong>Edit ZPL with care.</strong> The template is sent to the printer as is. Keep the printer settings in the template (<code>^MT</code>, <code>^MD</code>, <code>^PR</code>, <code>^PW</code>, <code>^MU</code>: media type, darkness, speed, width, units) as delivered with your printer setup; changing them can spoil labels or misalign the printer. Check every change in the preview. Usage is under your own responsibility. If you need a new or adapted template, write to support@fluics.com or order one at https://fluics.com/product/custom-template/. Labels and ribbons for the FLUICS printers: https://fluics.com/labels.</p>
 <p>A template is the ZPL code of one label plus its size (width, height, printer resolution); templates made in the designer also keep their design and open on the canvas (see 3.1). To learn ZPL, the Learning ZPL box at the top of the Label templates section and the template editor link to Labelary's <a target="_blank" class="text-blue-600 underline" href="https://labelary.com/zpl.html">introduction with examples</a>, the <a target="_blank" class="text-blue-600 underline" href="https://labelary.com/viewer.html">Labelary online viewer</a> to try code, and Zebra's <a target="_blank" class="text-blue-600 underline" href="https://docs.zebra.com/us/en/printers/software/zpl-pg.html">ZPL programming guide</a> with the complete command reference. Write <code>${NAME}</code> where a value should be printed. Below the ZPL editor all placeholders are listed: the ones used in this template first, then the ones used in your other templates; <strong>click a placeholder to insert it at the cursor</strong>. Two names have a built-in role, shown as a small hint on the chip: the date placeholder (<em>date picker</em>) opens as a date row and the counter placeholder (<em>counter</em>) as a running number. The placeholder dropdowns of Batch Print, Label Bundles and Paste to Print offer the placeholders of the selected template. The ↑ ↓ buttons on each template card change the order of the templates, which is the order of the template dropdowns.  Do not include <code>^XA</code> and <code>^XZ</code>, the API adds them. Every template card in the overview shows a rendered image of the template (placeholders printed as <code>${…}</code>); while the rendered preview is off, click the box to switch it on.</p>
 <p><strong>Templates on the print server.</strong> Templates that FLUICS stored for your API key on the print server are loaded together with the printers (<strong>Save and load printers</strong>, ↻). They are listed below the local templates under <strong>Shared templates</strong> with a lock, and in the template dropdowns of all print modes under <em>Shared (read-only)</em>. They print like your own templates, but cannot be changed or deleted here: a click on one opens it read-only in Single Print, and <strong>Copy to local templates</strong> adds an editable copy to your local templates, the original on the server stays as it is. They are not part of Export or Private backup, because they belong to the API key; removing the API key removes them from the app. If FLUICS set a printer to print only its recommended templates, other templates are refused on that printer with a message naming the allowed ones.</p>
-<p>The template manager has two parts: <strong>Local templates</strong>, stored in this browser, and <strong>Shared templates</strong> from the print server (only with an API key). Every card shows the rendered preview (Labelary; while it is off, click <em>Click to switch it on</em>) next to the ZPL code, so the code is still there when the preview is off or cannot be rendered. Templates are edited in <strong>Single Print &amp; Designer</strong>: a click on the preview or the code, or <strong>Edit</strong>, closes the settings and opens the template there, on the canvas or in the ZPL code view. <strong>Rename</strong> gives a template a new name in place. <strong>Clone</strong> makes a copy right below the original, named <em>… (copy)</em>; edit it with <strong>Edit</strong>. <strong>+ Add Template</strong> starts a new label design in Single Print &amp; Designer. In Single Print &amp; Designer, the link <strong>All templates: rename, copy, sort, delete →</strong> below the Save button opens this manager; an open design stays as it is.</p>
+<p>The template manager has two parts: <strong>Local templates</strong>, stored in this browser, and <strong>Shared templates</strong> from the print server (only with an API key). Every card shows the rendered preview (Labelary; while it is off, click <em>Switch on</em>) next to the ZPL code, so the code is still there when the preview is off or cannot be rendered. Templates are edited in <strong>Single Print &amp; Designer</strong>: a click on the preview or the code, or <strong>Edit</strong>, closes the settings and opens the template there, on the canvas or in the ZPL code view. <strong>Rename</strong> gives a template a new name in place. <strong>Clone</strong> makes a copy right below the original, named <em>… (copy)</em>; edit it with <strong>Edit</strong>. <strong>+ Add Template</strong> starts a new label design in Single Print &amp; Designer. In Single Print &amp; Designer, the link <strong>All templates: rename, copy, sort, delete →</strong> below the Save button opens this manager; an open design stays as it is.</p>
 <h3>4.4 Notes</h3>
 <p>A free-text field for ideas and reminders, stored with the configuration.</p>
 <h3>4.5 Audit Log</h3>
@@ -1399,7 +1388,7 @@ const DEFAULTS = {
     {
       "id": "6a5a4362-bc7d-4c34-add5-d4210f3c007b",
       "name": "Type 1 Labels (text only)",
-      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH0,0\n^CI28\n^FO20,20^A0N,25^FDuser: ${USER}^FS\n^FO20,42^A0N,25^FDdate: ${DATE}^FS\n^FO20,64^A0N,25^FDname: ${NAME}^FS\n^FO20,86^A0N,25^FDbatch: ${BATCH_ID}^FS\n^FO20,108^A0N,25^FDtype: ${TYPE}^FS\n^FO20,130^A0N,25^FDsample: ${SAMPLE_COUNT}^FS",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH0,0\n^CI28\n^FO20,20^A0N,25^FDuser: ${USER}^FS\n^FO20,42^A0N,25^FDdate: ${DATE}^FS\n^FO20,64^A0N,25^FDname: ${NAME}^FS\n^FO20,86^A0N,25^FDbatch: ${BATCH_ID}^FS\n^FO20,108^A0N,25^FDtype: ${TYPE}^FS\n^FO165,105^A0N,25^FDsample: ${SAMPLE_COUNT}^FS",
       "labelWidth": 1,
       "labelHeight": 0.5,
       "labelDpmm": 12,
@@ -1477,8 +1466,8 @@ const DEFAULTS = {
           {
             "id": "e5",
             "type": "text",
-            "x": 20,
-            "y": 130,
+            "x": 165,
+            "y": 105,
             "rot": "N",
             "data": "sample: ${SAMPLE_COUNT}",
             "size": 25,
@@ -2812,7 +2801,8 @@ async function saveConnection() {
 function labelaryOn() {
   return S.settings.labelaryEnabled === true && S.settings.labelaryConsent === true;
 }
-const LABELARY_OFF_HINT = '<span class="text-gray-500 not-italic">Rendered preview is off (Labelary)<br><span class="labelary-on-link text-blue-600 underline">Click to switch it on</span></span>';
+/** The one text shown wherever the Labelary preview is off (Print column, template cards, editor). */
+const LABELARY_OFF_HINT = '<span class="text-gray-500 not-italic text-xs text-center">Label preview off · <span class="labelary-on-link text-blue-600 underline">Switch on</span></span>';
 const LABELARY_CONSENT_TEXT = 'Rendered previews and PDFs are made by Labelary (labelary.com), an external service. '
   + 'For every preview the label code, including the values printed on it, is sent to labelary.com.\n\n'
   + 'Switch on the rendered preview?';
@@ -3247,38 +3237,23 @@ function renderFieldRows(ns) {
   const wanted = wantedTokens(ns);
   const fields = fieldsOf(ns);
   const container = document.getElementById(`${ns}-rows`);
-  if (ns === 'bundle') {
-    // Bundle rows are a user-managed list: seeded once per template, then
-    // rows can be chosen from the existing placeholders, added and removed.
-    const shared = bundleShared();
-    const tmplId = currentTemplate()?.id || '';
-    if (shared.seededFor !== tmplId) { syncFieldRows(ns, wanted); shared.seededFor = tmplId; save(); }
-    const shown = fields.map((f, i) => ({ f, i })).filter(({ f }) => !f.token || wanted.includes(f.token));
-    container.innerHTML = shown.length
-      ? shown.map(({ f, i }) => fieldRowHtml(ns, f, i, true)).join('')
-      : `<p class="text-xs text-gray-400 italic">${currentTemplate() ? 'No shared values. Click + Row to add one.' : 'Select a label template above first.'}</p>`;
-    const hint = document.getElementById('bundle-placeholder-hint');
-    const unfilled = wanted.filter(t => !fields.some(f => f.token === t));
-    hint.textContent = unfilled.length ? `Not filled (printed empty): ${unfilled.map(t => '${' + t + '}').join(', ')}` : '';
-    return;
-  }
   syncFieldRows(ns, wanted);
   const shown = wanted.map(tok => ({ f: fields.find(f => f.token === tok), i: fields.findIndex(f => f.token === tok) })).filter(x => x.f);
   if (!shown.length) {
-    container.innerHTML = `<p class="text-xs text-gray-400 italic">${currentTemplate() ? 'The selected template has no ${…} placeholders to fill here.' : 'Select a label template above, its placeholders appear here.'}</p>`;
+    container.innerHTML = ns === 'single' && currentTemplate() ? '' : `<p class="text-xs text-gray-400 italic">${currentTemplate() ? 'The selected template has no ${…} placeholders to fill here.' : 'Select a label template above, its placeholders appear here.'}</p>`;
     return;
   }
-  container.innerHTML = shown.map(({ f, i }) => fieldRowHtml(ns, f, i, false)).join('');
+  container.innerHTML = shown.map(({ f, i }) => fieldRowHtml(ns, f, i)).join('');
 }
 
 /** Example text for a counter row. */
 function counterSample(f, n) { return `${f.prefix || ''}${String((parseInt(f.start) || 0) + n).padStart(parseInt(f.digits) || 1, '0')}`; }
 
 /**
- * HTML for one field row: placeholder (label, or dropdown when selectable) | kind | value control.
+ * HTML for one field row: placeholder name | kind | value control (Single, Batch, Bundle shared values).
  * Bundle rows offer Text and Date only; numbering is defined on the bundle.
  */
-function fieldRowHtml(ns, f, i, selectable) {
+function fieldRowHtml(ns, f, i) {
   const v = varByToken(f.token);
   const kindSel = `<select class="field-input text-sm w-28 shrink-0" style="padding:0.25rem 0.5rem" ${uiOn('change', 'setFieldRow', ns, i, 'kind', {$:'value'})}>
       <option value="static" ${f.kind === 'static' ? 'selected' : ''}>Text</option>
@@ -3337,9 +3312,7 @@ function fieldRowHtml(ns, f, i, selectable) {
       ${valueCtl}
     </div>`;
   }
-  const left = selectable
-    ? `<select class="field-input text-sm font-mono w-full sm:w-44 shrink-0" style="padding:0.25rem 0.5rem" ${uiOn('change', 'setFieldRow', ns, i, 'token', {$:'value'})}>${placeholderOptions(f.token)}</select>`
-    : `<code class="field-token text-[0.8125rem] font-mono text-gray-700 w-full sm:w-44 shrink-0 truncate" title="\${${esc(f.token)}}">\${${esc(f.token)}}</code>`;
+  const left = `<code class="field-token text-[0.8125rem] font-mono text-gray-700 w-full sm:w-44 shrink-0 truncate" title="\${${esc(f.token)}}">\${${esc(f.token)}}</code>`;
   // Phones: placeholder on its own line, then kind and value side by side.
   // All sizes: aligned at the top, because date and counter rows have a second
   // line (Today / example) below their boxes.
@@ -3347,22 +3320,7 @@ function fieldRowHtml(ns, f, i, selectable) {
       ${left}
       ${kindSel}
       ${valueCtl}
-      ${selectable ? `<button type="button" ${uiOn('click', 'removeFieldRow', ns, i)} title="Remove row" class="w-8 h-9 shrink-0 text-gray-300 hover:text-red-500 text-lg leading-none">×</button>` : ''}
     </div>`;
-}
-
-/** Bundle only: append a row for the first placeholder that has none yet. */
-function addFieldRow(ns) {
-  const fields = fieldsOf(ns);
-  const free = wantedTokens(ns).find(t => !fields.some(f => f.token === t)) || '';
-  fields.push(free ? defaultFieldRow(ns, free) : { token: '', kind: 'static', value: '', date: '', start: 1, digits: 1, prefix: '' });
-  save(); renderFieldRows(ns); refreshPreview();
-}
-
-/** Bundle only: remove a row (it is not re-created until the template changes). */
-function removeFieldRow(ns, i) {
-  fieldsOf(ns).splice(i, 1);
-  save(); renderFieldRows(ns); clearLabelaryCache(); refreshPreview();
 }
 
 /** Update one property of a row. Kind and token changes re-render the row list. */
@@ -3525,42 +3483,54 @@ function renderBundlePane() {
     ? S.bundles.map(x => `<option value="${esc(x.id)}" ${x.id === BS.bundleId ? 'selected' : ''}>${esc(bundleOptionText(x))}</option>`).join('')
     : '<option value="">No bundles yet</option>';
   document.getElementById('bundle-delete').disabled = !S.bundles.length;
-  document.getElementById('bundle-name-wrap').classList.toggle('hidden', !b);
-  document.getElementById('bundle-name').value = b?.name || '';
+  document.getElementById('bundle-rename').disabled = !b;
   renderFieldRows('bundle');
   renderBundleItems();
   renderBundleCounter();
 }
 
-/** Render the "Labels in this bundle" rows: placeholder · value · count. */
+/** The placeholder that takes the label type (Serum, Plasma …): the same for every row of a bundle. */
+function bundleTypeToken(b) { return b?.items[0]?.token || b?.labelToken || placeholderChoices()[0]?.tok || ''; }
+
+/** Render "Labels in this bundle": the label type placeholder once, then one row per type: value × count. */
 function renderBundleItems() {
-  const el = document.getElementById('bundle-items');
+  const el = document.getElementById('bundle-items'), typeEl = document.getElementById('bundle-type');
   const sum = document.getElementById('bundle-items-summary');
   const b = currentBundle();
   if (!b) {
-    el.innerHTML = '<p class="text-xs text-gray-400 italic">Click + New bundle above to define your first bundle, for example "Patient sample collection" with Serum × 3, Plasma × 2, Saliva × 1.</p>';
+    typeEl.innerHTML = '';
+    el.innerHTML = '<p class="text-xs text-gray-400 italic">Click + New above to define your first bundle, for example "Patient sample collection" with Serum × 3, Plasma × 2, Saliva × 1.</p>';
     sum.textContent = '';
     return;
   }
-  // Phones: placeholder + remove on line 1, "= value × count" on line 2, the
-  // number range below. Wider screens: one line with remove at the end.
-  el.innerHTML = b.items.map(it => `<div class="field-row flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1.5">
-      <select class="field-input text-sm font-mono flex-1 sm:flex-none sm:w-52 min-w-0" style="padding:0.4rem 0.5rem" ${uiOn('change', 'setBundleItem', it.id, 'token', {$:'value'})}>${placeholderOptions(it.token)}</select>
-      <button type="button" ${uiOn('click', 'removeBundleItem', it.id)} title="Remove" class="sm:order-last w-8 h-10 shrink-0 text-gray-300 hover:text-red-500 text-lg leading-none">×</button>
-      <div class="flex items-center gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
-        <span class="text-gray-400 text-sm">=</span>
-        <input type="text" class="field-input flex-1 min-w-0 text-sm" value="${esc(it.value)}" placeholder="Label type, e.g. Serum" autocomplete="off" spellcheck="false" ${uiOn('input', 'setBundleItem', it.id, 'value', {$:'value'})}>
-        <span class="text-gray-400 text-sm">×</span>
-        <input type="number" min="0" max="9999" class="field-input w-16 sm:w-20 text-sm text-center shrink-0" value="${esc(it.count)}" ${uiOn('input', 'setBundleItem', it.id, 'count', {$:'value'})}>
-      </div>
-      <span class="text-xs text-gray-400 whitespace-nowrap sm:w-28 pl-4 sm:pl-0 bundle-item-range" data-id="${esc(it.id)}">${esc(bundleItemRange(it))}</span>
+  typeEl.innerHTML = `<span class="text-xs font-medium text-gray-600">Label type goes into</span>
+      <select class="field-input text-sm font-mono w-44" style="padding:0.25rem 0.5rem" aria-label="Placeholder for the label type" onchange="setBundleTypeToken(this.value)">${placeholderOptions(bundleTypeToken(b))}</select>
+      <span class="text-xs text-gray-400">one row per type, with how many labels of it</span>`;
+  el.innerHTML = b.items.map(it => `<div class="field-row flex items-center gap-2">
+      <input type="text" class="field-input flex-1 min-w-0" value="${esc(it.value)}" placeholder="e.g. Serum" aria-label="Label type" autocomplete="off" spellcheck="false" ${uiOn('input', 'setBundleItem', it.id, 'value', {$:'value'})}>
+      <span class="text-gray-400 text-sm">×</span>
+      <input type="number" min="0" max="9999" class="field-input w-20 text-center shrink-0" value="${esc(it.count)}" aria-label="Number of labels" ${uiOn('input', 'setBundleItem', it.id, 'count', {$:'value'})}>
+      <span class="text-xs text-gray-400 whitespace-nowrap w-24 shrink-0 bundle-item-range" data-id="${esc(it.id)}">${esc(bundleItemRange(it))}</span>
+      <button type="button" ${uiOn('click', 'removeBundleItem', it.id)} title="Remove this label type" class="w-7 h-8 shrink-0 text-gray-300 hover:text-red-500 text-lg leading-none">×</button>
     </div>`).join('') || '<p class="text-xs text-gray-400 italic">No label types yet. Click + Label type.</p>';
   updateBundleSummary();
   renderBundleCounterHint();
 }
 
+/** Choose the label type placeholder: it applies to every row of the bundle. */
+function setBundleTypeToken(tok) {
+  const b = currentBundle(); if (!b) return;
+  b.labelToken = tok;
+  b.items.forEach(it => { it.token = tok; });
+  save(); renderBundleItems(); renderFieldRows('bundle'); clearLabelaryCache(); refreshPreview();
+}
+
 /** @returns {object|null} The bundle's numbering definition when a placeholder is chosen. */
-function bundleCounterRow() { const c = currentBundle()?.counter; return c?.token ? c : null; }
+function bundleCounterRow() {
+  const c = currentBundle()?.counter;
+  // A numbering placeholder the template does not have prints nothing: shown as No numbering.
+  return c?.token && templateTokens(currentTemplate()).includes(c.token) ? c : null;
+}
 
 /** "1 … 3" example for one label type row. */
 function bundleItemRange(it) {
@@ -3578,11 +3548,12 @@ function renderBundleCounter() {
   if (!b) { el.innerHTML = ''; renderBundleCounterHint(); return; }
   const c = b.counter || (b.counter = { token: '', start: 1, digits: 1, prefix: '' });
   el.innerHTML = `
-      <select class="field-input text-sm font-mono w-full sm:w-52 shrink-0" style="padding:0.4rem 0.5rem" onchange="setBundleCounter('token', this.value)">${placeholderOptions(c.token, { blank: 'No numbering' })}</select>
-      <div class="grid grid-cols-3 gap-2 w-full sm:w-auto sm:min-w-[20rem]">
-        <label class="counter-box"><span>Start</span><input type="number" value="${esc(c.start ?? 1)}" oninput="setBundleCounter('start', this.value)"></label>
-        <label class="counter-box"><span>Digits</span><input type="number" min="1" max="10" value="${esc(c.digits ?? 1)}" oninput="setBundleCounter('digits', this.value)"></label>
-        <label class="counter-box"><span>Prefix</span><input type="text" autocomplete="off" value="${esc(c.prefix || '')}" oninput="setBundleCounter('prefix', this.value)"></label>
+      <span class="text-xs font-medium text-gray-600">Numbering</span>
+      <select class="field-input text-sm font-mono w-44 shrink-0" style="padding:0.25rem 0.5rem" aria-label="Placeholder for the running number" onchange="setBundleCounter('token', this.value)">${placeholderOptions(c.token, { blank: 'No numbering' })}</select>
+      <div class="flex gap-2 ${c.token ? '' : 'opacity-40 pointer-events-none'}">
+        <label class="counter-box w-24"><span>Start</span><input type="number" value="${esc(c.start ?? 1)}" oninput="setBundleCounter('start', this.value)"></label>
+        <label class="counter-box w-24"><span>Digits</span><input type="number" min="1" max="10" value="${esc(c.digits ?? 1)}" oninput="setBundleCounter('digits', this.value)"></label>
+        <label class="counter-box w-28"><span>Prefix</span><input type="text" autocomplete="off" value="${esc(c.prefix || '')}" oninput="setBundleCounter('prefix', this.value)"></label>
       </div>`;
   renderBundleCounterHint();
 }
@@ -3604,11 +3575,9 @@ function renderBundleCounterHint() {
   if (!el) return;
   const c = bundleCounterRow();
   if (c) {
-    el.className = 'text-xs px-3 py-2 rounded-md border mt-3 bg-white border-[#ffe000] text-gray-800';
-    el.innerHTML = `<code class="font-mono">\${${esc(c.token)}}</code> counts the labels within each label type and <strong>restarts for every label type</strong>: ${esc(counterSample(c, 0))}, ${esc(counterSample(c, 1))}, … per type.`;
+    el.innerHTML = `<code class="font-mono">\${${esc(c.token)}}</code> counts the labels of each type and restarts for every type: ${esc(counterSample(c, 0))}, ${esc(counterSample(c, 1))}, … per type.`;
   } else {
-    el.className = 'text-xs px-3 py-2 rounded-md border mt-3 bg-amber-50 border-amber-200 text-amber-800';
-    el.innerHTML = 'No numbering: the labels of a type are identical. Choose the placeholder that should carry the running number (for example the sample number) to get #1, #2, … per label type.';
+    el.innerHTML = 'No numbering: the labels of a type are identical. Choose a placeholder (for example the sample number) to count 1, 2, … per type.';
   }
   document.querySelectorAll('#bundle-items .bundle-item-range').forEach(span => {
     const it = currentBundle()?.items.find(x => x.id === span.dataset.id);
@@ -3651,7 +3620,16 @@ function addBundle() {
   S.bundles.push(b);
   bundleState().bundleId = b.id;
   save(); renderBundlePane(); refreshPreview();
-  setTimeout(() => document.getElementById('bundle-name')?.focus(), 40);
+  renameBundle(true);
+}
+
+/** Name the selected bundle (app dialog); a new bundle is asked right away. */
+async function renameBundle(isNew = false) {
+  const b = currentBundle(); if (!b) return;
+  const name = (await askText('Name of the bundle, e.g. Patient sample collection', b.name || '', { title: isNew ? 'New bundle' : 'Rename bundle', ok: isNew ? 'Create' : 'Rename' }))?.trim();
+  if (!name) return;
+  b.name = name;
+  save(); updateBundleSummary();
 }
 
 /** Delete the selected bundle after confirmation. */
@@ -3663,17 +3641,11 @@ async function deleteBundle() {
   save(); renderBundlePane(); clearLabelaryCache(); refreshPreview();
 }
 
-/** Bundle name edited (keeps the dropdown entry in sync without re-rendering). */
-function setBundleName(value) {
-  const b = currentBundle(); if (!b) return;
-  b.name = value;
-  save(); updateBundleSummary();
-}
 
 /** Add / change / remove label types of the selected bundle. */
 function addBundleItem() {
   const b = currentBundle(); if (!b) return;
-  const tok = b.items.at(-1)?.token || placeholderChoices()[0]?.tok || '';
+  const tok = bundleTypeToken(b);
   b.items.push({ id: uid(), token: tok, value: '', count: 1 });
   save(); renderBundleItems(); renderFieldRows('bundle'); refreshPreview();
   const inputs = document.querySelectorAll('#bundle-items input[type=text]');
@@ -4007,16 +3979,16 @@ function syncPrintButton(count) {
   btn.disabled = !!range.error;
   const hasKey = !!S.settings.apiKey;
   const labelary = labelaryOn();
-  document.getElementById('no-printer-hint')?.classList.toggle('hidden', hasKey);
   const nav = document.getElementById('snav-connect');
   nav?.classList.toggle('todo', !hasKey);
   if (nav) nav.title = hasKey ? '' : 'No API key stored yet';
   // Without a key the printer dropdown cannot be filled: show the link to the settings instead.
   document.getElementById('printer-picker')?.classList.toggle('hidden', !hasKey);
   document.getElementById('printer-connect-link')?.classList.toggle('hidden', hasKey);
-  document.getElementById('pdf-labelary-hint')?.classList.toggle('hidden', labelary);
+  // "Rendered by Labelary" only while the preview is on; the PDF button asks for consent itself.
+  document.getElementById('labelary-credit')?.classList.toggle('hidden', !labelary);
   const pdf = document.getElementById('pdf-btn');
-  if (pdf) { pdf.textContent = `Save as PDF (${n} label${n !== 1 ? 's' : ''})`; pdf.disabled = !labelary || !!range.error; }
+  if (pdf) { pdf.textContent = n > 1 ? `Save as PDF (${n} labels)` : 'Save as PDF'; pdf.disabled = !!range.error; }
   const noun = `${n} label${n !== 1 ? 's' : ''}`;
   if (printMode === 'single') {
     const c = singleCopies(), hint = document.getElementById('single-copies-hint');
@@ -4313,7 +4285,7 @@ async function saveLabelsPdf() {
   const labels = range.idx ? range.idx.map(i => all[i]) : all;
   const tmpl = currentTemplate();
   if (!tmpl) return setStatus('Select a template.', 'error');
-  if (!labelaryOn()) return setStatus('The PDF is rendered by Labelary. Switch on the rendered preview first (Settings, General).', 'error');
+  if (!labelaryOn() && !await enableLabelary()) return setStatus('Not saved: the PDF is rendered by Labelary, which stays off.', 'info');
   const btn = document.getElementById('pdf-btn');
   btn.disabled = true;
   setStatus('Rendering PDF…', 'info');
@@ -4518,9 +4490,10 @@ let previewInitialised = false;
 
 function applyLabelarySetting() {
   const enabled = labelaryOn();
-  // The image pane (and the Visual tab on phones) stays visible when Labelary
-  // is off: it then holds a placeholder, and clicking it asks for consent.
+  // The image pane stays visible when Labelary is off: it then holds a
+  // placeholder, and clicking it asks for consent. Paging only with pictures.
   if (!enabled) showLabelaryOff();
+  document.getElementById('lbl-nav-row')?.classList.toggle('hidden', printMode === 'single' || !enabled);
   syncPrintButton();
   // Narrow screens open on the label image, also while Labelary is off: the
   // field then shows the placeholder that asks for consent on click.
@@ -4538,11 +4511,11 @@ function showLabelaryOff() {
   const container = document.getElementById('labelary-container');
   if (container) {
     container.title = 'Click to switch on the rendered preview';
-    container.innerHTML = '<span class="text-gray-500 not-italic text-xs text-center leading-relaxed">Rendered label preview<br>'
-      + '<span class="text-blue-600 underline">Click to switch it on</span></span>';
+    container.innerHTML = LABELARY_OFF_HINT;
   }
   const navInfo = document.getElementById('lbl-nav-info');
   if (navInfo) navInfo.textContent = '';   // nothing rendered: no label counter
+  document.getElementById('lbl-nav-row')?.classList.add('hidden');   // and no paging
   ['lbl-prev', 'lbl-next'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
 }
 
@@ -5014,7 +4987,7 @@ function placeSinglePrintParts() {
   el('single-save-slot').classList.toggle('hidden', !single);
   // The table of labels: Batch Print and Label Bundles. Paste to Print prints its grid rows as they are.
   el('preview-section').classList.toggle('hidden', single || printMode === 'paste');
-  el('lbl-nav-row').classList.toggle('hidden', single);           // one label: no paging
+  el('lbl-nav-row').classList.toggle('hidden', single || !labelaryOn());   // one label, or no pictures: no paging
 }
 
 /**
@@ -5260,7 +5233,7 @@ function tmplCardBody(t, withPreview) {
 
 /** Click on a template card: open it in Single Print (shared ones read-only, with Copy). */
 function openTemplateCard(id, ev) {
-  if (ev?.target?.closest?.('.labelary-on-link')) { clickTmplPreview(); return; }   // "Click to switch it on"
+  if (ev?.target?.closest?.('.labelary-on-link')) { clickTmplPreview(); return; }   // "Switch on"
   const sel = window.getSelection?.();
   if (sel && String(sel).length) return;   // selecting code to copy it is not a click
   editInSinglePrint(id);
@@ -5930,10 +5903,9 @@ function dzTogglePalette(mode) { dzPalette = dzPalette === mode ? null : mode; r
 /** The palette below the toolbar: every symbol, to click or drag onto the label. */
 function symbolPalette() {
   if (!dzPalette) return '';
-  return `<div class="mb-3 p-3 border border-gray-200 rounded-lg bg-gray-50">
-      <div class="flex items-center justify-between mb-2"><span class="text-xs text-gray-600">Symbols: drag one onto the label</span>
-        <button type="button" ${uiOn('click', 'dzTogglePalette', dzPalette)} class="text-gray-400 hover:text-gray-700 text-lg leading-none" aria-label="Close">×</button></div>
-      ${[['iso', 'ISO symbols (ISO 7000, ISO 15223-1)'], ['other', 'Other symbols (own drawings, EU cosmetics)']].map(([g, title]) => `
+  return `<div class="relative mb-3 p-3 border border-gray-200 rounded-lg bg-gray-50" aria-label="Symbols: drag one onto the label">
+      <button type="button" ${uiOn('click', 'dzTogglePalette', dzPalette)} class="absolute top-2 right-3 text-gray-400 hover:text-gray-700 text-lg leading-none" aria-label="Close the symbols" title="Close">×</button>
+      ${[['iso', 'Standard symbols (ISO 7000, ISO 15223-1, EU cosmetics)'], ['other', 'Own symbols']].map(([g, title]) => `
       <div class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mt-1 mb-1.5">${title}</div>
       <div class="flex flex-wrap gap-2 mb-2">${symbolPicker('', g)}</div>`).join('')}
     </div>`;
@@ -5978,9 +5950,9 @@ async function dzAddSymbol(key, at) {
 }
 
 /** The picker buttons, the selected one marked. */
-/** Symbol buttons; group 'iso' (a standard reference) or 'other' (own drawings, EU PAO jar), or all. */
+/** Symbol buttons; group 'iso' (a standard symbol: ISO or the EU cosmetics jar) or 'other' (own drawings), or all. */
 function symbolPicker(current, group) {
-  const iso = k => symbolInfo(k).ref.startsWith('ISO');
+  const iso = k => symbolInfo(k).ref !== 'Own symbol';
   return Object.entries(dzSymbols()).filter(([k]) => !group || (group === 'iso') === iso(k)).map(([k, s]) => {
     const pic = s.svg ? `<svg viewBox="0 0 ${s.w} ${s.h}" class="w-7 h-7">${s.svg}${s.label ? symbolText('..M') : ''}</svg>` : `<svg viewBox="-2 -2 52 52" class="w-7 h-7">${iconSvg(k, 48)}</svg>`;
     return `<button type="button" ${uiOn('click', 'dzAddSymbol', k)} data-dz-sym="${k}" draggable="false" style="touch-action:none" title="${esc(s.name)}" aria-label="${esc(s.name)}" aria-pressed="${current === k}" class="w-11 h-11 rounded-lg border ${current === k ? 'border-gray-800 bg-white' : 'border-gray-200 bg-white hover:bg-gray-100'} flex items-center justify-center cursor-grab">${pic}</button>`;
@@ -7052,7 +7024,6 @@ function uiOn(type, fn, ...args) {
 }
 const UI_HANDLERS = {
   setFieldRow: (ns, i, key, v) => setFieldRow(ns, i, key, v),
-  removeFieldRow: (ns, i) => removeFieldRow(ns, i),
   openDatePicker: id => openDatePicker(id),
   openScanner: id => openScanner(id),
   setBundleItem: (id, key, v) => setBundleItem(id, key, v),

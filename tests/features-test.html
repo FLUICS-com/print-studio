@@ -76,9 +76,9 @@ const clickHandler = (name, nth = 0) => {
   check('a manual choice beats the built-in synonym (Charge is batch by default)', mapping() === '["NAME"]', mapping());
   $('paste-has-header').checked = false;
   await paste('X\t5\nY\t6');
-  w.setPasteMapping(1, 'SAMPLE_COUNT');
+  w.setPasteMapping(1, 'TYPE');
   await paste('Z\t8');
-  check('without header row the choice is kept by position', JSON.parse(mapping())[1] === 'SAMPLE_COUNT', mapping());
+  check('without header row the choice is kept by position', JSON.parse(mapping())[1] === 'TYPE', mapping());
   $('paste-has-header').checked = true;
 
   // ── Header checkbox: keeps assignments, is remembered ──────────────────────
@@ -221,6 +221,15 @@ const clickHandler = (name, nth = 0) => {
     const bad = w.sanitizeShop({ products: [{ name: 'x', url: 'javascript:alert(1)' }, { name: 'ok', url: 'https://fluics.com/p/', image: 'http://x/y.png', price: '1<b>' }] });
     check('feed data: only https links and pictures, plain prices', bad.products.length === 1 && bad.products[0].image === '' && bad.products[0].price === ''); }
   check('name hint: a type that no longer fits the size gets a corrected name', w.suggestedName('Type 4 Labels (x)', { w: 300, h: 150 }) === 'Type 1 Labels (x)' && w.suggestedName('Type 4 Labels', { w: 600, h: 300 }) === '' && w.suggestedName('Freezer box', { w: 300, h: 150 }) === '' && w.suggestedName('Type 4', { w: 333, h: 150 }) === '');
+  { w.setPrintMode('bundle'); await wait(200);
+    const b = w.currentBundle();
+    check('bundle shared values: fixed placeholder names like Batch Print, no + Row or ×', !!$('bundle-rows').querySelector('.field-token') && !$('bundle-rows').querySelector('select.font-mono') && !$('bundle-rows').querySelector('[title="Remove row"]'));
+    const tok = w.templateTokens(w.currentTemplate()).find(t => t !== b.items[0]?.token && t !== b.counter?.token);
+    w.setBundleTypeToken(tok); await wait(80);
+    check('the label type placeholder is chosen once for every row', b.items.length > 0 && b.items.every(it => it.token === tok) && !w.wantedTokens('bundle').includes(tok));
+    const keepAsk = w.askText; w.askText = async () => 'Renamed bundle'; await w.renameBundle(); w.askText = keepAsk;
+    check('Rename names the bundle through the app dialog', b.name === 'Renamed bundle' && /Renamed bundle/.test($('bundle-select').selectedOptions[0].textContent));
+    w.setPrintMode('single'); await wait(120); }
   check('the three data modes are one group', $('tab-paste').parentElement === $('tab-bundle').parentElement && $('tab-single').parentElement !== $('tab-paste').parentElement);
 
   // ── Template manager (Settings): preview only; editing happens in Single Print ──
