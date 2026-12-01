@@ -747,6 +747,7 @@
 <li><strong>+ Text, + QR code, + DataMatrix, + Code 128</strong> add an element. Drag it to move it, drag the blue corner to resize it, use the arrow keys to move it by 1 dot (with Shift by 10), Delete to remove it, the undo arrow (Ctrl+Z / Cmd+Z) to step back.</li>
 <li>The fields below the canvas change the selected element: content, position, size, rotation (not for QR codes). Click a placeholder such as <code>${NAME}</code> to insert it; anything you write as <code>${…}</code> becomes a placeholder. 300 dots are 25.4 mm.</li>
 <li><strong>Font</strong> of a text element: <strong>Proportional</strong> (the printer's scalable font, the default) or <strong>Monospace</strong>, where every character is equally wide, for example for IDs that should line up. Monospace uses the printer's built-in fixed-width fonts, which come in fixed heights (18, 26, 36, 52, 54, 72, 78 … dots): the nearest one to the entered font height is used and shown. On the canvas a similar font stands in, set to the printer's character width.</li>
+<li><strong>GS1 barcodes</strong>: select a Code 128 or DataMatrix element and click <strong>GS1</strong> in the Plain / GS1 switch next to <em>Content</em> (GS1-128, GS1 DataMatrix). A selected QR code offers <em>Make it a GS1 DataMatrix</em>, because GS1 uses DataMatrix and Code 128, not QR codes. Write each value after its application identifier, for example <code>(01)09501101530003(17)${DATE}(10)${BATCH_ID}(21)${SN}</code>; the buttons below the content insert common identifiers (01 GTIN, 10 batch or lot, 17 expiry date, 15 best before, 11 production date, 21 serial number, 30 count). When printing, PRINT Studio fills in the values, prints dates as YYMMDD whatever the date format of the app is, adds the separators (FNC1) that scanners need after fields of variable length, and checks the data: digits and length of fixed fields, the check digit of a GTIN, valid dates and the characters GS1 allows (no spaces). A label with a mistake is not printed; the message names the field. GS1-128 prints the readable text below the bars. The canvas shows the code with the current values and warns about mistakes already while designing.</li>
 <li><strong>+ Icon</strong> adds a label symbol. Choose it in the panel below the canvas:<ul>
 <li><strong>Hourglass</strong>: use by / best before date (ISO 7000-2607; on cosmetics in the EU, Regulation 1223/2009, for products that keep 30 months or less).</li>
 <li><strong>Calendar</strong> and <strong>Clock</strong>: date and time.</li>
@@ -3472,6 +3473,66 @@ function buildLabels() {
 }
 
 /**
+ * GS1 content: "(AI)value(AI)value…", values may be ${TOKEN}s. Fills in the
+ * values, prints date identifiers (11–17) as YYMMDD whatever the app's date
+ * format, and checks the data (characters, fixed lengths, check digits,
+ * dates). Fixed lengths by the first two digits of the identifier (GS1
+ * General Specifications); all others are variable and need a separator.
+ * @returns {{segs: Array<{ai: string, v: string, fixed: boolean}>, issues: string[]}}
+ */
+function gs1Parse(data, val, fmt) {
+  const FIXED = { '00': 18, '01': 14, '02': 14, '03': 14, '04': 16, '11': 6, '12': 6, '13': 6, '14': 6, '15': 6, '16': 6, '17': 6, '18': 6, '19': 6, '20': 2, '31': 6, '32': 6, '33': 6, '34': 6, '35': 6, '36': 6, '41': 13 };
+  const issues = [], segs = [];
+  const text = String(data).replace(/[\r\n]/g, '');
+  const re = /\((\d{2,4})\)((?:[^()$]|\$\{\w+\}|\$)*)/g;
+  let m, pos = 0;
+  while ((m = re.exec(text))) {
+    if (m.index !== pos) break;
+    pos = re.lastIndex;
+    const ai = m[1], two = ai.slice(0, 2), len = FIXED[two];
+    const tokOnly = /^\$\{(\w+)\}$/.exec(m[2]);
+    let v = m[2].replace(/\$\{(\w+)\}/g, (x, k) => val(k)), badDate = false;
+    if (['11', '12', '13', '15', '16', '17'].includes(two) && !/^\d{6}$/.test(v)) {
+      const d = gs1Date(v, fmt);
+      if (d) v = d; else { badDate = true; issues.push(`(${ai}) needs a date as YYMMDD${tokOnly ? `, \${${tokOnly[1]}} is "${v}"` : `, not "${v}"`}`); }
+    }
+    if (badDate) { /* reported above */ }
+    else if (!/^[!"%&'()*+,\-./0-9:;<=>?A-Z_a-z]*$/.test(v)) issues.push(`(${ai}) "${v.slice(0, 30)}" contains characters GS1 does not allow (allowed: A–Z, a–z, 0–9 and ! " % & ' ( ) * + , - . / : ; < = > ? _; no spaces)`);
+    else if (!v) issues.push(`(${ai}) has no value`);
+    else if (len && (v.length !== len || !/^\d+$/.test(v))) issues.push(`(${ai}) needs exactly ${len} digits, "${v}" has ${v.length}`);
+    else if (!len && v.length > 30) issues.push(`(${ai}) is longer than 30 characters`);
+    else if (['00', '01', '02', '41'].includes(two) && !gs1CheckOk(v)) issues.push(`(${ai}) ${v}: the check digit is wrong (should end in ${gs1Check(v.slice(0, -1))})`);
+    segs.push({ ai, v, fixed: !!len });
+  }
+  if (pos !== text.length || !segs.length) issues.push(segs.length ? `"${text.slice(pos, pos + 30)}" is not in the form (AI)value` : 'write the content as (AI)value, for example (01)09501101530003(10)LOT1');
+  return { segs, issues };
+}
+/** GS1 (mod 10) check digit of the digits before it. */
+function gs1Check(digits) {
+  const sum = [...digits].reverse().reduce((n, d, i) => n + (+d) * (i % 2 ? 1 : 3), 0);
+  return (10 - sum % 10) % 10;
+}
+function gs1CheckOk(v) { return /^\d+$/.test(v) && gs1Check(v.slice(0, -1)) === +v.slice(-1); }
+/** A printed date (in the app's date format fmt) as YYMMDD, or '' if it is not one. */
+function gs1Date(v, fmt) {
+  const mon = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  let m, y, mo, d;
+  if ((m = /^(\d{4})[-/](\d{2})[-/](\d{2})$/.exec(v))) [y, mo, d] = [m[1], m[2], m[3]];
+  else if ((m = /^(\d{2})[./-](\d{2})[./-](\d{4})$/.exec(v))) [y, mo, d] = fmt === 'MM/DD/YYYY' ? [m[3], m[1], m[2]] : [m[3], m[2], m[1]];
+  else if ((m = /^(\d{2})-?([A-Za-z]{3})-?(\d{2}|\d{4})$/.exec(v)) && mon.includes(m[2].toLowerCase())) [y, mo, d] = [m[3], String(mon.indexOf(m[2].toLowerCase()) + 1).padStart(2, '0'), m[1]];
+  else return '';
+  if (+mo < 1 || +mo > 12 || +d > 31) return '';
+  return y.slice(-2) + mo + d;
+}
+/** The data a printer gets: GS1-128 in Zebra's GS1 mode (^BC…D) with >8 (FNC1) after variable fields, or GS1 DataMatrix with `1 (FNC1). */
+function gs1Encode(segs, kind) {
+  const last = segs.length - 1;
+  return kind === 'dm'
+    ? '`1' + segs.map((s, i) => s.ai + s.v + (!s.fixed && i < last ? '`1' : '')).join('')
+    : segs.map((s, i) => `(${s.ai})${s.v.replace(/>/g, '>0')}` + (!s.fixed && i < last ? '>8' : '')).join('');
+}
+
+/**
  * Perform ${TOKEN} substitution on a ZPL template string.
  * Unrecognised tokens are replaced with an empty string rather than left as-is,
  * so the printer never receives a literal "${…}" on the label.
@@ -3521,6 +3582,15 @@ function subst(zpl, vars, issues) {
     const block = designed && /\^FB/i.test(own) ? designBlock(own, data, val, issues) : null;
     if (block !== null) {
       out += inCommand(cmd.slice(0, cmd.length - own.length)) + block;
+      pos = end; fieldStart.lastIndex = end;
+      continue;
+    }
+    // GS1 barcodes of designer templates: values in, dates as YYMMDD, checked, separators added.
+    const gs1 = designed && (/\^BC[NRIB],\d*,[YN],[YN],[YN],D/i.test(own) ? 'c128' : /\^BX/i.test(own) && /^\(\d{2,4}\)/.test(data) ? 'dm' : '');
+    if (gs1) {
+      const g = gs1Parse(data, val, typeof dateFmt === 'function' ? dateFmt() : 'DDMonYY');
+      if (issues) g.issues.forEach(t => issues.push(`GS1 barcode: ${t}.`));
+      out += inCommand(cmd) + m[0] + gs1Encode(g.segs, gs1);
       pos = end; fieldStart.lastIndex = end;
       continue;
     }
@@ -4401,6 +4471,11 @@ function renderTemplates() {
   // Design open in Single Print.
   const host = document.getElementById('print-editor');
   const inPrint = tmplEditId && tmplHost === 'print', openTmpl = inPrint ? S.templates.find(t => t.id === tmplEditId) : null;
+  // The label open in Single Print is drawn once: redrawing the list (printers or print server
+  // templates loaded, Settings opened) must not replace it with the saved version and lose edits.
+  const keepOpen = inPrint && host.dataset.open === String(tmplEditId) && !!document.getElementById('tmpl-editor');
+  if (!keepOpen) {
+  host.dataset.open = inPrint ? String(tmplEditId) : '';
   host.innerHTML = inPrint
     ? `<div id="tmpl-editor" class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">${printDesignBody(openTmpl)}</div>` : '';
   // The template's name and Save sit in the right column of the workspace.
@@ -4423,6 +4498,7 @@ function renderTemplates() {
       </div>
       <p id="tmpl-editor-msg" class="text-xs text-red-600 mt-2"></p>
     </div>` : '';
+  }
   if (!S.templates.length && !newCard && !host.innerHTML) { el.innerHTML = empty('No templates added yet') + serverTemplateCards(withPreview); return; }
   el.innerHTML = newCard + S.templates.map((t, i) => {
     const open = tmplEditId === t.id && tmplHost === 'settings';
@@ -4451,7 +4527,7 @@ function renderTemplates() {
   }).join('');
   el.innerHTML += serverTemplateCards(withPreview);
   if (withPreview && tmplHost === 'settings') renderTemplateCardPreviews();
-  if (tmplEditId) {
+  if (tmplEditId && !keepOpen) {
     updateTmplTokenHint();
     dz = null; dzParked = null;
     if (designOf(S.templates.find(t => t.id === tmplEditId))) dzOpen(); // designed templates open in the designer
@@ -4473,6 +4549,7 @@ function leaveTemplateEditor(again) {
   tmplEditId = null; tmplDirty = false; tmplPreviewStale = false; dz = null; dzParked = null;
   tmplHost = 'settings';
   document.getElementById('print-editor').innerHTML = '';
+  document.getElementById('print-editor').dataset.open = '';
   document.getElementById('single-save-slot').innerHTML = '';
   document.querySelector('#template-select option[value="new"]')?.remove();
   return true;
@@ -5041,6 +5118,7 @@ function sanitizeDesign(d) {
       height: num(e.height, 10, 2000, 50), block: num(e.block, 0, 4000, 0), lines: num(e.lines, 1, 20, 2),
       align: ['L', 'C', 'R'].includes(e.align) ? e.align : 'L',
       font: e.type === 'text' && e.font === 'mono' ? 'mono' : '0',
+      gs1: (e.type === 'c128' || e.type === 'dm') && e.gs1 ? '1' : '',
     });
     const last = out.elements[out.elements.length - 1];
     if (last.font === 'mono') last.size = monoFont(last.size).h;   // only heights the bitmap fonts can print
@@ -5435,9 +5513,10 @@ function designZpl(d, oldForm = false) {
       text: () => (e.font === 'mono' ? (f => `^A${f.f}${e.rot},${f.h},${f.w}`)(monoFont(e.size)) : `^A0${e.rot},${e.size}`) + (e.block > 0 ? `^FB${e.block},${e.lines},0,${e.align}` : ''),
       qr: () => `^BY2,3,10^BQN,2,${e.size}`,
       dm: () => '^BX' + e.rot + `,${e.size},200,,,,` + '`',
-      c128: () => `^BY${e.size}^BC${e.rot},${e.height},N,N,N,A`,
+      c128: () => e.gs1 ? `^BY${e.size}^BC${e.rot},${e.height},Y,N,N,D` : `^BY${e.size}^BC${e.rot},${e.height},N,N,N,A`,
     }[e.type]();
-    lines.push(fo + cmd + designField(e));
+    // GS1: kept readable here ("(01)…(10)…"); encoded at print time (subst / gs1Encode).
+    lines.push(fo + cmd + (e.gs1 ? `^FD${e.data.replace(/[\r\n^~]/g, '')}^FS` : designField(e)));
   });
   return lines.join('\n');
 }
@@ -5580,8 +5659,9 @@ function dzSelected() { return dz?.elements.find(e => e.id === dzSel); }
 /** Property panel: change one value of the selected element. */
 function dzSet(key, value) {
   const e = dzSelected();
-  if (!e || !['x', 'y', 'rot', 'data', 'size', 'height', 'block', 'lines', 'align', 'font', 'label'].includes(key)) return;
-  if (!['rot', 'data', 'align', 'font', 'label'].includes(key) && !Number.isFinite(parseInt(value))) return;
+  if (!e || !['x', 'y', 'rot', 'data', 'size', 'height', 'block', 'lines', 'align', 'font', 'label', 'gs1'].includes(key)) return;
+  if (!['rot', 'data', 'align', 'font', 'label', 'gs1'].includes(key) && !Number.isFinite(parseInt(value))) return;
+  if (key === 'gs1' && value && !/^\(\d{2,4}\)/.test(e.data)) e.data = '(01)09501101530003(10)LOT1';   // GS1's example GTIN as a start
   dzSnap();
   const c = sanitizeDesign({ ...dz, elements: [{ ...e, [key]: value }] }).elements[0];
   Object.assign(e, c, { id: e.id });
@@ -5593,13 +5673,22 @@ function dzSet(key, value) {
     const chips = document.getElementById('dz-p-chips');
     if (chips) chips.innerHTML = placeholderChips(templateTokens({ zpl: designZpl(dz) }), 'dzInsertToken', 'text');
   }
-  if (key === 'font') renderDzProps();   // snapped height
+  if (key === 'font' || key === 'gs1') renderDzProps();   // snapped height, GS1 help
 }
-function dzInsertToken(tok) {
+function dzInsertText(text) { dzInsertToken(null, text); }
+/** A QR code becomes a GS1 DataMatrix at the same place (GS1 does not use QR codes on product labels). */
+function dzQrToGs1() {
+  const e = dzSelected();
+  if (e?.type !== 'qr') return;
+  dzSnap();
+  Object.assign(e, { type: 'dm', size: 5, rot: 'N', gs1: '1', data: '(01)09501101530003(10)LOT1', y: Math.max(0, e.y - 10) });
+  dzChanged(); renderDz();
+}
+function dzInsertToken(tok, literal) {
   const e = dzSelected();
   if (!e) return;
   // At the cursor of the content field, like in the ZPL code view (at the end if it never had focus).
-  const text = `\${${tok}}`, c = dzCaret?.id === e.id && dzCaret.end <= e.data.length ? dzCaret : null;
+  const text = literal ?? `\${${tok}}`, c = dzCaret?.id === e.id && dzCaret.end <= e.data.length ? dzCaret : null;
   const start = c ? c.start : e.data.length, end = c ? c.end : start;
   dzCaret = { id: e.id, start: start + text.length, end: start + text.length };
   dzSnap(); e.data = e.data.slice(0, start) + text + e.data.slice(end);
@@ -5659,18 +5748,28 @@ function dzShape(e) {
   const fallback = (msg) => { const s = e.type === 'c128' ? [e.size * 100, e.height] : [e.size * 25, e.size * 25]; return { w: s[0], h: s[1], svg: `<rect width="${s[0]}" height="${s[1]}" fill="#d6d3d1"/>`, error: msg }; };
   if (!window.bwipjs) return fallback('barcode drawing is not loaded, size is a guess');
   if (!text) return fallback('no content');
+  let code = text, gs1Issue = '';
+  if (e.gs1) {   // the GS1 data as it will print: values in, dates as YYMMDD
+    const v = dzSampleVars(), g = gs1Parse(e.data, k => v[k] ?? '', dateFmt());
+    code = g.segs.map(s => `(${s.ai})${s.v}`).join('');
+    gs1Issue = g.issues[0] || '';
+  }
   try {
-    const r = bwipjs.raw({ qr: 'qrcode', dm: 'datamatrix', c128: 'code128' }[e.type], text, e.type === 'qr' ? { eclevel: 'L' } : {})[0];
+    const r = bwipjs.raw(e.gs1 ? { dm: 'gs1datamatrix', c128: 'gs1-128' }[e.type] : { qr: 'qrcode', dm: 'datamatrix', c128: 'code128' }[e.type], code, e.type === 'qr' ? { eclevel: 'L' } : e.gs1 ? { dontlint: true } : {})[0];
     let path = '';
     if (e.type === 'c128') {
       let x = 0;
       r.sbs.forEach((n, i) => { if (i % 2 === 0) path += `M${x * e.size} 0h${n * e.size}v${e.height}h${-n * e.size}z`; x += n; });
-      return { w: x * e.size, h: e.height, svg: `<path d="${path}"/>` };
+      const w = x * e.size;
+      if (!e.gs1) return { w, h: e.height, svg: `<path d="${path}"/>` };
+      // Text line below, as the printer adds it (measured with Labelary: 5 dots gap, about 16.5 dots per module width).
+      const fs = 17.5 * e.size, tw = Math.min(w, designWidth(code, fs));
+      return { w, h: e.height + 5 + Math.round(17 * e.size), svg: `<path d="${path}"/><text x="${(w - tw) / 2}" y="${e.height + 5 + 0.8 * fs}" textLength="${tw}" lengthAdjust="spacingAndGlyphs" font-family="Arial, Helvetica, sans-serif" font-size="${fs}">${esc(code)}</text>`, error: gs1Issue && `GS1: ${gs1Issue}` };
     }
     const m = e.size;
     r.pixs.forEach((p, i) => { if (p) path += `M${(i % r.pixx) * m} ${Math.floor(i / r.pixx) * m}h${m}v${m}h${-m}z`; });
-    return { w: r.pixx * m, h: r.pixy * m, svg: `<path d="${path}"/>` };
-  } catch (err) { return fallback('this content cannot be encoded'); }
+    return { w: r.pixx * m, h: r.pixy * m, svg: `<path d="${path}"/>`, error: gs1Issue && `GS1: ${gs1Issue}` };
+  } catch (err) { return fallback(gs1Issue ? `GS1: ${gs1Issue}` : 'this content cannot be encoded'); }
 }
 
 /** Element on the label: rotated drawing plus the bounding box. */
@@ -5801,9 +5900,14 @@ function renderDzProps() {
     return;
   }
   el.innerHTML = `
-    <div class="flex items-center justify-between gap-2"><label class="field-label" for="dz-p-data">Content</label>
-      <span class="text-xs text-gray-400" title="Kind of element on the label">${DZ_TYPES[e.type]} element</span></div>
+    <div class="flex items-center justify-between gap-2 mb-1"><label class="field-label" for="dz-p-data">Content</label>
+      <span class="flex items-center gap-2 text-xs text-gray-400">
+        ${e.type === 'c128' || e.type === 'dm' ? `<span class="dz-tabs" role="group" aria-label="Barcode format"><button type="button" ${uiOn('click', 'dzSet', 'gs1', '')} class="${e.gs1 ? '' : 'active'}" style="min-width:4rem;padding:.2rem .6rem">Plain</button><button type="button" ${uiOn('click', 'dzSet', 'gs1', '1')} class="${e.gs1 ? 'active' : ''}" style="min-width:4rem;padding:.2rem .6rem" title="GS1-128 / GS1 DataMatrix with application identifiers">GS1</button></span>` : ''}
+        ${e.type === 'qr' ? `<button type="button" ${uiOn('click', 'dzQrToGs1')} class="text-blue-600 hover:underline" title="GS1 uses DataMatrix or Code 128, not QR codes">GS1 code? Make it a GS1 DataMatrix</button>` : ''}
+        <span title="Kind of element on the label">${DZ_TYPES[e.type]}${e.gs1 ? ' · GS1' : ''} element</span></span></div>
     <textarea id="dz-p-data" rows="${e.type === 'text' && e.block ? 2 : 1}" ${uiOn('input', 'dzSet', 'data', { $: 'value' })} class="field-input w-full">${esc(e.data)}</textarea>
+    ${e.gs1 ? `<div class="text-xs text-gray-500 mt-2">GS1: each value after its application identifier, e.g. <code>(01)09501101530003(17)\${DATE}(10)\${BATCH_ID}</code>. Dates print as YYMMDD, separators are added when printing, the data is checked before printing.
+      <div class="mt-1">${[['01', 'GTIN'], ['10', 'Batch / lot'], ['17', 'Expiry date'], ['15', 'Best before'], ['11', 'Production date'], ['21', 'Serial number'], ['30', 'Count']].map(([ai, n]) => `<button type="button" ${uiOn('click', 'dzInsertText', `(${ai})`)} title="${n}" class="text-xs mr-1 mb-1 px-1.5 py-0.5 rounded border bg-gray-50 border-gray-200 hover:bg-gray-100"><code>(${ai})</code> ${n}</button>`).join('')}</div></div>` : ''}
     <div id="dz-p-chips" class="text-xs text-gray-500 my-2 leading-relaxed">${placeholderChips(templateTokens({ zpl: designZpl(dz) }), 'dzInsertToken', 'text')}</div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
       ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}${num('size', e.type === 'text' ? 'Font height' : 'Module size', e.type === 'text' && e.font === 'mono' ? 'Monospace heights: 18, 26, 36, 52, 54, 72, 78 … (the nearest is used)' : '')}
@@ -6165,6 +6269,8 @@ const UI_HANDLERS = {
   dzPickImage: replace => dzPickImage(replace === true),
   dzImgSet: (key, value) => dzImgSet(key, value),
   dzPickSymbol: key => dzPickSymbol(key),
+  dzInsertText: text => dzInsertText(text),
+  dzQrToGs1: () => dzQrToGs1(),
   dzSymbolLabel: value => dzSymbolLabel(value),
   deleteTemplate: id => deleteTemplate(id),
   insertTmplToken: tok => insertTmplToken(tok),

@@ -5,10 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'PRINTStudio.html'), 'utf8');
 const fn = name => { const i = html.indexOf(`function ${name}(`); return html.slice(i, html.indexOf('\n}\n', i) + 3); };
-const { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges } = new Function(
+const { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date } = new Function(
   'const PQ_MAX_PER_LABEL = 10, COPIES_PER_REQUEST = 100;\n' +
-  ['designWidth', 'monoAdv', 'designWrap', 'designBlock', 'subst', 'labelCopies', 'withCopies', 'apiCopies', 'printChunks', 'labelRanges'].map(fn).join('\n') +
-  '\nreturn { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges };')();
+  ['designWidth', 'monoAdv', 'designWrap', 'designBlock', 'gs1Parse', 'gs1Check', 'gs1CheckOk', 'gs1Date', 'gs1Encode', 'subst', 'labelCopies', 'withCopies', 'apiCopies', 'printChunks', 'labelRanges'].map(fn).join('\n') +
+  '\nreturn { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date };')();
 const t = (name, f) => { try { f(); console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
 t('plain value unchanged', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'abc' }), '^FO1,1^FDabc^FS'));
 t('caret in field gets ^FH\\ and hex', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'a^b~c\\d' }), '^FO1,1^FH\\^FDa\\5Eb\\7Ec\\5Cd^FS'));
@@ -177,4 +177,25 @@ t('designer: images print as ^GFA from their stored dots; bad pictures or dots a
   // Library symbols keep their key (for the picker) and the PAO months; unknown keys are dropped.
   const sy = design({ ...ok, sym: 'opened', label: '24M\nX' }, { ...ok, sym: 'calendar' }, { ...ok, sym: 'evil' });
   assert.deepEqual(sy.elements.map(e => [e.sym, e.label]), [['opened', '24MX'], [undefined, undefined], [undefined, undefined]]);
+});
+t('GS1: designer keeps readable content, printing adds separators, YYMMDD dates and checks', () => {
+  const d = design({ type: 'c128', x: 10, y: 10, size: 2, height: 60, gs1: 1, data: '(01)09501101530003(17)${DATE}(10)${LOT}(21)${SN}' },
+                   { type: 'dm', x: 10, y: 100, size: 5, gs1: 1, data: '(01)09501101530003(10)${LOT}(21)${SN}' });
+  const z = designZpl(d);
+  assert.equal(z.split('\n')[7], '^FO10,10^BY2^BCN,60,Y,N,N,D^FD(01)09501101530003(17)${DATE}(10)${LOT}(21)${SN}^FS');
+  const issues = [];
+  const out = subst(z, { DATE: '31Dec26', LOT: 'A>1', SN: '7' }, issues).split('\n');
+  assert.deepEqual(issues, []);
+  assert.equal(out[7], '^FO10,10^BY2^BCN,60,Y,N,N,D^FD(01)09501101530003(17)261231(10)A>01>8(21)7^FS');   // FNC1 only after the variable lot
+  assert.equal(out[8], '^FO10,100^BXN,5,200,,,,`^FD`10109501101530003' + '10A>1`1' + '217^FS');
+  // wrong check digit, bad date, space: the print is refused with a reason
+  const bad = [];
+  subst(designZpl(design({ type: 'c128', size: 2, height: 50, gs1: 1, data: '(01)09501101530004(17)${D}(10)A B' })), { D: 'soon' }, bad);
+  assert.equal(bad.length, 3);
+  assert.match(bad.join(' '), /check digit is wrong \(should end in 3\)/);
+  assert.equal(gs1Date('21.04.2026', 'DD.MM.YYYY'), '260421');
+  assert.equal(gs1Date('04/21/2026', 'MM/DD/YYYY'), '260421');
+  assert.equal(gs1Date('2026-04-21'), '260421');
+  // a plain Code 128 stays in automatic mode and is not touched
+  assert.match(designZpl(design({ type: 'c128', size: 2, height: 50, data: '(01)x' })), /\^BCN,50,N,N,N,A\^FD\(01\)x\^FS/);
 });

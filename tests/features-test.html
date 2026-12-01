@@ -208,6 +208,15 @@ const clickHandler = (name, nth = 0) => {
   clickHandler('saveTemplate'); await wait(150);
   check('the new name is added, the old template stays', S().templates.length === n0 + 1 && S().templates[0].name === 'Single B' && S().templates.find(x => x.id === idA)?.name === 'Single A');
 
+  // Unsaved edits in Single Print survive a redraw of the template list (printers loaded, Settings opened).
+  w.setPrintMode('single'); await wait(150);
+  $('template-select').value = S().templates[0].id; w.onTemplateSelect(); await wait(150);
+  w.dzClose(); await wait(100);
+  $('m-tzpl').value += '\n^FO5,5^FDKEEPME^FS'; $('m-tzpl').dispatchEvent(new w.Event('input', { bubbles: true }));
+  w.renderTemplates(); w.openSettings('general'); await wait(150); w.closeSettings(); await wait(150);
+  check('unsaved edits survive a redraw of the template list', $('m-tzpl').value.includes('KEEPME'));
+  w.tmplDirty = false; w.eval('tmplDirty = false');
+
   // Print server templates: loaded with the printers, read-only, copyable.
   const realFetch = w.fetch;
   w.fetch = async url => new w.Response(JSON.stringify(/get_printers_list/.test(url)
