@@ -751,9 +751,10 @@
 <li><strong>+ Icon</strong> adds a label symbol. Choose it in the panel below the canvas:<ul>
 <li><strong>Hourglass</strong>: use by / best before date (ISO 7000-2607; on cosmetics in the EU, Regulation 1223/2009, for products that keep 30 months or less).</li>
 <li><strong>Calendar</strong> and <strong>Clock</strong>: date and time.</li>
+<li><strong>Smiley</strong>, <strong>Snowflake</strong> (keep frozen or cold), <strong>Sun</strong> (keep away from sunlight or heat), the crossed-out <strong>Snowflake</strong> (do not freeze) and <strong>Sun</strong> (protect from sunlight), <strong>Thermometer</strong> (temperature, for example next to a storage range such as 2-8 °C as a text element), <strong>Antibody</strong> and two <strong>Mouse</strong> symbols (front and side view, for animal samples): own drawings, printed as dots like the ISO symbols.</li>
 <li><strong>Factory, outline</strong>: date of manufacture (ISO 7000-2497). <strong>Factory, filled</strong>: manufacturer (ISO 7000-3082), next to name and address.</li>
 <li><strong>Open jar</strong>: period after opening (PAO) on cosmetics that keep longer than 30 months. The months are printed inside the jar, for example <em>12M</em>; enter them under <em>Months in the jar</em>. Use a width of at least 60 dots so the number stays readable.</li>
-<li>The ISO symbols and the jar are the public domain drawings from Wikimedia Commons, printed as dots like an image (they cannot be rotated); thin lines are widened a little at small sizes so they print without gaps. Calendar and clock are drawn with the printer's own lines and circles and can be rotated. Set the width in dots (40 dots are 3.4 mm).</li>
+<li>The ISO symbols and the jar are the public domain drawings from Wikimedia Commons, printed as dots like an image (they cannot be rotated); thin lines are widened a little at small sizes so they print without gaps. On the canvas they are drawn smooth; the printed dots are the same shapes, at 300 dots per inch. Calendar and clock are drawn with the printer's own lines and circles and can be rotated. Set the width in dots (40 dots are 3.4 mm).</li>
 <li>Put the date or text next to the symbol as a text element, for example <code>${DATE}</code>. A symbol alone is not always enough: on food in Germany the words <em>mindestens haltbar bis</em> must be printed, not only the hourglass.</li>
 </ul>
 </li>
@@ -5359,6 +5360,24 @@ function dzSymbols() {
       svg: '<g transform="translate(-45 -14)"><path d="m49.789 135.13v46.863h100.42v-46.863z"/><path d="m150.21 18.008v50.621a10.919 10.919 0 0 1-5.4593 9.4558l-28.643 16.537a6.2093 6.2093 0 0 0 0 10.755l28.643 16.537a10.919 10.919 0 0 1 5.4593 9.4558v50.621h-100.42v-50.621a10.919 10.919 0 0 1 5.4593-9.4558l28.643-16.537a6.2093 6.2093 0 0 0 0-10.755l-28.643-16.537a10.919 10.919 0 0 1-5.4593-9.4558v-50.621z" fill="none" stroke="#000" stroke-width="4"/></g>' },
     calendar: { name: 'Calendar: date' },
     clock: { name: 'Clock: time' },
+    // Own drawings (no third-party artwork), printed as dots like the ISO symbols.
+    smiley: { name: 'Smiley', w: 100, h: 100,
+      svg: '<circle cx="50" cy="50" r="44" fill="none" stroke="#000" stroke-width="7"/><circle cx="35" cy="39" r="6.5"/><circle cx="65" cy="39" r="6.5"/><path d="M27 59Q50 84 73 59" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>' },
+    snowflake: { name: 'Snowflake: keep frozen / cold', w: 100, h: 100,
+      svg: '<path d="M50.0 6.0L50.0 94.0M88.1 28.0L11.9 72.0M88.1 72.0L11.9 28.0M50.0 24.0L28.8 16.1M50.0 24.0L71.2 16.1M72.5 37.0L68.8 14.7M72.5 37.0L90.0 51.4M72.5 63.0L90.0 48.6M72.5 63.0L68.8 85.3M50.0 76.0L71.2 83.9M50.0 76.0L28.8 83.9M27.5 63.0L31.2 85.3M27.5 63.0L10.0 48.6M27.5 37.0L10.0 51.4M27.5 37.0L31.2 14.7" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round"/>' },
+    sun: { name: 'Sun: keep away from sunlight / warm', w: 100, h: 100,
+      svg: '<circle cx="50" cy="50" r="21"/><path d="M50.0 19.0L50.0 4.0M71.9 28.1L82.5 17.5M81.0 50.0L96.0 50.0M71.9 71.9L82.5 82.5M50.0 81.0L50.0 96.0M28.1 71.9L17.5 82.5M19.0 50.0L4.0 50.0M28.1 28.1L17.5 17.5" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>' },
+    // Prohibition variants: the symbol in a circle with a slash (white gap so the slash stays readable).
+    noFrost: { name: 'Snowflake crossed out: do not freeze', w: 100, h: 100, svg: '<g transform="translate(19 19) scale(0.62)"><path d="M50.0 6.0L50.0 94.0M88.1 28.0L11.9 72.0M88.1 72.0L11.9 28.0M50.0 24.0L28.8 16.1M50.0 24.0L71.2 16.1M72.5 37.0L68.8 14.7M72.5 37.0L90.0 51.4M72.5 63.0L90.0 48.6M72.5 63.0L68.8 85.3M50.0 76.0L71.2 83.9M50.0 76.0L28.8 83.9M27.5 63.0L31.2 85.3M27.5 63.0L10.0 48.6M27.5 37.0L10.0 51.4M27.5 37.0L31.2 14.7" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/></g><path d="M17.5 17.5L82.5 82.5" fill="none" stroke="#fff" stroke-width="16"/><circle cx="50" cy="50" r="45" fill="none" stroke="#000" stroke-width="6.5"/><path d="M18 18L82 82" fill="none" stroke="#000" stroke-width="6.5"/>' },
+    noSun: { name: 'Sun crossed out: protect from sunlight', w: 100, h: 100, svg: '<g transform="translate(19 19) scale(0.62)"><circle cx="50" cy="50" r="22"/><path d="M50.0 19.0L50.0 4.0M71.9 28.1L82.5 17.5M81.0 50.0L96.0 50.0M71.9 71.9L82.5 82.5M50.0 81.0L50.0 96.0M28.1 71.9L17.5 82.5M19.0 50.0L4.0 50.0M28.1 28.1L17.5 17.5" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/></g><path d="M17.5 17.5L82.5 82.5" fill="none" stroke="#fff" stroke-width="16"/><circle cx="50" cy="50" r="45" fill="none" stroke="#000" stroke-width="6.5"/><path d="M18 18L82 82" fill="none" stroke="#000" stroke-width="6.5"/>' },
+    antibody: { name: 'Antibody', w: 96, h: 78,
+      svg: '<g transform="translate(-2 -22)" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M43.5 95V54L20 30.5"/><path d="M56.5 95V54L80 30.5"/><path d="M30 56L11 37"/><path d="M70 56L89 37"/></g>' },
+    mouse: { name: 'Mouse: animal sample', w: 100, h: 90,
+      svg: '<path d="M28 55L6 49M28 61L5 62M29 67L8 75M72 55L94 49M72 61L95 62M71 67L92 75" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="25" r="16" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="25" cy="25" r="8.5"/><circle cx="75" cy="25" r="16" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="75" cy="25" r="8.5"/><circle cx="50" cy="54" r="29" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="40" cy="50" r="4"/><circle cx="60" cy="50" r="4"/><circle cx="50" cy="59" r="3.6"/><path d="M42 65Q46 70 50 65Q54 70 58 65" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    mouseSide: { name: 'Mouse, side view: animal sample', w: 94, h: 62,
+      svg: '<g transform="translate(-3 -13)"><g fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 64C21 42 42 26 60 30C72 33 84 44 92 56C86 61 74 64 60 64Z"/><path d="M52 33C49 22 60 15 67 21C71 25 70 31 66 34"/><path d="M24 64C12 65 5 56 9 47C12 41 20 41 22 47" stroke-width="4"/><path d="M44 64L42 71M62 64L64 71" stroke-width="4.5"/></g><circle cx="77" cy="47" r="3.4"/></g>' },
+    thermometer: { name: 'Thermometer: temperature, storage temperature', w: 60, h: 100,
+      svg: '<path d="M23 69V13A7 7 0 0 1 37 13V69A15 15 0 1 1 23 69Z" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/><circle cx="30" cy="82.3" r="8.5"/><rect x="27.3" y="30" width="5.4" height="52"/><path d="M42 20H51M42 32H48M42 44H51M42 56H48" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>' },
     factory: { name: 'Factory, outline: date of manufacture (ISO 7000-2497)', w: 148, h: 138,
       svg: '<g transform="translate(-26 -31)"><path d="m135.36 118.66v-82.034h33.408v126.74h-137.53v-44.706l18.981-32.876 16.629 27.978 16.629-27.978 16.629 27.978 16.629-27.978 18.271 31.647" fill="none" stroke="#000" stroke-width="5"/></g>' },
     factoryFilled: { name: 'Factory, filled: manufacturer (ISO 7000-3082)', w: 148, h: 138,
@@ -5376,13 +5395,18 @@ function dzSymbols() {
 function symbolSvg(key, label = '', dots = 0) {
   const s = dzSymbols()[key], min = dots ? 2.4 * s.w / dots : 0;
   const body = min ? `<g stroke="#000" stroke-width="${(min * 0.6).toFixed(2)}" stroke-linejoin="round">${s.svg.replace(/stroke-width="([\d.]+)"/g, (m, v) => `stroke-width="${Math.max(+v, min).toFixed(2)}"`)}</g>` : s.svg;
-  const text = s.label && label ? `<text x="155" y="296" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="${Math.min(92, Math.round(560 / Math.max(3, label.length)))}">${esc(label)}</text>` : '';
+  const text = s.label && label ? symbolText(label) : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${s.w}" height="${s.h}" viewBox="0 0 ${s.w} ${s.h}">${body}${text}</svg>`;
 }
 
 /** What the dots of an image element are made from: a library symbol straight from its vector at the printed width, else the stored picture. */
 function imgSource(e, width = e.size) {
   return e.sym ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(symbolSvg(e.sym, e.label || '', width)) : e.src;
+}
+
+/** The months text in the PAO jar (jar drawing coordinates). */
+function symbolText(label) {
+  return `<text x="155" y="296" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="${Math.min(92, Math.round(560 / Math.max(3, label.length)))}">${esc(label)}</text>`;
 }
 
 /** A library symbol as a PNG (max. 800 px), the source for its dots. */
@@ -5432,7 +5456,7 @@ async function dzSymbolLabel(value) {
 /** The picker buttons, the selected one marked. */
 function symbolPicker(current) {
   return Object.entries(dzSymbols()).map(([k, s]) => {
-    const pic = s.svg ? `<svg viewBox="0 0 ${s.w} ${s.h}" class="w-7 h-7">${s.svg}</svg>` : `<svg viewBox="-2 -2 52 52" class="w-7 h-7">${iconSvg(k, 48)}</svg>`;
+    const pic = s.svg ? `<svg viewBox="0 0 ${s.w} ${s.h}" class="w-7 h-7">${s.svg}${s.label ? symbolText('..M') : ''}</svg>` : `<svg viewBox="-2 -2 52 52" class="w-7 h-7">${iconSvg(k, 48)}</svg>`;
     return `<button type="button" ${uiOn('click', 'dzPickSymbol', k)} title="${esc(s.name)}" aria-label="${esc(s.name)}" aria-pressed="${current === k}" class="w-11 h-11 rounded-lg border ${current === k ? 'border-gray-800 bg-gray-50' : 'border-gray-200 hover:bg-gray-50'} flex items-center justify-center">${pic}</button>`;
   }).join('');
 }
@@ -5743,7 +5767,12 @@ function dzShape(e) {
     const svg = mono ? lines.map((l, i) => l ? `<text x="${e.align === 'C' && e.block ? (w - widths[i]) / 2 : e.align === 'R' && e.block ? w - widths[i] : 0}" y="${(i + 0.8) * e.size}" textLength="${Math.max(1, widths[i] - gap)}" lengthAdjust="spacingAndGlyphs" font-family="'Courier New', Courier, monospace" font-size="${e.size * 1.15}" xml:space="preserve">${esc(l)}</text>` : '').join('') : lines.map((l, i) => l ? `<text transform="translate(${e.align === 'C' && e.block ? (w - widths[i]) / 2 : e.align === 'R' && e.block ? w - widths[i] : 0},${(i + DZ_BASE) * e.size}) scale(1,${DZ_FONT_H})" textLength="${widths[i]}" lengthAdjust="spacingAndGlyphs" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="${e.size}" xml:space="preserve">${esc(l)}</text>` : '').join('');
     return { w, h: e.size * lines.length, svg, error: cut ? `the text needs ${lines.length} lines, Max. lines is ${e.lines}. Labels like this are refused when printing: raise Max. lines, widen the block or use a smaller font` : '' };
   }
-  if (e.type === 'img') { const h = imgHeight(e.size, e.sw, e.sh); return { w: e.size, h, svg: `<image href="${esc(dzDrag?.resize ? e.src : imgPreview(e))}" width="${e.size}" height="${h}" preserveAspectRatio="none" style="image-rendering:pixelated"/>` }; }
+  if (e.type === 'img') {
+    // Library symbols: drawn from their vector with the widened lines the dots are made from, smooth like
+    // the calendar and clock. Own pictures: the printed dots themselves, unsmoothed.
+    const h = imgHeight(e.size, e.sw, e.sh), href = e.sym ? imgSource(e) : dzDrag?.resize ? e.src : imgPreview(e);
+    return { w: e.size, h, svg: `<image href="${esc(href)}" width="${e.size}" height="${h}" preserveAspectRatio="none"${e.sym ? '' : ' style="image-rendering:pixelated"'}/>` };
+  }
   if (e.type === 'icon') return { w: e.size, h: e.size, svg: iconSvg(e.data, e.size) };
   const fallback = (msg) => { const s = e.type === 'c128' ? [e.size * 100, e.height] : [e.size * 25, e.size * 25]; return { w: s[0], h: s[1], svg: `<rect width="${s[0]}" height="${s[1]}" fill="#d6d3d1"/>`, error: msg }; };
   if (!window.bwipjs) return fallback('barcode drawing is not loaded, size is a guess');
