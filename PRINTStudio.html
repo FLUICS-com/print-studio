@@ -13,6 +13,19 @@
   <title>FLUICS PRINT Studio</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg id='Ebene_1' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31.65 31.65'%3E%3Crect width='31.65' height='31.65' rx='4.67' fill='%23ffe000'/%3E%3Crect x='17.36' y='20.8' width='1.02' height='1.02' fill='%23363332'/%3E%3Crect x='18.38' y='21.82' width='1.02' height='1.02' fill='%23363332'/%3E%3Crect x='16.34' y='21.83' width='1.02' height='1.02' fill='%23363332'/%3E%3Crect x='18.38' y='19.78' width='1.02' height='1.02' fill='%23363332'/%3E%3Crect x='16.34' y='19.78' width='1.02' height='1.02' fill='%23363332'/%3E%3Cpath d='M15.31,15.7H12.25v3.06h3.06Zm-1,2h-1v-1h1Z' fill='%23363332'/%3E%3Cpath d='M19.4,15.7H16.34v3.06H19.4Zm-1,2h-1v-1h1Z' fill='%23363332'/%3E%3Cpath d='M15.31,19.78H12.25v3.07h3.06Zm-1,2h-1v-1h1Z' fill='%23363332'/%3E%3Cpath d='M22.78,10.19H8.87a2.26,2.26,0,0,0-2.26,2.26V17h3v8.37H22V17h3V12.45A2.26,2.26,0,0,0,22.78,10.19ZM20.52,23.84H11.13V14.71h9.39ZM22.78,13.2a.75.75,0,0,1,0-1.5.75.75,0,0,1,0,1.5ZM20.52,6.31l-9.39.12v3l9.39-.12Z' fill='%23363332'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FLUICS look: warm greys, FLUICS Yellow as the accent, FLUICS Blue only for links, Hind,
+       soft corners like the labels. The "blue" utility classes are mapped to these colours. -->
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['Hind', 'system-ui', 'Helvetica', 'Arial', 'sans-serif'] },
+      colors: {
+        gray: { 50: '#fafaf9', 100: '#f5f5f4', 200: '#e7e5e4', 300: '#d6d3d1', 400: '#a8a29e', 500: '#716c6a', 600: '#57534e', 700: '#44403c', 800: '#363332', 900: '#292524' },
+        blue: { 50: '#fffbe0', 100: '#fff3a8', 200: '#ece08f', 300: '#e3cf45', 400: '#b8a400', 500: '#363332', 600: '#00809f', 700: '#363332', 800: '#363332' },
+      },
+      borderRadius: { DEFAULT: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem' },
+    } } };
+  </script>
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=hind:300,400,500,600&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.19.1/umd/index.min.js"></script>
   <!-- SheetJS: reads .xlsx / .xls files for Paste to Print. CSV and clipboard paste work without it.
        0.20.3 fixes CVE-2023-30533 and CVE-2024-22363; newer releases are only on cdn.sheetjs.com, the hash pins the file. -->
@@ -22,25 +35,25 @@
     .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
     .scrollbar-hide::-webkit-scrollbar { display: none; }
     /* Print mode selector */
-    .mode-card { display: flex; align-items: center; gap: 0.6rem; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; background: #fff; color: #6b7280; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
-    .mode-card:hover { border-color: #bfdbfe; color: #374151; background: #f9fafb; }
-    .mode-card.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; box-shadow: 0 0 0 1px #2563eb inset; }
+    .mode-card { display: flex; align-items: center; gap: 0.6rem; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid #e7e5e4; border-radius: 0.75rem; background: #fff; color: #716c6a; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+    .mode-card:hover { border-color: #d6d3d1; color: #44403c; background: #fafaf9; }
+    .mode-card.active { border-color: #ffe000; background: #ffe000; color: #363332; }
     .mode-card .mode-title { display: block; font-size: 0.875rem; font-weight: 600; line-height: 1.2; }
-    .mode-card .mode-hint { display: block; font-size: 0.7rem; color: #9ca3af; line-height: 1.25; margin-top: 0.1rem; }
-    .mode-card.active .mode-hint { color: #3b82f6; }
+    .mode-card .mode-hint { display: block; font-size: 0.7rem; color: #a8a29e; line-height: 1.25; margin-top: 0.1rem; }
+    .mode-card.active .mode-hint { color: #57534e; }
     @media (max-width: 639px) { .mode-card .mode-hint { display: none; } .mode-card { padding: 0.55rem 0.6rem; } }
     /* Design / ZPL code switch of the label editor: one control, both halves the same size */
-    .dz-tabs { display: inline-flex; border: 1px solid #d1d5db; border-radius: 0.375rem; overflow: hidden; background: #fff; }
-    .dz-tabs button { min-width: 5.5rem; padding: 0.375rem 0.75rem; font-size: 0.8125rem; line-height: 1.25; color: #4b5563; text-align: center; white-space: nowrap; }
-    .dz-tabs button:hover { background: #f3f4f6; }
-    .dz-tabs button.active { background: #2563eb; color: #fff; }
+    .dz-tabs { display: inline-flex; border: 1px solid #d6d3d1; border-radius: 0.5rem; overflow: hidden; background: #fff; }
+    .dz-tabs button { min-width: 5.5rem; padding: 0.375rem 0.75rem; font-size: 0.8125rem; line-height: 1.25; color: #57534e; text-align: center; white-space: nowrap; }
+    .dz-tabs button:hover { background: #f5f5f4; }
+    .dz-tabs button.active { background: #363332; color: #fff; }
     /* Settings panel (gear icon) and manual panel (book icon) */
-    .settings-panel { background: #f9fafb; border-radius: 0.5rem; border: 1px solid #e5e7eb; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); width: 100%; max-width: 72rem; margin: auto; height: 100%; max-height: calc(100vh - 1.5rem); display: flex; overflow: hidden; }
-    .settings-side { width: 12rem; flex-shrink: 0; background: white; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; }
+    .settings-panel { background: #fafaf9; border-radius: 1rem; border: 1px solid #e7e5e4; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); width: 100%; max-width: 72rem; margin: auto; height: 100%; max-height: calc(100vh - 1.5rem); display: flex; overflow: hidden; }
+    .settings-side { width: 12rem; flex-shrink: 0; background: white; border-right: 1px solid #e7e5e4; display: flex; flex-direction: column; }
     .settings-nav { display: flex; flex-direction: column; padding: 0 0.5rem; }
-    .snav-btn { text-align: left; padding: 0.5rem 0.75rem; font-size: 0.8125rem; color: #4b5563; border-radius: 0.375rem; cursor: pointer; }
-    .snav-btn:hover { background: #f3f4f6; }
-    .snav-btn.active { background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+    .snav-btn { text-align: left; padding: 0.5rem 0.75rem; font-size: 0.8125rem; color: #57534e; border-radius: 0.5rem; cursor: pointer; }
+    .snav-btn:hover { background: #f5f5f4; }
+    .snav-btn.active { background: #fffbe0; color: #363332; font-weight: 600; }
     /* Connect printer while no API key is stored */
     .snav-btn.todo { background: #fef3c7; color: #92400e; font-weight: 600; }
     .snav-btn.todo::after { content: '!'; float: right; width: 1.15rem; line-height: 1.15rem; margin-left: 0.4rem; border-radius: 50%; background: #d97706; color: #fff; font-size: 0.7rem; text-align: center; }
@@ -48,42 +61,42 @@
     .settings-content { flex: 1; min-width: 0; overflow: auto; padding: 1.25rem; }
     @media (max-width: 639px) {
       .settings-panel { flex-direction: column; }
-      .settings-side { width: 100%; border-right: none; border-bottom: 1px solid #e5e7eb; }
+      .settings-side { width: 100%; border-right: none; border-bottom: 1px solid #e7e5e4; }
       .settings-nav { flex-direction: row; overflow-x: auto; padding-bottom: 0.5rem; }
       .snav-btn { white-space: nowrap; }
       .settings-content { padding: 0.75rem; }
     }
-    .help-panel { background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); width: 100%; max-width: 56rem; margin: auto; height: 100%; max-height: calc(100vh - 1.5rem); display: flex; flex-direction: column; overflow: hidden; }
+    .help-panel { background: white; border-radius: 1rem; border: 1px solid #e7e5e4; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); width: 100%; max-width: 56rem; margin: auto; height: 100%; max-height: calc(100vh - 1.5rem); display: flex; flex-direction: column; overflow: hidden; }
     .help-panel .help { flex: 1; min-height: 0; }
     /* Paste to Print grid */
     .pgrid { border-collapse: separate; border-spacing: 0; font-size: 0.75rem; }
-    .pgrid th, .pgrid td { border-bottom: 1px solid #f3f4f6; border-right: 1px solid #f3f4f6; padding: 0; vertical-align: top; }
-    .pgrid th { background: #f9fafb; position: sticky; top: 0; z-index: 2; padding: 0.375rem 0.5rem; text-align: left; font-weight: 500; }
-    .pgrid th.mapped { background: #eff6ff; }
-    .pgrid td.ignored input { color: #9ca3af; }
-    .pgrid td.rownum { color: #9ca3af; padding: 0.3rem 0.5rem; text-align: right; background: #fafafa; white-space: nowrap; }
+    .pgrid th, .pgrid td { border-bottom: 1px solid #f5f5f4; border-right: 1px solid #f5f5f4; padding: 0; vertical-align: top; }
+    .pgrid th { background: #fafaf9; position: sticky; top: 0; z-index: 2; padding: 0.375rem 0.5rem; text-align: left; font-weight: 500; }
+    .pgrid th.mapped { background: #fffbe0; }
+    .pgrid td.ignored input { color: #a8a29e; }
+    .pgrid td.rownum { color: #a8a29e; padding: 0.3rem 0.5rem; text-align: right; background: #fafaf9; white-space: nowrap; }
     .pgrid .cell-wrap { position: relative; }
     .pgrid input.cell { width: 100%; min-width: 7rem; border: none; background: transparent; padding: 0.3rem 1.5rem 0.3rem 0.5rem; font-size: 0.75rem; outline: none; }
-    .pgrid input.cell:focus { background: #eff6ff; box-shadow: inset 0 0 0 2px #93c5fd; }
-    .pgrid .cell-fill { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 0.7rem; line-height: 1; padding: 0.1rem 0.25rem; border-radius: 0.25rem; color: #2563eb; background: #dbeafe; opacity: 0; cursor: pointer; border: none; }
+    .pgrid input.cell:focus { background: #fffbe0; box-shadow: inset 0 0 0 2px #e3cf45; }
+    .pgrid .cell-fill { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 0.7rem; line-height: 1; padding: 0.1rem 0.25rem; border-radius: 0.25rem; color: #363332; background: #fff3a8; opacity: 0; cursor: pointer; border: none; }
     .pgrid td:hover .cell-fill, .pgrid input.cell:focus + .cell-fill { opacity: 1; }
-    .pgrid .cell-fill:hover { background: #bfdbfe; }
-    .map-select { width: 100%; border: 1px solid #d1d5db; border-radius: 0.25rem; padding: 0.2rem 0.3rem; font-size: 0.7rem; background: white; }
-    .map-select.mapped { border-color: #93c5fd; color: #1d4ed8; font-weight: 600; }
+    .pgrid .cell-fill:hover { background: #ece08f; }
+    .map-select { width: 100%; border: 1px solid #d6d3d1; border-radius: 0.25rem; padding: 0.2rem 0.3rem; font-size: 0.7rem; background: white; }
+    .map-select.mapped { border-color: #e3cf45; color: #363332; font-weight: 600; }
     /* Help tab typography */
-    .help h3 { font-size: 0.9375rem; font-weight: 600; color: #111827; margin: 1.5rem 0 0.5rem; }
+    .help h3 { font-size: 0.9375rem; font-weight: 600; color: #363332; margin: 1.5rem 0 0.5rem; }
     .help h3:first-child { margin-top: 0; }
-    .help h4 { font-size: 0.8125rem; font-weight: 600; color: #374151; margin: 1rem 0 0.25rem; }
-    .help p, .help li { font-size: 0.8125rem; color: #4b5563; line-height: 1.55; }
+    .help h4 { font-size: 0.8125rem; font-weight: 600; color: #44403c; margin: 1rem 0 0.25rem; }
+    .help p, .help li { font-size: 0.8125rem; color: #57534e; line-height: 1.55; }
     .help p { margin: 0.375rem 0; }
     .help ul, .help ol { padding-left: 1.25rem; margin: 0.25rem 0 0.5rem; }
     .help ul { list-style: disc; } .help ol { list-style: decimal; }
     .help li { margin: 0.125rem 0; }
-    .help code { font-family: 'Courier New', monospace; font-size: 0.75rem; background: #f3f4f6; padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
+    .help code { font-family: 'Courier New', monospace; font-size: 0.75rem; background: #f5f5f4; padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
     .help table { font-size: 0.75rem; border-collapse: collapse; margin: 0.5rem 0; }
-    .help th, .help td { border: 1px solid #e5e7eb; padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
-    .help th { background: #f9fafb; font-weight: 600; }
-    .help .tip { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.375rem; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
+    .help th, .help td { border: 1px solid #e7e5e4; padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
+    .help th { background: #fafaf9; font-weight: 600; }
+    .help .tip { background: #fff; border: 1px solid #ffe000; border-radius: 0.5rem; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen text-gray-800">
@@ -136,7 +149,7 @@
 
       <!-- What is a label bundle? (Label Bundles only, shown above section 1) -->
       <div id="bundle-info-wrap" class="hidden mb-6">
-        <div class="bg-blue-50 border border-blue-100 rounded-lg overflow-hidden">
+        <div class="bg-white border border-[#ffe000] rounded-lg overflow-hidden">
           <button type="button" onclick="toggleBundleInfo()" class="w-full flex items-center justify-between px-4 py-2.5 text-left">
             <span class="text-xs font-semibold text-blue-700 uppercase tracking-wide">What is a label bundle?</span>
             <span id="bundle-info-chevron" class="text-blue-400 text-sm">▼</span>
@@ -145,36 +158,36 @@
             <p class="mb-3">A bundle is a set of labels that share the same content and differ in <strong>one field</strong> (the label type) plus a running number. Example: a <em>Patient sample collection</em> bundle with 3 serum, 2 plasma and 1 saliva label. You enter patient ID, date and user once under <strong>3 Shared values</strong>, define the label types under <strong>4 Labels in this bundle</strong>, and the bundle produces 6 labels: Serum #1…#3, Plasma #1…#2, Saliva #1.</p>
             <svg viewBox="0 0 760 190" class="w-full max-w-3xl" role="img" aria-label="Sections Bundle, Shared values and Labels in this bundle produce numbered labels">
               <g font-family="system-ui, sans-serif" font-size="11">
-                <rect x="4" y="30" width="130" height="130" rx="8" fill="#fff" stroke="#93c5fd"/>
-                <text x="12" y="20" font-weight="600" fill="#1d4ed8"><tspan fill="#93c5fd">2</tspan> Bundle</text>
-                <text x="16" y="56" fill="#6b7280" font-size="10">Name</text>
-                <text x="16" y="74" fill="#374151" font-weight="600">Patient sample</text>
-                <text x="16" y="90" fill="#374151" font-weight="600">collection</text>
-                <text x="16" y="150" fill="#6b7280" font-size="10">saved, reusable</text>
-                <text x="140" y="100" font-size="18" fill="#93c5fd">+</text>
-                <rect x="158" y="30" width="150" height="130" rx="8" fill="#fff" stroke="#93c5fd"/>
-                <text x="166" y="20" font-weight="600" fill="#1d4ed8"><tspan fill="#93c5fd">3</tspan> Shared values</text>
-                <text x="170" y="56" fill="#374151">Patient ID: 4711</text>
-                <text x="170" y="76" fill="#374151">Date: today</text>
-                <text x="170" y="96" fill="#374151">User: JD</text>
-                <text x="170" y="150" fill="#6b7280" font-size="10">printed on every label</text>
-                <text x="314" y="100" font-size="18" fill="#93c5fd">+</text>
-                <rect x="332" y="30" width="200" height="130" rx="8" fill="#fff" stroke="#93c5fd"/>
-                <text x="340" y="20" font-weight="600" fill="#1d4ed8"><tspan fill="#93c5fd">4</tspan> Labels in this bundle</text>
-                <text x="344" y="54" fill="#374151" font-family="ui-monospace, monospace" font-size="10">${TEST_NAME}</text>
-                <text x="344" y="72" fill="#374151">Serum</text><text x="520" y="72" text-anchor="end" fill="#1d4ed8" font-weight="600">× 3</text>
-                <text x="344" y="90" fill="#374151">Plasma</text><text x="520" y="90" text-anchor="end" fill="#1d4ed8" font-weight="600">× 2</text>
-                <text x="344" y="108" fill="#374151">Saliva</text><text x="520" y="108" text-anchor="end" fill="#1d4ed8" font-weight="600">× 1</text>
-                <text x="344" y="134" fill="#374151" font-size="10">Numbering <tspan font-family="ui-monospace, monospace">${SAMPLE}</tspan></text>
-                <text x="344" y="150" fill="#6b7280" font-size="10">restarts for every type</text>
-                <path d="M542 95 h24" stroke="#93c5fd" stroke-width="2"/><path d="M562 89 l8 6 l-8 6" fill="none" stroke="#93c5fd" stroke-width="2"/>
-                <text x="662" y="20" text-anchor="middle" font-weight="600" fill="#1d4ed8">6 labels</text>
-                <g fill="#fff" stroke="#9ca3af">
+                <rect x="4" y="30" width="130" height="130" rx="8" fill="#fff" stroke="#e3cf45"/>
+                <text x="12" y="20" font-weight="600" fill="#363332"><tspan fill="#e3cf45">2</tspan> Bundle</text>
+                <text x="16" y="56" fill="#716c6a" font-size="10">Name</text>
+                <text x="16" y="74" fill="#44403c" font-weight="600">Patient sample</text>
+                <text x="16" y="90" fill="#44403c" font-weight="600">collection</text>
+                <text x="16" y="150" fill="#716c6a" font-size="10">saved, reusable</text>
+                <text x="140" y="100" font-size="18" fill="#e3cf45">+</text>
+                <rect x="158" y="30" width="150" height="130" rx="8" fill="#fff" stroke="#e3cf45"/>
+                <text x="166" y="20" font-weight="600" fill="#363332"><tspan fill="#e3cf45">3</tspan> Shared values</text>
+                <text x="170" y="56" fill="#44403c">Patient ID: 4711</text>
+                <text x="170" y="76" fill="#44403c">Date: today</text>
+                <text x="170" y="96" fill="#44403c">User: JD</text>
+                <text x="170" y="150" fill="#716c6a" font-size="10">printed on every label</text>
+                <text x="314" y="100" font-size="18" fill="#e3cf45">+</text>
+                <rect x="332" y="30" width="200" height="130" rx="8" fill="#fff" stroke="#e3cf45"/>
+                <text x="340" y="20" font-weight="600" fill="#363332"><tspan fill="#e3cf45">4</tspan> Labels in this bundle</text>
+                <text x="344" y="54" fill="#44403c" font-family="ui-monospace, monospace" font-size="10">${TEST_NAME}</text>
+                <text x="344" y="72" fill="#44403c">Serum</text><text x="520" y="72" text-anchor="end" fill="#363332" font-weight="600">× 3</text>
+                <text x="344" y="90" fill="#44403c">Plasma</text><text x="520" y="90" text-anchor="end" fill="#363332" font-weight="600">× 2</text>
+                <text x="344" y="108" fill="#44403c">Saliva</text><text x="520" y="108" text-anchor="end" fill="#363332" font-weight="600">× 1</text>
+                <text x="344" y="134" fill="#44403c" font-size="10">Numbering <tspan font-family="ui-monospace, monospace">${SAMPLE}</tspan></text>
+                <text x="344" y="150" fill="#716c6a" font-size="10">restarts for every type</text>
+                <path d="M542 95 h24" stroke="#e3cf45" stroke-width="2"/><path d="M562 89 l8 6 l-8 6" fill="none" stroke="#e3cf45" stroke-width="2"/>
+                <text x="662" y="20" text-anchor="middle" font-weight="600" fill="#363332">6 labels</text>
+                <g fill="#fff" stroke="#a8a29e">
                   <rect x="578" y="30" width="56" height="30" rx="3"/><rect x="640" y="30" width="56" height="30" rx="3"/><rect x="702" y="30" width="56" height="30" rx="3"/>
                   <rect x="578" y="68" width="56" height="30" rx="3"/><rect x="640" y="68" width="56" height="30" rx="3"/>
                   <rect x="578" y="106" width="56" height="30" rx="3"/>
                 </g>
-                <g fill="#374151" font-size="8">
+                <g fill="#44403c" font-size="8">
                   <text x="582" y="42">4711 · JD</text><text x="582" y="54" font-weight="600">Serum #1</text>
                   <text x="644" y="42">4711 · JD</text><text x="644" y="54" font-weight="600">Serum #2</text>
                   <text x="706" y="42">4711 · JD</text><text x="706" y="54" font-weight="600">Serum #3</text>
@@ -189,10 +202,10 @@
       </div>
 
       <!-- Label template + printer (shared by all modes, always section 1) -->
-      <h2 class="text-sm font-semibold text-gray-700 mb-3"><span class="step-no text-gray-400 font-normal mr-1">1</span> Label template and printer</h2>
-      <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+      <h2 id="step1-head" class="text-sm font-semibold text-gray-700 mb-3"><span id="step1-no" class="step-no text-gray-400 font-normal mr-1">1</span> <span id="step1-title">Label template and printer</span></h2>
+      <div id="tmpl-card" class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+          <div id="template-field">
             <label class="field-label">Template</label>
             <select id="template-select" onchange="onTemplateSelect()" class="field-input w-full">
               <option value="">Select template…</option>
@@ -202,7 +215,7 @@
               <button type="button" onclick="newPrintDraft('zpl')" class="text-blue-600 hover:underline">Paste ZPL</button>
             </div>
           </div>
-          <div>
+          <div id="printer-field">
             <label class="field-label">Printer</label>
             <div class="flex gap-2 min-w-0" id="printer-picker">
               <select id="printer-select" onchange="onPrinterChange(this.value)" class="field-input flex-1 min-w-0" style="max-width:100%">
@@ -218,26 +231,29 @@
         </div>
       </div>
 
-      <!-- Label designer of Single Print (filled by renderTemplates / syncPrintDesigner) -->
-      <div id="print-design" class="hidden">
-        <h2 class="text-sm font-semibold text-gray-700 mb-3 mt-6"><span class="step-no text-gray-400 font-normal mr-1">2</span> Label design</h2>
-        <div id="print-editor"></div>
-      </div>
-
-      <!-- Single pane: one row per template placeholder (text / date), prints one label -->
-      <div id="single-pane" class="hidden">
-        <h2 class="text-sm font-semibold text-gray-700 mb-3 mt-6"><span class="step-no text-gray-400 font-normal mr-1">3</span> Label content</h2>
-        <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
-          <p class="text-xs text-gray-400 mb-4">Every row fills one placeholder of the label.</p>
-          <div id="single-rows" class="space-y-4 sm:space-y-2"></div>
-          <div class="mt-4">
-            <label class="field-label" for="single-copies">Identical labels</label>
-            <div class="flex flex-wrap items-center gap-2">
-              <input id="single-copies" type="number" min="1" max="10" placeholder="1" autocomplete="off" class="field-input w-28" oninput="syncPrintButton()">
+      <!-- Single Print workspace: the label on the left; Print and Template on the right,
+           sticky so Print and Save stay in view while the label is edited. -->
+      <div id="single-workspace" class="hidden mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+        <div id="print-design" class="min-w-0">
+          <div id="print-editor"></div>
+        </div>
+        <aside id="single-pane" class="hidden min-w-0 space-y-4 lg:sticky lg:top-4">
+          <div class="bg-white rounded-lg border border-gray-200 p-4">
+            <h3 class="text-sm font-semibold text-gray-800 mb-3">Print</h3>
+            <div id="single-rows" class="space-y-3"></div>
+            <div id="single-warning-slot"></div>
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+              <label class="text-xs font-medium text-gray-600" for="single-copies">Identical labels</label>
+              <input id="single-copies" type="number" min="1" max="10" placeholder="1" autocomplete="off" class="field-input w-20" style="padding:0.35rem 0.6rem" oninput="syncPrintButton()">
               <span id="single-copies-hint" class="text-xs text-gray-400"></span>
             </div>
+            <div id="single-printer-slot" class="mt-3"></div>
+            <!-- Labelary picture of the label as it will print: a second, independent check next to the canvas -->
+            <div id="single-preview-slot" class="mt-3 min-w-0"></div>
+            <div id="single-actions-slot" class="mt-3"></div>
           </div>
-        </div>
+          <div id="single-save-slot"></div>
+        </aside>
       </div>
 
       <!-- Batch pane: one row per template placeholder, value = text / date / counter -->
@@ -264,8 +280,8 @@
               <label class="field-label">Bundle</label>
               <select id="bundle-select" class="field-input w-full" onchange="selectBundle(this.value)"></select>
             </div>
-            <button type="button" onclick="addBundle()" class="btn-secondary text-xs">+ New bundle</button>
-            <button type="button" onclick="deleteBundle()" id="bundle-delete" class="btn-secondary text-xs" style="color:#dc2626">Delete</button>
+            <button type="button" onclick="addBundle()" class="btn-ghost text-sm h-[2.4375rem]">+ New bundle</button>
+            <button type="button" onclick="deleteBundle()" id="bundle-delete" class="btn-ghost text-sm h-[2.4375rem]" style="color:#dc2626">Delete</button>
           </div>
           <div class="mt-4" id="bundle-name-wrap">
             <label class="field-label">Bundle name</label>
@@ -368,12 +384,12 @@
       </div>
 
       <!-- Preview -->
-      <div class="mt-6">
+      <div id="preview-section" class="mt-6">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-semibold text-gray-700"><span class="step-no text-gray-400 font-normal mr-1" id="step-preview">4</span> Preview</h2>
           <div class="flex items-center gap-3">
             <div id="preview-toggle" class="flex rounded border border-gray-200 overflow-hidden text-xs lg:hidden">
-              <button onclick="setPreviewMode('table')"  id="preview-tab-table"  class="px-2.5 py-1 bg-blue-600 text-white">Table</button>
+              <button onclick="setPreviewMode('table')"  id="preview-tab-table"  class="px-2.5 py-1 bg-gray-800 text-white">Table</button>
               <button onclick="setPreviewMode('visual')" id="preview-tab-visual" class="px-2.5 py-1 text-gray-500 hover:bg-gray-50">Visual</button>
             </div>
             <span id="label-count" class="text-sm text-gray-400">0 labels</span>
@@ -400,7 +416,7 @@
 
           <!-- Visual mode -->
           <div id="preview-visual-pane" class="hidden lg:block mt-4 lg:mt-0">
-            <div class="flex items-center justify-between mb-2">
+            <div id="lbl-nav-row" class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-2">
                 <button type="button" onclick="labelaryNav(-1)" id="lbl-prev" class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-30">‹</button>
                 <span id="lbl-nav-info" class="text-xs text-gray-400 min-w-[4rem] text-center">0 / 0</span>
@@ -410,13 +426,13 @@
             <div id="labelary-container" class="relative bg-gray-100 rounded-lg flex items-center justify-center min-h-32 p-4 text-sm text-gray-400 italic cursor-pointer" title="Click to render this label" onclick="onLabelaryContainerClick()">
               Select a template and fill in the form to render a label
             </div>
-            <p class="text-xs text-gray-400 mt-1.5 text-right">Rendered by <a href="https://labelary.com" target="_blank" rel="noopener" class="underline hover:text-gray-600">Labelary</a> when you click the label, label size per template. <button type="button" onclick="openSettings('general')" class="underline hover:text-gray-600">Preview settings</button></p>
+            <p class="text-xs text-gray-400 mt-1.5 text-right">Rendered by <a href="https://labelary.com" target="_blank" rel="noopener" class="underline hover:text-gray-600">Labelary</a> · <button type="button" onclick="openSettings('general')" class="underline hover:text-gray-600">Preview settings</button></p>
           </div>
         </div>
       </div>
 
       <!-- Actions -->
-      <div class="mt-4 space-y-3">
+      <div id="print-actions" class="mt-4 space-y-3">
         <!-- Print range: shown for jobs with more than one label -->
         <div id="print-range-row" class="hidden flex flex-wrap items-center gap-x-2 gap-y-1">
           <label for="print-range" class="text-xs text-gray-500">Optional: Select print range</label>
@@ -424,7 +440,7 @@
           <span id="print-range-info" class="text-xs text-red-600"></span>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-          <button onclick="printLabels()" id="print-btn" class="w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <button onclick="printLabels()" id="print-btn" class="w-full sm:w-auto px-5 py-2.5 bg-[#ffe000] hover:bg-[#f2d400] text-gray-800 text-sm font-semibold rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             Print Labels
           </button>
           <button onclick="saveLabelsPdf()" id="pdf-btn" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Render all labels with Labelary and download them as a PDF, one label per page">
@@ -527,7 +543,7 @@
               <label class="flex items-center cursor-pointer shrink-0 mt-0.5">
                 <div class="relative">
                   <input type="checkbox" id="settings-labelary-enabled" class="sr-only peer" onchange="onLabelaryToggle(this.checked)">
-                  <div class="w-9 h-5 bg-gray-200 rounded-full peer peer-checked:bg-blue-600 transition-colors"></div>
+                  <div class="w-9 h-5 bg-gray-200 rounded-full peer peer-checked:bg-gray-800 transition-colors"></div>
                   <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4"></div>
                 </div>
               </label>
@@ -719,31 +735,44 @@
 </table>
 <p>Click a card to switch. A fresh installation opens in Single Print with a label design you can change or print right away; afterwards the last used mode is remembered.</p>
 <h3>3.1 Single Print</h3>
-<p>Single Print is the place to <strong>design a label and print it</strong>, and to prepare label templates for the other modes. The screen is numbered: 1 Label template and printer, 2 Label design, 3 Label content, 4 Preview.</p>
+<p>Single Print is the place to <strong>design a label and print it</strong>, and to prepare label templates for the other modes. It is one workspace: the template choice as a bar at the top, the <strong>label</strong> on the left, and on the right a column with <strong>Print</strong> (values, number of labels, printer, the Labelary preview and the Print button) and <strong>Template</strong> (name and Save). On wide screens the right column stays in view while you scroll, so Print and Save are always next to the label; on phones it follows below the label.</p>
 <p>What the design (or the ZPL code) shows is what gets printed, also before it is saved. The audit log then adds <em>(unsaved)</em> to the template name.</p>
-<h4>Section 1: Choose or start a label</h4>
+<h4>Choose or start a label</h4>
 <p>Choose a saved template, or start a new label: <strong>+ New label design</strong> opens an empty label on the canvas, <strong>Paste ZPL</strong> an empty code field for ZPL from elsewhere. Choosing another template, another print mode or Settings, Label templates asks first when there are unsaved changes. Reloading the page drops them without asking.</p>
-<h4>Section 2: Label design</h4>
-<p>The switch next to the template name changes between <strong>Design</strong> and <strong>ZPL code</strong>.</p>
+<h4>The label</h4>
+<p>The switch at the top of the label changes between <strong>Design</strong> and <strong>ZPL code</strong>. The small <strong>i</strong> next to <em>Label</em> explains the canvas.</p>
 <p><strong>Design</strong> shows the label on a canvas:</p>
 <ul>
-<li><strong>Label size</strong>: the FLUICS label sizes with the label types they fit, or <strong>Own size…</strong> with width, height and margin. The GHS labels (Type 6 and 7) are upright, because they run through the printer with the narrow side across; rotate elements to read along the long side.</li>
-<li><strong>+ Text, + QR code, + DataMatrix, + Code 128</strong> add an element. Drag it to move it, drag the blue corner to resize it, use the arrow keys to move it by 1 dot (with Shift by 10), Delete to remove it, <strong>Undo</strong> (Ctrl+Z / Cmd+Z) to step back.</li>
-<li>The fields next to the canvas change the selected element: content, position, size, rotation (not for QR codes). Click a placeholder such as <code>${NAME}</code> to insert it; anything you write as <code>${…}</code> becomes a placeholder. 300 dots are 25.4 mm.</li>
+<li><strong>Label size</strong> (the first dropdown of the toolbar): the FLUICS label sizes with the label types they fit, or <strong>Own size…</strong> with width, height and margin. The GHS labels (Type 6 and 7) are upright, because they run through the printer with the narrow side across; rotate elements to read along the long side.</li>
+<li><strong>+ Text, + QR code, + DataMatrix, + Code 128</strong> add an element. Drag it to move it, drag the blue corner to resize it, use the arrow keys to move it by 1 dot (with Shift by 10), Delete to remove it, the undo arrow (Ctrl+Z / Cmd+Z) to step back.</li>
+<li>The fields below the canvas change the selected element: content, position, size, rotation (not for QR codes). Click a placeholder such as <code>${NAME}</code> to insert it; anything you write as <code>${…}</code> becomes a placeholder. 300 dots are 25.4 mm.</li>
+<li><strong>Font</strong> of a text element: <strong>Proportional</strong> (the printer's scalable font, the default) or <strong>Monospace</strong>, where every character is equally wide, for example for IDs that should line up. Monospace uses the printer's built-in fixed-width fonts, which come in fixed heights (18, 26, 36, 52, 54, 72, 78 … dots): the nearest one to the entered font height is used and shown. On the canvas a similar font stands in, set to the printer's character width.</li>
+<li><strong>+ Icon</strong> adds a label symbol. Choose it in the panel below the canvas:<ul>
+<li><strong>Hourglass</strong>: use by / best before date (ISO 7000-2607; on cosmetics in the EU, Regulation 1223/2009, for products that keep 30 months or less).</li>
+<li><strong>Calendar</strong> and <strong>Clock</strong>: date and time.</li>
+<li><strong>Factory, outline</strong>: date of manufacture (ISO 7000-2497). <strong>Factory, filled</strong>: manufacturer (ISO 7000-3082), next to name and address.</li>
+<li><strong>Open jar</strong>: period after opening (PAO) on cosmetics that keep longer than 30 months. The months are printed inside the jar, for example <em>12M</em>; enter them under <em>Months in the jar</em>. Use a width of at least 60 dots so the number stays readable.</li>
+<li>The ISO symbols and the jar are the public domain drawings from Wikimedia Commons, printed as dots like an image (they cannot be rotated); thin lines are widened a little at small sizes so they print without gaps. Calendar and clock are drawn with the printer's own lines and circles and can be rotated. Set the width in dots (40 dots are 3.4 mm).</li>
+<li>Put the date or text next to the symbol as a text element, for example <code>${DATE}</code>. A symbol alone is not always enough: on food in Germany the words <em>mindestens haltbar bis</em> must be printed, not only the hourglass.</li>
+</ul>
+</li>
+<li><strong>+ Image</strong> adds a picture from a file (PNG, JPEG, GIF, WebP or SVG), for example a logo or licensed ISO symbols. It is printed as black and white dots (ZPL <code>^GF</code>), and the canvas shows exactly these dots. <strong>Width (dots)</strong> sets the size (the height follows the picture; dragging the blue corner works too), <strong>Black below</strong> sets the grey value below which a dot prints black (higher makes it darker; coloured areas may turn black or white). <strong>Replace picture…</strong> keeps size and position. The picture is stored with the template, which makes it larger, and images cannot be rotated. Use pictures with clear contrast, and check small ones with a test print.</li>
 <li><strong>Text blocks</strong>: with a <strong>Block width</strong> above 0, text wraps inside the block, at spaces, in long words after a hyphen and otherwise anywhere, with the chosen alignment. PRINT Studio breaks the lines itself when printing. If the text needs more than <strong>Max. lines</strong>, the label is refused with a message instead of being cut off.</li>
 <li>The <strong>dotted line</strong> is the recommended margin. Elements may cross it, a warning then says that parts near the edge can be cut off. A QR code can start 10 dots below the label edge at the highest.</li>
 <li>The canvas is drawn in your browser, nothing is sent out. The printer's own font differs slightly: check every design with a test print, and that all codes scan. A DataMatrix code cannot contain a backtick character.</li>
 </ul>
 <p>Designs are made for 300 dpi printers.</p>
-<p><strong>ZPL code</strong> shows the code the design produces, or the code of a template written in ZPL. You can change it and print it as shown. Next to the code the label is rendered by Labelary, if the rendered preview is switched on (see 3.5). Set width, height and resolution below it; they are used for the preview.</p>
+<p><strong>ZPL code</strong> shows the code the design produces, or the code of a template written in ZPL. You can change it and print it as shown. Set width, height and resolution below it; they are used for the preview in the Print column.</p>
 <ul>
 <li>The designer can only open its own designs. After changing the code by hand, going back to <strong>Design</strong> asks whether to start with an empty design, and saving keeps the code without a design.</li>
-<li><strong>Pasted ZPL</strong> may contain <code>^XA</code> and <code>^XZ</code>, they are removed. Code with more than one label is refused. Commands that can change the printer or its stored data (for example <code>^JUS</code>) are named in a warning. Every <code>${NAME}</code> becomes a row under Label content. The printer settings (<code>^MT</code>, <code>^MD</code>, <code>^PR</code>, <code>^PW</code>, <code>^LH</code>) are printed as pasted: add those of your other templates if they are missing.</li>
+<li><strong>Pasted ZPL</strong> may contain <code>^XA</code> and <code>^XZ</code>, they are removed. Code with more than one label is refused. Commands that can change the printer or its stored data (for example <code>^JUS</code>) are named in a warning. Every <code>${NAME}</code> becomes a field under Print. The printer settings (<code>^MT</code>, <code>^MD</code>, <code>^PR</code>, <code>^PW</code>, <code>^LH</code>) are printed as pasted: add those of your other templates if they are missing.</li>
 <li>In pasted ZPL, a word that is wider than its <code>^FB</code> text block is split by the printer, which can print an extra character there (seen as ð on a FLUICS printer). Designed labels avoid this.</li>
 </ul>
-<p><strong>Saving.</strong> A new label has <strong>Save template</strong>. A saved one has <strong>Save changes</strong> (overwrites it) and <strong>Save as new template</strong> (keeps it and adds a new one). Saved templates are available in all print modes; <strong>Save and use in</strong> Paste to Print, Batch Print or Label Bundles saves and takes you there with the label selected (Label Bundles starts a new bundle). <strong>Discard changes</strong> goes back to the saved state. Copying, sorting and deleting templates is done under Settings, Label templates.</p>
-<h4>Section 3: Label content</h4>
-<p>One row per placeholder of the label, text or date; the values appear on the canvas while you type and are remembered. <strong>Identical labels</strong> prints the label 1 to 10 times (<code>^PQ</code>); for more, use Batch Print. Leave it empty to use the number in the ZPL code, if there is one, otherwise 1. The field empties itself when you change the label or the print mode.</p>
+<h4>Template: name and saving</h4>
+<p>The <strong>Template</strong> box in the right column holds the name and <strong>one Save button</strong>. A new label has <strong>Save template</strong>. For a saved one it says <strong>Update template</strong> (overwrites it) while the name is unchanged, and <strong>Save as new template</strong> (keeps it and adds a new one) as soon as you change the name. Renaming a template is done under Settings, Label templates. Saved templates are available in all print modes; the <strong>⋯</strong> menu next to it offers <strong>Save and use in</strong> Paste to Print, Batch Print or Label Bundles, which saves and takes you there with the label selected (Label Bundles starts a new bundle). <strong>Discard</strong> goes back to the saved state. Copying, sorting and deleting templates is done under Settings, Label templates.</p>
+<h4>Print</h4>
+<p>One field per placeholder of the label, named after it (<em>Name</em> for <code>${NAME}</code>; hover the name to see the placeholder). The small switch on the right of each name changes between text and date. The values appear on the canvas while you type and are remembered. <strong>Identical labels</strong> prints the label 1 to 10 times (<code>^PQ</code>); for more, use Batch Print. Leave it empty to use the number in the ZPL code, if there is one, otherwise 1. The field empties itself when you change the label or the print mode.</p>
+<p>Below follow the <strong>printer</strong>, the <strong>Labelary preview</strong> and <strong>Print label</strong> / <strong>Save as PDF</strong>. The Labelary picture is a second, independent check: the canvas is drawn in your browser and only approximates the printer, Labelary renders the actual ZPL (see 3.5).</p>
 <h3>3.2 Paste to Print</h3>
 <p>Paste to Print prints one label per row of a table. The screen is numbered: 1 Label template and printer, 2 Data, 3 Columns and rows, 4 Preview. The <strong>Edit label templates</strong> links open the template editor whenever a placeholder is missing.</p>
 <h4>Section 2: Data</h4>
@@ -848,6 +877,7 @@
 <h3>4.3 Label templates</h3>
 <p><strong>Edit ZPL with care.</strong> The template is sent to the printer as is. Keep the printer settings in the template (<code>^MT</code>, <code>^MD</code>, <code>^PR</code>, <code>^PW</code>, <code>^MU</code>: media type, darkness, speed, width, units) as delivered with your printer setup; changing them can spoil labels or misalign the printer. Check every change in the preview. Usage is under your own responsibility. If you need a new or adapted template, write to support@fluics.com or order one at https://fluics.com/product/custom-template/. Labels and ribbons for the FLUICS printers: https://fluics.com/labels.</p>
 <p>A template is the ZPL code of one label plus its size (width, height, printer resolution); templates made in the designer also keep their design and open on the canvas (see 3.1). To learn ZPL, the Learning ZPL box at the top of the Label templates section and the template editor link to Labelary's <a target="_blank" class="text-blue-600 underline" href="https://labelary.com/zpl.html">introduction with examples</a>, the <a target="_blank" class="text-blue-600 underline" href="https://labelary.com/viewer.html">Labelary online viewer</a> to try code, and Zebra's <a target="_blank" class="text-blue-600 underline" href="https://docs.zebra.com/us/en/printers/software/zpl-pg.html">ZPL programming guide</a> with the complete command reference. Write <code>${NAME}</code> where a value should be printed. Below the ZPL editor all placeholders are listed: the ones used in this template first, then the ones used in your other templates; <strong>click a placeholder to insert it at the cursor</strong>. Two names have a built-in role, shown as a small hint on the chip: the date placeholder (<em>date picker</em>) opens as a date row and the counter placeholder (<em>counter</em>) as a running number. Every placeholder of a saved template is offered in the dropdowns of Single Print, Batch Print, Label Bundles and Paste to Print. The ↑ ↓ buttons on each template card change the order of the templates, which is the order of the template dropdowns.  Do not include <code>^XA</code> and <code>^XZ</code>, the API adds them. Every template card in the overview shows a rendered image of the template (placeholders printed as <code>${…}</code>); while the rendered preview is off, click the box to switch it on.</p>
+<p><strong>Templates on the print server.</strong> Templates that FLUICS stored for your API key on the print server are loaded together with the printers (<strong>Save and load printers</strong>, ↻). They are listed below your own templates under <strong>On the print server</strong> with a lock, and in the template dropdowns of all print modes under <em>Print server (read-only)</em>. They print like your own templates, but cannot be changed or deleted here: <strong>Copy to my templates</strong> adds an editable copy to your templates, the original on the server stays as it is. They are not part of Export or Private backup, because they belong to the API key; removing the API key removes them from the app. If FLUICS set a printer to print only its recommended templates, other templates are refused on that printer with a message naming the allowed ones.</p>
 <p><strong>Edit</strong> opens the editor right inside the template's card (name, size, resolution, design or ZPL code, placeholders, preview); <strong>Save template</strong> stores it, <strong>Cancel</strong> or <strong>Close editor</strong> closes it. One template is edited at a time: if you open another one or leave the section with unsaved changes, the app asks first. <strong>Clone</strong> makes a copy right below the original, named <em>… (copy)</em>, and opens it in the editor: rename it and change what differs, the original stays untouched. <strong>+ Add Template</strong> opens an empty editor at the top of the list. The editor renders the layout once when it opens and again when you leave a field you changed or click the preview box; while you type, the image is only dimmed.</p>
 <h3>4.4 Notes</h3>
 <p>A free-text field for ideas and reminders, stored with the configuration.</p>
@@ -947,9 +977,27 @@
 
 
   <style>
-    .field-label { display: block; font-size: 0.7rem; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
-    .field-input { border: 1px solid #d1d5db; border-radius: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; outline: none; background: white; }
-    .field-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
+    .field-label { display: block; font-size: 0.8125rem; font-weight: 500; color: #57534e; margin-bottom: 0.3rem; }
+    input[type=checkbox], input[type=radio], input[type=range] { accent-color: #363332; }
+    /* Small pop-up menus (<details class="app-menu">): no disclosure triangle */
+    .app-menu > summary { list-style: none; cursor: pointer; user-select: none; }
+    /* Single Print: template choice as one slim bar, compact preview in the right column */
+    #tmpl-card.single-head { padding: 0.75rem 1rem; }
+    #tmpl-card.single-head > .grid { display: block; }
+    #tmpl-card.single-head #template-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+    #tmpl-card.single-head #template-field .field-label { margin: 0; }
+    #tmpl-card.single-head #template-select { flex: 1 1 16rem; max-width: 30rem; width: auto; }
+    #tmpl-card.single-head #print-new-design { margin: 0; }
+    #single-preview-slot #labelary-container { min-height: 0; padding: 0.6rem; }
+    #single-preview-slot #preview-visual-pane > p { text-align: left; }
+    .app-menu > summary::-webkit-details-marker { display: none; }
+    :focus-visible { outline-color: #363332; }
+    #dz-svg:focus { outline: none; }   /* the selected element is highlighted, no frame needed */
+    /* Section numbers: small yellow dots with rounded shape, like the labels */
+    .step-no { display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; height: 1.4rem; margin-right: 0.5rem !important; border-radius: 9999px; background: #ffe000; color: #363332 !important; font-size: 0.75rem; font-weight: 600 !important; line-height: 1; vertical-align: 0.05rem; }
+    h2:has(> .step-no) { font-size: 0.9375rem; color: #363332; }
+    .field-input { border: 1px solid #d6d3d1; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; outline: none; background: white; }
+    .field-input:focus { border-color: #b8a400; box-shadow: 0 0 0 2px rgba(255,224,0,0.2); }
     /* Print range: small and quiet, it is optional. */
     .field-input.range-input { padding: 0.25rem 0.5rem; font-size: 0.8125rem; }
     /* Field rows: equal heights so kind dropdown and value box line up */
@@ -958,9 +1006,9 @@
        boxes); on wide screens the placeholder name is centred on the first line. */
     @media (min-width: 640px) { .field-row .field-token { line-height: 2.6rem; } }
     /* Counter Start / Digits / Prefix: caption inside the box, same height as the other fields */
-    .counter-box { display: flex; align-items: center; gap: 0.35rem; height: 2.6rem; min-width: 0; padding: 0 0.6rem; border: 1px solid #d1d5db; border-radius: 0.375rem; background: #fff; cursor: text; }
-    .counter-box:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
-    .counter-box span { font-size: 0.7rem; color: #9ca3af; flex-shrink: 0; }
+    .counter-box { display: flex; align-items: center; gap: 0.35rem; height: 2.6rem; min-width: 0; padding: 0 0.6rem; border: 1px solid #d6d3d1; border-radius: 0.5rem; background: #fff; cursor: text; }
+    .counter-box:focus-within { border-color: #b8a400; box-shadow: 0 0 0 2px rgba(255,224,0,0.2); }
+    .counter-box span { font-size: 0.7rem; color: #a8a29e; flex-shrink: 0; }
     .counter-box input { flex: 1; min-width: 0; width: 100%; border: 0; outline: none; background: transparent; font-size: 0.875rem; }
     select.field-input { min-width: 0; max-width: 100%; }
     /* All dropdowns: own chevron with breathing room instead of the browser's
@@ -975,25 +1023,25 @@
     select.map-select { background-position: right 0.4rem center; background-size: 0.85rem 0.85rem; padding-right: 1.6rem !important; }
     /* Masks the API key without using type="password" (see the field's comment). */
     input.masked { -webkit-text-security: disc; }
-    .th { padding: 0.5rem 0.75rem; text-align: left; font-weight: 500; color: #6b7280; }
-    .btn-primary { padding: 0.5rem 1rem; background: #2563eb; color: white; font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem; transition: background 0.15s; cursor: pointer; }
-    .btn-primary:hover { background: #1d4ed8; }
-    .btn-secondary { padding: 0.375rem 0.75rem; background: #f9fafb; border: 1px solid #d1d5db; color: #374151; border-radius: 0.375rem; transition: background 0.15s; cursor: pointer; }
-    .btn-secondary:hover { background: #f3f4f6; }
-    .btn-ghost { padding: 0.5rem 1rem; border: 1px solid #d1d5db; color: #374151; font-size: 0.875rem; border-radius: 0.375rem; transition: background 0.15s; cursor: pointer; }
-    .btn-ghost:hover { background: #f9fafb; }
+    .th { padding: 0.5rem 0.75rem; text-align: left; font-weight: 500; color: #716c6a; }
+    .btn-primary { padding: 0.5rem 1rem; background: #ffe000; color: #363332; font-size: 0.875rem; font-weight: 600; border-radius: 0.5rem; transition: background 0.15s; cursor: pointer; }
+    .btn-primary:hover { background: #f2d400; }
+    .btn-secondary { padding: 0.375rem 0.75rem; background: #fafaf9; border: 1px solid #d6d3d1; color: #44403c; border-radius: 0.5rem; transition: background 0.15s; cursor: pointer; }
+    .btn-secondary:hover { background: #f5f5f4; }
+    .btn-ghost { padding: 0.5rem 1rem; border: 1px solid #d6d3d1; color: #44403c; font-size: 0.875rem; border-radius: 0.5rem; transition: background 0.15s; cursor: pointer; }
+    .btn-ghost:hover { background: #fafaf9; }
     /* App dialog (askConfirm, askText, showMessage): replaces the browser's own pop-ups */
-    #app-dialog { width: calc(100% - 2rem); max-width: 27rem; margin: auto; padding: 1.25rem; border: 1px solid #e5e7eb; border-radius: 0.6rem; background: #fff; color: #374151; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
+    #app-dialog { width: calc(100% - 2rem); max-width: 27rem; margin: auto; padding: 1.25rem; border: 1px solid #e7e5e4; border-radius: 0.75rem; background: #fff; color: #44403c; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
     #app-dialog::backdrop { background: rgba(0,0,0,0.4); }
-    #app-dialog h2 { font-size: 1rem; font-weight: 600; color: #111827; margin-bottom: 0.5rem; }
+    #app-dialog h2 { font-size: 1rem; font-weight: 600; color: #363332; margin-bottom: 0.5rem; }
     #app-dialog p { font-size: 0.875rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
-    #app-dialog .dlg-danger { background: #dc2626; } #app-dialog .dlg-danger:hover { background: #b91c1c; }
+    #app-dialog .dlg-danger { background: #dc2626; color: #fff; } #app-dialog .dlg-danger:hover { background: #b91c1c; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 50; }
     .modal-backdrop.hidden { display: none; }
-    .modal-box { background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
-    .modal-title { font-weight: 600; color: #111827; margin-bottom: 1.25rem; }
+    .modal-box { background: white; border-radius: 1rem; border: 1px solid #e7e5e4; padding: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+    .modal-title { font-weight: 600; color: #363332; margin-bottom: 1.25rem; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
-    .list-row { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f3f4f6; }
+    .list-row { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #f5f5f4; }
     .list-row:last-child { border-bottom: none; }
   </style>
 
@@ -1815,19 +1863,25 @@ const DEFAULTS = {
     },
     {
       "id": "799dc0f7-2ce3-4161-b01c-94f6e0014adb",
-      "name": "Sample Preparation",
+      "name": "Sample preparation",
       "items": [
         {
           "id": "74f21cba-4ed6-4abe-a797-5385ae61c95d",
-          "count": 3,
-          "value": "Serum",
+          "count": 2,
+          "value": "Lysate",
           "token": "TYPE"
         },
         {
           "id": "a5aecfe5-fc0d-4e4c-9c81-c94723e2fa2e",
           "token": "TYPE",
-          "value": "Plasma",
+          "value": "Supernatant",
           "count": 2
+        },
+        {
+          "id": "3b1f6a2e-7c41-4d0a-9e57-2f8c1d6b9a04",
+          "token": "TYPE",
+          "value": "Pellet",
+          "count": 1
         }
       ],
       "counter": {
@@ -1850,7 +1904,7 @@ const DEFAULTS = {
           {
             "token": "TYPE",
             "kind": "static",
-            "value": "Visit #1",
+            "value": "Prep",
             "date": "",
             "start": 1,
             "digits": 1,
@@ -1878,7 +1932,7 @@ const DEFAULTS = {
           {
             "token": "NAME",
             "kind": "static",
-            "value": "Analysis",
+            "value": "Project Alpha",
             "date": "",
             "start": 1,
             "digits": 1,
@@ -1928,6 +1982,21 @@ const DEFAULTS = {
   ],
   "notes": ""
 };
+
+/**
+ * Print server templates (see "Print server templates" below). Declared before
+ * S because loadState() keeps the rows of their placeholders; filled from the
+ * cache of the last load until the API answers.
+ */
+const SERVER_TMPL_CACHE = 'lr_server_templates';
+let serverTemplatesError = '';
+let serverTemplates = (() => {
+  try {
+    const key = JSON.parse(localStorage.getItem('lr_state') || '{}')?.settings?.apiKey || '';
+    const c = JSON.parse(localStorage.getItem(SERVER_TMPL_CACHE) || 'null');
+    return key && c && c.key === serverKeyTag(key) && Array.isArray(c.list) ? c.list.map(fromServerTemplate).filter(Boolean) : [];
+  } catch { return []; }
+})();
 
 /** Live application state. Loaded from localStorage on startup. */
 let S = loadState();
@@ -2056,6 +2125,17 @@ function loadState({ strict = false } = {}) {
       if (typeof b.templateId !== 'string') b.templateId = ''; // adopted from the selection on first use
       delete b.typeToken; delete b.counterToken; delete b.autoToken; delete b.autoValues;
     });
+    // v1.4: the example bundle "Sample Preparation" was nearly the same as
+    // "Patient visit". Replace it with the new example only while it is still
+    // exactly the old one (never changed by the user).
+    (s.bundles || []).forEach((b, i) => {
+      const nameRow = b.shared?.fields?.find(f => f.token === 'NAME');
+      const old = b.id === '799dc0f7-2ce3-4161-b01c-94f6e0014adb' && b.name === 'Sample Preparation'
+        && b.items.map(it => `${it.token}=${it.value}x${it.count}`).join() === 'TYPE=Serumx3,TYPE=Plasmax2'
+        && nameRow?.value === 'Analysis';
+      const neu = DEFAULTS.bundles.find(d => d.id === b.id);
+      if (old && neu) s.bundles[i] = { ...JSON.parse(JSON.stringify(neu)), templateId: b.templateId };
+    });
     if (s.lastUsed?.mode === 'group') s.lastUsed.mode = 'bundle';
     if (s.lastUsed && (!s.lastUsed.bundle || typeof s.lastUsed.bundle !== 'object')) s.lastUsed.bundle = { bundleId: '', fields: [], seededFrom: 'v05' };
     if (s.lastUsed && !Array.isArray(s.lastUsed.bundle.fields)) s.lastUsed.bundle.fields = [];
@@ -2107,7 +2187,8 @@ function pruneStaleRows(state) {
   // Only placeholders that exist in a template can be printed; rows for any
   // other token (including the names of the known placeholders) are dropped.
   const live = new Set();
-  (state.templates || []).forEach(t => [...String(t.zpl || '').matchAll(/\$\{(\w+)\}/g)].forEach(m => live.add(m[1])));
+  // Print server templates count too: their rows must survive a save.
+  [...(state.templates || []), ...serverTemplates].forEach(t => [...String(t.zpl || '').matchAll(/\$\{(\w+)\}/g)].forEach(m => live.add(m[1])));
   const isLive = f => f.token && live.has(f.token);
   // Single / Batch rows are recreated from the template on demand (see
   // defaultFieldRow), so a row may only be dropped if it is identical to what
@@ -2267,7 +2348,7 @@ function templateTokens(tmpl) {
 /** @returns {object|undefined} The template currently selected in the Print view. */
 function currentTemplate() {
   const id = document.getElementById('template-select')?.value;
-  const saved = S.templates.find(t => t.id === id);
+  const saved = tmplById(id);
   // Single Print prints what the canvas or the ZPL view shows, saved or not.
   if (id && tmplHost === 'print' && tmplEditId === id && document.getElementById('m-tzpl')) {
     const name = document.getElementById('m-tname2').value.trim() || saved?.name || 'New label';
@@ -2301,7 +2382,7 @@ function zplWarnings(zpl) {
 /** @returns {string[]} Every ${TOKEN} used by any saved template, in first-seen order. */
 function allTemplateTokens() {
   const out = [];
-  S.templates.forEach(t => templateTokens(t).forEach(tok => { if (!out.includes(tok)) out.push(tok); }));
+  [...S.templates, ...serverTemplates].forEach(t => templateTokens(t).forEach(tok => { if (!out.includes(tok)) out.push(tok); }));
   return out;
 }
 
@@ -2440,6 +2521,7 @@ async function saveConnection() {
   if (!S.settings.apiKey) {
     // Key removed: forget the printers that belonged to it.
     printers = [];
+    loadServerTemplates();   // no key: forget the print server templates
     S.lastUsed.printer = '';
     Object.values(S.lastUsed.byMode || {}).forEach(m => { m.printer = ''; });
     save();
@@ -2672,6 +2754,100 @@ async function apiFetch(path, opts = {}) {
   return body;
 }
 
+// ── Print server templates ─────────────────────────────────────────────────────
+//
+// Templates stored for the API key on the FLUICS print server (GET /get_templates).
+// Read-only here: they live apart from S.templates, are never exported, and are
+// fetched again with every printer load. A small cache in localStorage keeps
+// them selectable after a reload before the API has answered.
+
+/** Short tag of the API key, so a cache never shows templates of another key. */
+function serverKeyTag(k = S.settings.apiKey) {
+  return k ? k.length + ':' + k.slice(-4) : '';
+}
+
+/** One template of /get_templates in this app's shape, or null if unusable. */
+function fromServerTemplate(t) {
+  if (!t || typeof t.template !== 'string' || !t.template.trim()) return null;
+  if (t.language && !/zpl/i.test(t.language)) return null;   // only ZPL can be printed here
+  const sid = String(t.id ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+  if (!sid) return null;
+  const dpmm = parseInt(t.dpmm), num = v => (parseFloat(v) > 0 ? parseFloat(v) : 0);
+  const hints = {};
+  if (t.keys && typeof t.keys === 'object') Object.entries(t.keys).forEach(([k, v]) => { if (/^\w+$/.test(k) && v) hints[k] = String(v).slice(0, 80); });
+  return { id: 'srv-' + sid, serverId: String(t.id), server: true, raw: t,
+    name: String(t.comment || 'Print server template').slice(0, 120),
+    zpl: stripZplWrapper(t.template), labelWidth: num(t.width) || 1, labelHeight: num(t.height) || 0.5,
+    labelDpmm: [6, 8, 12].includes(dpmm) ? dpmm : 12, hints };
+}
+
+/** Small grey tag with a line lock icon, in the style of the other icons. */
+function serverTag(text) {
+  return `<span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 align-middle"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path stroke-linecap="round" d="M8 11V8a4 4 0 018 0v3"/></svg>${text}</span>`;
+}
+
+/** A template by id: the user's own first, then the print server's. */
+function tmplById(id) { return id ? S.templates.find(t => t.id === id) || serverTemplates.find(t => t.id === id) : undefined; }
+
+/** Fetch the print server templates for the stored API key. Failures keep the last list. */
+async function loadServerTemplates() {
+  if (!S.settings.apiKey) { serverTemplates = []; serverTemplatesError = ''; localStorage.removeItem(SERVER_TMPL_CACHE); return; }
+  try {
+    const list = await apiFetch('/get_templates', { timeoutMs: 20000 });
+    const raw = Array.isArray(list) ? list : [];
+    serverTemplates = raw.map(fromServerTemplate).filter(Boolean);
+    serverTemplatesError = '';
+    localStorage.setItem(SERVER_TMPL_CACHE, JSON.stringify({ key: serverKeyTag(), list: serverTemplates.map(t => t.raw) }));
+  } catch (e) {
+    serverTemplatesError = e.message;
+  }
+  fillTemplateSelect();
+  renderTemplates();
+  if (printMode === 'single' && !tmplEditId) syncPrintDesigner();
+}
+
+/** Template dropdown of the print view: own templates, then the print server's. */
+function fillTemplateSelect() {
+  const ts = document.getElementById('template-select');
+  const prev = ts.value || S.lastUsed.template;
+  const opt = t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`;
+  ts.innerHTML = '<option value="">Select template…</option>' +
+    (tmplHost === 'print' && tmplEditId === 'new' ? '<option value="new">New label (not saved)</option>' : '') +
+    S.templates.map(opt).join('') +
+    (serverTemplates.length ? `<optgroup label="Print server (read-only)">${serverTemplates.map(opt).join('')}</optgroup>` : '');
+  if (prev) ts.value = prev;
+}
+
+/** Copy a print server template into the user's own templates, where it can be changed. */
+function copyServerTemplate(id) {
+  const src = serverTemplates.find(t => t.id === id);
+  if (!src) return;
+  if (!leaveTemplateEditor(() => copyServerTemplate(id))) return;
+  const names = new Set(S.templates.map(t => t.name));
+  let name = src.name;
+  for (let n = 2; names.has(name); n++) name = n === 2 ? `${src.name} (copy)` : `${src.name} (copy ${n - 1})`;
+  const copy = { id: uid(), name, zpl: src.zpl, labelWidth: src.labelWidth, labelHeight: src.labelHeight, labelDpmm: src.labelDpmm };
+  S.templates.unshift(copy);
+  const inSettings = !document.getElementById('settings-modal').classList.contains('hidden');
+  if (!inSettings) { modeSel().template = copy.id; S.lastUsed.template = copy.id; }
+  save();
+  fillTemplateSelect();
+  renderTemplates();
+  if (!inSettings) { document.getElementById('template-select').value = copy.id; onTemplateSelect(); }
+}
+
+/**
+ * A printer set to useOnlyCommonTemplates prints only its templatesCommon.
+ * @returns {string} why the template may not be used on this printer, or ''
+ */
+function printerTemplateBlock(lid, tmpl) {
+  const p = printers.find(x => x.LID === lid);
+  if (!p?.useOnlyCommonTemplates || !Array.isArray(p.templatesCommon)) return '';
+  if (tmpl?.server && p.templatesCommon.includes(tmpl.serverId)) return '';
+  const allowed = serverTemplates.filter(t => p.templatesCommon.includes(t.serverId)).map(t => `"${t.name}"`);
+  return `Not printed: printer ${printerLabel(p)} only prints its print server templates${allowed.length ? ` (${allowed.join(', ')})` : ''}.`;
+}
+
 // ── Printers ───────────────────────────────────────────────────────────────────
 
 /**
@@ -2691,6 +2867,7 @@ async function loadPrinters() {
     if (S.lastUsed.printer && printers.find(p => p.LID === S.lastUsed.printer))
       sel.value = S.lastUsed.printer;
     renderPrinters();
+    loadServerTemplates();
   } catch (e) {
     printers = [];
     sel.innerHTML = '<option value="">Failed to load</option>';
@@ -2709,13 +2886,7 @@ async function loadPrinters() {
 function initPrintTab() {
   printMode = PRINT_MODES.includes(S.lastUsed?.mode) ? S.lastUsed.mode : 'batch';
 
-  // Rebuild template dropdown and restore previous selection.
-  const ts = document.getElementById('template-select');
-  const prevTmpl = ts.value || S.lastUsed.template;
-  ts.innerHTML = '<option value="">Select template…</option>' +
-    (tmplHost === 'print' && tmplEditId === 'new' ? '<option value="new">New label (not saved)</option>' : '') +
-    S.templates.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
-  if (prevTmpl) ts.value = prevTmpl;
+  fillTemplateSelect();   // own templates, then the print server's
 
   syncModeUI();
   refreshPreview();
@@ -2830,7 +3001,7 @@ function renderFieldRows(ns) {
   syncFieldRows(ns, wanted);
   const shown = wanted.map(tok => ({ f: fields.find(f => f.token === tok), i: fields.findIndex(f => f.token === tok) })).filter(x => x.f);
   if (!shown.length) {
-    container.innerHTML = `<p class="text-xs text-gray-400 italic">${currentTemplate() ? 'The selected template has no ${…} placeholders to fill here.' : 'Select a label template under 1, its placeholders appear here.'}</p>`;
+    container.innerHTML = `<p class="text-xs text-gray-400 italic">${currentTemplate() ? 'The selected template has no ${…} placeholders to fill here.' : `Select a label template ${ns === 'single' ? 'above' : 'under 1'}, its placeholders appear here.`}</p>`;
     return;
   }
   container.innerHTML = shown.map(({ f, i }) => fieldRowHtml(ns, f, i, false)).join('');
@@ -2850,14 +3021,16 @@ function fieldRowHtml(ns, f, i, selectable) {
       <option value="date" ${f.kind === 'date' ? 'selected' : ''}>Date</option>
       ${ns === 'batch' ? `<option value="counter" ${f.kind === 'counter' ? 'selected' : ''}>Counter</option>` : ''}
     </select>`;
+  // Single Print: the narrow right column. Name above, a small kind switch beside it, value below.
+  const compact = ns === 'single';
   let valueCtl;
   if (f.kind === 'date') {
     // The visible box shows the date exactly as it will be printed (global
     // format); the native picker sits invisibly next to it and opens on click.
     const iso = f.today ? todayIso() : (f.date || '');
     const pickerId = `${ns}-date-${i}`;
-    valueCtl = `<div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
-        <div class="relative w-full sm:w-44">
+    valueCtl = `<div class="flex flex-col ${compact ? '' : 'sm:flex-row sm:items-center'} gap-2 flex-1 min-w-0">
+        <div class="relative w-full ${compact ? '' : 'sm:w-44'}">
           <input type="text" readonly id="${pickerId}-text" class="field-input w-full ${f.today ? 'bg-gray-50 text-gray-500' : 'cursor-pointer'}" style="padding-right:2.25rem" value="${esc(formatDate(iso, dateFmt()))}" placeholder="Pick a date" title="${f.today ? 'Follows today\'s date' : 'Click to pick a date'}" ${uiOn('click', 'openDatePicker', pickerId)}>
           <button type="button" ${uiOn('click', 'openDatePicker', pickerId)} title="Pick a date" ${f.today ? 'disabled' : ''} class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-500 disabled:opacity-40 transition-colors">${calendarIcon()}</button>
           <input type="date" id="${pickerId}" value="${esc(iso)}" ${f.today ? 'disabled' : ''} style="position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" ${uiOn('change', 'setFieldRow', ns, i, 'date', {$:'value'})}>
@@ -2886,6 +3059,19 @@ function fieldRowHtml(ns, f, i, selectable) {
         <input id="${ns}-val-${i}" type="text" class="field-input w-full" style="padding-right:2.25rem" value="${esc(f.value || '')}" placeholder="${esc(v?.label || 'Value')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${uiOn('input', 'setFieldRow', ns, i, 'value', {$:'value'})}>
         <button type="button" ${uiOn('click', 'openScanner', `${ns}-val-${i}`)} title="Scan barcode or QR code" class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-500 transition-colors">${scannerCameraIcon()}</button>
       </div>`;
+  }
+  if (compact) {
+    const pretty = String(f.token).replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+    return `<div data-i="${i}" class="field-row">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <label class="text-xs font-medium text-gray-600 truncate" for="${ns}-val-${i}" title="Placeholder \${${esc(f.token)}}">${esc(pretty)}${v?.key === 'counter' ? ' <span class="font-normal text-gray-400" title="This placeholder counts 1, 2, 3 … when the template is used in Batch Print">· counts in Batch Print</span>' : ''}</label>
+        <select class="text-xs text-gray-500 bg-transparent border-0 py-0 pl-1 pr-1 cursor-pointer hover:text-gray-800" title="Kind of value" aria-label="Kind of value for ${esc(pretty)}" ${uiOn('change', 'setFieldRow', ns, i, 'kind', {$:'value'})}>
+          <option value="static" ${f.kind === 'static' ? 'selected' : ''}>Text</option>
+          <option value="date" ${f.kind === 'date' ? 'selected' : ''}>Date</option>
+        </select>
+      </div>
+      ${valueCtl}
+    </div>`;
   }
   const left = selectable
     ? `<select class="field-input text-sm font-mono w-full sm:w-52 shrink-0" style="padding:0.4rem 0.5rem" ${uiOn('change', 'setFieldRow', ns, i, 'token', {$:'value'})}>${placeholderOptions(f.token)}</select>`
@@ -3154,7 +3340,7 @@ function renderBundleCounterHint() {
   if (!el) return;
   const c = bundleCounterRow();
   if (c) {
-    el.className = 'text-xs px-3 py-2 rounded-md border mt-3 bg-blue-50 border-blue-200 text-blue-800';
+    el.className = 'text-xs px-3 py-2 rounded-md border mt-3 bg-white border-[#ffe000] text-gray-800';
     el.innerHTML = `<code class="font-mono">\${${esc(c.token)}}</code> counts the labels within each label type and <strong>restarts for every label type</strong>: ${esc(counterSample(c, 0))}, ${esc(counterSample(c, 1))}, … per type.`;
   } else {
     el.className = 'text-xs px-3 py-2 rounded-md border mt-3 bg-amber-50 border-amber-200 text-amber-800';
@@ -3187,7 +3373,7 @@ function selectBundle(id) {
   const b = currentBundle();
   const ts = document.getElementById('template-select');
   if (b && ts) {
-    if (b.templateId && S.templates.some(t => t.id === b.templateId)) { ts.value = b.templateId; S.lastUsed.template = b.templateId; }
+    if (b.templateId && tmplById(b.templateId)) { ts.value = b.templateId; S.lastUsed.template = b.templateId; }
     else b.templateId = ts.value || '';
   }
   save(); renderBundlePane(); clearLabelaryCache(); refreshPreview();
@@ -3500,7 +3686,7 @@ function syncPrintButton(count) {
   const noun = `${n} label${n !== 1 ? 's' : ''}`;
   if (printMode === 'single') {
     const c = singleCopies(), hint = document.getElementById('single-copies-hint');
-    hint.textContent = c.error || (c.set === null && c.total > 1 ? `The ZPL of this label prints ${c.total} (^PQ). Enter a number to change it.` : `1 to ${PQ_MAX_PER_LABEL}, more in Batch Print`);
+    hint.textContent = c.error || (c.set === null && c.total > 1 ? `The ZPL of this label prints ${c.total} (^PQ). Enter a number to change it.` : `max. ${PQ_MAX_PER_LABEL}`);
     hint.className = `text-xs ${c.error ? 'text-red-600' : 'text-gray-400'}`;
     btn.disabled = btn.disabled || !!c.error;
     btn.textContent = c.error || c.total === 1 ? 'Print label' : `Print ${c.total} labels`;
@@ -3587,6 +3773,8 @@ async function printLabelsInner() {
   if (!lid) return setStatus('Select a printer.', 'error');
   const tmpl = currentTemplate();
   if (!tmpl) return setStatus('Select a template.', 'error');
+  const blocked = printerTemplateBlock(lid, tmpl);
+  if (blocked) return setStatus(blocked, 'error');
 
   if (printMode === 'single' && /\^X[AZ]/i.test(tmpl.zpl)) return setStatus('Not printed: the ZPL contains more than one label (^XA … ^XZ). Paste and print one label at a time.', 'error');
 
@@ -3859,10 +4047,10 @@ function setPreviewMode(mode) {
   document.getElementById('preview-table-pane').classList.toggle('hidden', mode !== 'table');
   document.getElementById('preview-visual-pane').classList.toggle('hidden', mode !== 'visual');
   document.getElementById('preview-tab-table').className  = mode === 'table'
-    ? 'px-2.5 py-1 bg-blue-600 text-white'
+    ? 'px-2.5 py-1 bg-gray-800 text-white'
     : 'px-2.5 py-1 text-gray-500 hover:bg-gray-50';
   document.getElementById('preview-tab-visual').className = mode === 'visual'
-    ? 'px-2.5 py-1 bg-blue-600 text-white'
+    ? 'px-2.5 py-1 bg-gray-800 text-white'
     : 'px-2.5 py-1 text-gray-500 hover:bg-gray-50';
   if (mode === 'visual') renderLabelaryPreview();
 }
@@ -4114,7 +4302,7 @@ function setStatus(msg, type) {
   el.style.cssText = {
     error:   'display:block;padding:.5rem .75rem;border-radius:.375rem;font-size:.875rem;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca',
     success: 'display:block;padding:.5rem .75rem;border-radius:.375rem;font-size:.875rem;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0',
-    info:    'display:block;padding:.5rem .75rem;border-radius:.375rem;font-size:.875rem;background:#f9fafb;color:#6b7280;border:1px solid #e5e7eb',
+    info:    'display:block;padding:.5rem .75rem;border-radius:.375rem;font-size:.875rem;background:#fafaf9;color:#716c6a;border:1px solid #e7e5e4',
   }[type] || 'display:block';
 }
 
@@ -4212,19 +4400,30 @@ function renderTemplates() {
     ? `<div class="border border-blue-300 rounded-lg p-4 ring-1 ring-blue-100"><div class="text-sm font-medium text-gray-800">New template</div>${editor()}</div>` : '';
   // Design open in Single Print.
   const host = document.getElementById('print-editor');
-  host.innerHTML = tmplEditId && tmplHost === 'print'
-    ? `<div id="tmpl-editor" class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">${printDesignBody(S.templates.find(t => t.id === tmplEditId))}
-        <div class="flex flex-wrap items-center justify-end gap-2 mt-4 pt-3 border-t border-gray-100">
-          <span id="tmpl-editor-msg" class="text-xs text-red-600 mr-auto"></span>
-          <button type="button" ${uiOn('click', 'cancelEditTemplate')} class="btn-ghost text-sm">Discard changes</button>
-          ${tmplEditId === 'new' ? '' : `<button type="button" ${uiOn('click', 'saveAsNewTemplate')} class="btn-ghost text-sm" title="Keeps the selected template as it is and adds a new one">Save as new template</button>`}
-          <button type="button" ${uiOn('click', 'saveTemplate')} class="btn-primary text-sm">${tmplEditId === 'new' ? 'Save template' : 'Save changes'}</button>
-          <p class="w-full text-right text-xs text-gray-400">Save and use in
-            <button type="button" ${uiOn('click', 'saveAndUse', 'paste')} class="text-blue-600 hover:underline">Paste to Print</button> ·
-            <button type="button" ${uiOn('click', 'saveAndUse', 'batch')} class="text-blue-600 hover:underline">Batch Print</button> ·
-            <button type="button" ${uiOn('click', 'saveAndUse', 'bundle')} class="text-blue-600 hover:underline" title="Starts a new bundle with this label">Label Bundles</button></p>
-        </div></div>` : '';
-  if (!S.templates.length && !newCard && !host.innerHTML) { el.innerHTML = empty('No templates added yet'); return; }
+  const inPrint = tmplEditId && tmplHost === 'print', openTmpl = inPrint ? S.templates.find(t => t.id === tmplEditId) : null;
+  host.innerHTML = inPrint
+    ? `<div id="tmpl-editor" class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">${printDesignBody(openTmpl)}</div>` : '';
+  // The template's name and Save sit in the right column of the workspace.
+  document.getElementById('single-save-slot').innerHTML = inPrint ? `<div id="tmpl-save" class="bg-white rounded-lg border border-gray-200 p-4">
+      <h3 class="text-sm font-semibold text-gray-800 mb-3">Template</h3>
+      <label class="field-label" for="m-tname2">Name</label>
+      <input id="m-tname2" type="text" value="${esc(openTmpl?.name || '')}" placeholder="e.g. Sample tube 25 x 12 mm" class="field-input w-full" autocomplete="off" ${uiOn('input', 'dzNameChanged')}>
+      <div class="flex flex-wrap items-center gap-2 mt-3 whitespace-nowrap">
+        <button type="button" id="dz-save" ${uiOn('click', 'saveTemplate')} class="btn-primary text-sm flex-1" title="Same name: overwrites the template. New name: keeps it and adds a new one">${saveLabel()}</button>
+        <button type="button" ${uiOn('click', 'cancelEditTemplate')} class="btn-ghost text-sm" title="Back to the saved state">Discard</button>
+        <details class="app-menu relative">
+          <summary class="btn-ghost text-sm" title="More" aria-label="More">⋯</summary>
+          <div class="absolute right-0 mt-1 w-56 bg-white border border-gray-200 rounded-lg shadow-lg p-1 z-20 text-sm">
+            <div class="px-3 py-1.5 text-xs text-gray-400">Save and use in</div>
+            <button type="button" ${uiOn('click', 'saveAndUse', 'paste')} class="block w-full text-left px-3 py-1.5 rounded-md hover:bg-gray-100">Paste to Print</button>
+            <button type="button" ${uiOn('click', 'saveAndUse', 'batch')} class="block w-full text-left px-3 py-1.5 rounded-md hover:bg-gray-100">Batch Print</button>
+            <button type="button" ${uiOn('click', 'saveAndUse', 'bundle')} class="block w-full text-left px-3 py-1.5 rounded-md hover:bg-gray-100" title="Starts a new bundle with this label">Label Bundles</button>
+          </div>
+        </details>
+      </div>
+      <p id="tmpl-editor-msg" class="text-xs text-red-600 mt-2"></p>
+    </div>` : '';
+  if (!S.templates.length && !newCard && !host.innerHTML) { el.innerHTML = empty('No templates added yet') + serverTemplateCards(withPreview); return; }
   el.innerHTML = newCard + S.templates.map((t, i) => {
     const open = tmplEditId === t.id && tmplHost === 'settings';
     return `<div class="border ${open ? 'border-blue-300 ring-1 ring-blue-100' : 'border-gray-200'} rounded-lg p-4">
@@ -4250,6 +4449,7 @@ function renderTemplates() {
       </div>`}
     </div>`;
   }).join('');
+  el.innerHTML += serverTemplateCards(withPreview);
   if (withPreview && tmplHost === 'settings') renderTemplateCardPreviews();
   if (tmplEditId) {
     updateTmplTokenHint();
@@ -4273,6 +4473,7 @@ function leaveTemplateEditor(again) {
   tmplEditId = null; tmplDirty = false; tmplPreviewStale = false; dz = null; dzParked = null;
   tmplHost = 'settings';
   document.getElementById('print-editor').innerHTML = '';
+  document.getElementById('single-save-slot').innerHTML = '';
   document.querySelector('#template-select option[value="new"]')?.remove();
   return true;
 }
@@ -4347,7 +4548,7 @@ const tmplCardCache = new Map();
  */
 async function renderTemplateCardPreviews() {
   if (!labelaryOn()) return;
-  for (const t of S.templates) {
+  for (const t of [...S.templates, ...serverTemplates]) {
     const box = document.getElementById(`tpl-preview-${t.id}`);
     if (!box || !t.zpl.trim()) continue;
     const w = t.labelWidth || 1, h = t.labelHeight || 0.5, dpmm = t.labelDpmm || 12;
@@ -4429,7 +4630,7 @@ function tmplBody(t) {
           <label class="field-label">ZPL Code</label>
           <textarea id="m-tzpl" class="zpl-editor w-full h-44 border border-gray-300 rounded px-3 py-2 resize-y"
             style="outline:none"
-            onfocus="this.style.boxShadow='0 0 0 2px rgba(59,130,246,0.2)';this.style.borderColor='#3b82f6'"
+            onfocus="this.style.boxShadow='0 0 0 2px rgba(255,224,0,0.2)';this.style.borderColor='#00a4ce'"
             onblur="this.style.boxShadow='';this.style.borderColor=''"
             ${zplEvents}
             placeholder="^MTT^PW300...">${esc(t?.zpl||'')}</textarea>
@@ -4438,7 +4639,7 @@ function tmplBody(t) {
       </div>
       <div>
         <label class="field-label">Preview</label>
-        <div id="m-label-preview" title="Click to render" ${uiOn('click', 'clickTmplPreview')} style="cursor:pointer;position:relative;background:#f3f4f6;border-radius:.375rem;min-height:120px;display:flex;align-items:center;justify-content:center;padding:.75rem;font-size:.75rem;color:#9ca3af;text-align:center;border:1px solid #e5e7eb">
+        <div id="m-label-preview" title="Click to render" ${uiOn('click', 'clickTmplPreview')} style="cursor:pointer;position:relative;background:#f5f5f4;border-radius:.375rem;min-height:120px;display:flex;align-items:center;justify-content:center;padding:.75rem;font-size:.75rem;color:#a8a29e;text-align:center;border:1px solid #e7e5e4">
           ${labelaryOn() ? 'Click to render' : LABELARY_OFF_HINT}
         </div>
         <p class="text-xs text-gray-400 mt-1.5 leading-tight">Tokens shown as placeholders</p>
@@ -4455,21 +4656,30 @@ function tmplBody(t) {
 function updateTmplTokenHint() {
   const el = document.getElementById('m-tzpl-tokens');
   if (!el) return;
-  const zpl = document.getElementById('m-tzpl')?.value || '';
-  const mine = templateTokens({ zpl });
-  const others = allTemplateTokens().filter(t => !mine.includes(t));
+  el.innerHTML = placeholderChips(templateTokens({ zpl: document.getElementById('m-tzpl')?.value || '' }), 'insertTmplToken', 'ZPL');
+}
+
+/**
+ * Placeholder chips, the same in the ZPL code view and the designer: the ones
+ * used in this label first (yellow), then those from the other templates.
+ * @param {string[]} mine    - placeholders used in the open label
+ * @param {string}   handler - UI_HANDLERS name that inserts a token
+ * @param {string}   where   - what a click inserts into, for the tooltip
+ */
+function placeholderChips(mine, handler, where) {
+  const others = [...new Set(allTemplateTokens().filter(t => !mine.includes(t)))];
   // Two placeholder names carry a built-in role (from S.variables): the date
   // one opens as a date row, the counter one as a counter row. Shown as a hint.
   const ROLE = { date: ['date picker', 'Opens as a date row with the date picker'], counter: ['counter', 'Opens as a counter row (1, 2, 3 …)'] };
   const role = tok => ROLE[varByToken(tok)?.key]?.[0] || '';
   const roleTip = tok => ROLE[varByToken(tok)?.key]?.[1] || '';
-  const chip = (tok, used) => `<button type="button" ${uiOn('click', 'insertTmplToken', tok)} title="${used ? 'Used in this template. Click to insert again' : 'Click to insert into the ZPL'}${roleTip(tok) ? '. ' + roleTip(tok) : ''}"
+  const chip = (tok, used) => `<button type="button" ${uiOn('click', handler, tok)} title="${used ? 'Used in this label. Click to insert again' : `Click to insert into the ${where}`}${roleTip(tok) ? '. ' + roleTip(tok) : ''}"
       class="inline-flex items-center gap-1 mr-1.5 mb-1.5 px-1.5 py-0.5 rounded border ${used ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'}">
       <code>\${${esc(tok)}}</code>${role(tok) ? `<span class="opacity-70">${esc(role(tok))}</span>` : ''}</button>`;
-  el.innerHTML = `
+  return `
     <div class="mb-1">Click a placeholder to insert it at the cursor. Anything you write as <code class="bg-gray-100 px-1 rounded">\${NAME}</code> becomes a new placeholder.</div>
-    <div>${mine.length ? mine.map(t => chip(t, true)).join('') : '<span class="text-gray-400 italic mr-2">none in this template yet</span>'}</div>
-    ${others.length ? `<div class="mt-1 pt-1 border-t border-gray-100"><span class="text-gray-400">From your other templates:</span><br>${[...new Set(others)].map(t => chip(t, false)).join('')}</div>` : ''}`;
+    <div>${mine.length ? mine.map(t => chip(t, true)).join('') : '<span class="text-gray-400 italic mr-2">none in this label yet</span>'}</div>
+    ${others.length ? `<div class="mt-1 pt-1 border-t border-gray-100"><span class="text-gray-400">From your other templates:</span><br>${others.map(t => chip(t, false)).join('')}</div>` : ''}`;
 }
 
 /** Insert ${TOKEN} at the cursor of the ZPL editor (replacing a selection). */
@@ -4478,9 +4688,13 @@ function insertTmplToken(tok) {
   if (!ta) return;
   const text = `\${${tok}}`;
   const start = ta.selectionStart ?? ta.value.length, end = ta.selectionEnd ?? start;
+  // Setting .value scrolls a textarea to its end: keep the view where it was.
+  const top = ta.scrollTop, pageY = window.scrollY;
   ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
-  ta.focus();
+  ta.focus({ preventScroll: true });
   ta.selectionStart = ta.selectionEnd = start + text.length;
+  ta.scrollTop = top;
+  window.scrollTo(window.scrollX, pageY);
   updateTmplTokenHint();
   markTmplPreviewStale();
   if (tmplHost === 'print') printZplInput();
@@ -4488,10 +4702,9 @@ function insertTmplToken(tok) {
 
 /**
  * Read the editor fields and create or update the template in state.
- * @param {boolean} asNew - keep the open template and save a new one
  * @returns {string|null} id of the saved template
  */
-function saveTemplate(asNew = false) {
+function saveTemplate() {
   let name        = document.getElementById('m-tname2').value.trim();
   const rawZpl    = document.getElementById('m-tzpl').value;
   const zpl       = tmplHost === 'print' ? stripZplWrapper(rawZpl) : rawZpl;
@@ -4506,7 +4719,8 @@ function saveTemplate(asNew = false) {
   // The design stays only while it produces exactly this ZPL; hand-edited ZPL drops it.
   const oldDesign = dz || dzParked || sanitizeDesign(S.templates.find(t => t.id === tmplEditId)?.design);
   const design = oldDesign && isDesignZpl(oldDesign, zpl) ? sanitizeDesign(oldDesign) : undefined;
-  const existing = !asNew && tmplEditId !== 'new' && S.templates.find(t => t.id === tmplEditId);
+  let existing = tmplEditId !== 'new' && S.templates.find(t => t.id === tmplEditId);
+  if (existing && tmplHost === 'print' && existing.name !== name) existing = null;   // renamed: a new template, the old one stays
   if (!existing) {   // a new template never gets a name that is already in the list
     const base = name, names = new Set(S.templates.map(t => t.name));
     for (let n = 2; names.has(name); n++) name = n === 2 ? `${base} (copy)` : `${base} (copy ${n - 1})`;
@@ -4523,8 +4737,43 @@ function saveTemplate(asNew = false) {
   save(); renderTemplates(); initPrintTab();
   if (zplView) dzClose();
   const msg = print && document.getElementById('tmpl-editor-msg');
-  if (msg) { msg.className = 'text-xs text-green-700 mr-auto'; msg.textContent = `${existing ? 'Changes saved' : `Saved as new template "${name}"`}. Available in all print modes.`; }
+  if (msg) { msg.className = 'text-xs text-green-700 mr-auto'; msg.textContent = `${existing ? 'Template updated' : `Saved as new template "${name}"`}. Available in all print modes.`; }
   return savedId;
+}
+
+/**
+ * Single Print is one workspace: the label on the left, a sticky column on the
+ * right with the values, printer, Labelary preview, Print button and the
+ * template's Save. The shared parts (printer, preview, actions, warning) are
+ * moved there, not copied, so ids and handlers stay; other modes get them back.
+ */
+function placeSinglePrintParts() {
+  const el = id => document.getElementById(id), single = printMode === 'single';
+  const visual = el('preview-visual-pane'), actions = el('print-actions'), warn = el('preview-warning'), printer = el('printer-field');
+  if (single) {
+    el('single-preview-slot').append(visual);
+    el('single-actions-slot').append(actions);
+    el('single-warning-slot').append(warn);
+    el('single-printer-slot').append(printer);
+    visual.classList.remove('hidden', 'mt-4');
+    actions.classList.remove('mt-4');
+    warn.classList.replace('mb-2', 'mt-3');
+    if (previewMode !== 'visual') setPreviewMode('visual');   // phones: the image, there is no table here
+  } else if (visual.parentElement.id === 'single-preview-slot') {
+    el('preview-table-pane').after(visual);
+    el('preview-section').after(actions);
+    el('preview-grid').before(warn);
+    el('template-field').after(printer);
+    visual.classList.add('mt-4');
+    if (previewMode !== 'visual') visual.classList.add('hidden');
+    actions.classList.add('mt-4');
+    warn.classList.replace('mt-3', 'mb-2');
+  }
+  el('preview-section').classList.toggle('hidden', single);
+  el('lbl-nav-row').classList.toggle('hidden', single);           // one label: no paging
+  // The workspace has no numbered steps: the template choice becomes a slim bar above it.
+  el('step1-head').classList.toggle('hidden', single);
+  el('tmpl-card').classList.toggle('single-head', single);
 }
 
 /**
@@ -4537,6 +4786,19 @@ function syncPrintDesigner() {
   if (tmplHost === 'settings' && !document.getElementById('settings-modal').classList.contains('hidden')) return;
   const id = document.getElementById('template-select').value;
   if (tmplEditId && (tmplHost === 'settings' || tmplEditId === id)) return;
+  const srv = serverTemplates.find(x => x.id === id);
+  if (!tmplEditId) document.getElementById('single-save-slot').innerHTML = '';
+  if (srv) {
+    document.getElementById('print-editor').innerHTML = `<div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div><span class="text-sm font-semibold text-gray-800">${esc(srv.name)}</span>
+          <span class="ml-2">${serverTag('Print server')}</span></div>
+        <button type="button" ${uiOn('click', 'copyServerTemplate', srv.id)} class="btn-primary text-sm">Copy to my templates</button>
+      </div>
+      <p class="text-xs text-gray-500 mb-2">This template is stored for your API key on the FLUICS print server. It can be printed as it is but not changed here: copy it to change it.</p>
+      <textarea class="zpl-editor w-full h-32 text-xs border border-gray-200 rounded p-2 bg-gray-50 resize-y" readonly>${esc(srv.zpl)}</textarea></div>`;
+    return;
+  }
   const t = S.templates.find(x => x.id === id);
   if (t) {
     tmplHost = 'print'; tmplEditId = t.id; tmplDirty = false;
@@ -4588,7 +4850,7 @@ async function renderZplPreview() {
   if (/\^X[AZ]/i.test(t.zpl)) return note('More than one label, see the warning');
   const show = url => {
     el.dataset.zpl = zpl;
-    el.innerHTML = `<img src="${url}" alt="Label preview" style="max-width:100%;border-radius:.25rem;box-shadow:0 1px 3px rgba(0,0,0,.12);border:1px solid #e5e7eb;image-rendering:crisp-edges">`;
+    el.innerHTML = `<img src="${url}" alt="Label preview" style="max-width:100%;border-radius:.25rem;box-shadow:0 1px 3px rgba(0,0,0,.12);border:1px solid #e7e5e4;image-rendering:crisp-edges">`;
   };
   if (labelaryCache.has(zpl)) return show(labelaryCache.get(zpl));
   if (!el.querySelector('img')) note('Rendering…');
@@ -4662,20 +4924,26 @@ function onTemplateSelect() {
   if (printMode === 'single') { renderFieldRows('single'); refreshPreview(); }
 }
 
+/** What the design canvas shows and how to use it (help text). */
+const DZ_HELP = "Drawn in your browser, nothing is sent out. Text is drawn with a similar font, the printer's own font differs slightly. Dotted line: recommended margin. Arrow keys move the selected element by 1 dot (Shift: 10). Check every design with a test print.";
+
 /** Editor of Single Print: name, then the canvas or the ZPL code with the label size. */
 function printDesignBody(t) {
   const num = (id, name, v) => `<label class="text-xs text-gray-500">${name}<input id="${id}" type="number" min="0" step="any" value="${v}" ${uiOn('input', 'printZplInput')} class="field-input w-full"></label>`;
-  return `<div class="mb-3"><label class="field-label" for="m-tname2">Template name</label>
-      <div class="flex flex-wrap items-stretch gap-2">
-        <input id="m-tname2" type="text" value="${esc(t?.name || '')}" placeholder="e.g. Sample tube 25 x 12 mm" class="field-input flex-1" style="min-width:12rem" autocomplete="off" ${uiOn('input', 'dzNameChanged')}>
+  return `<div class="flex items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2"><h3 class="text-sm font-semibold text-gray-800">Label</h3>
+          <details class="app-menu relative">
+            <summary class="w-5 h-5 rounded-full border border-gray-300 text-gray-500 hover:text-gray-800 text-[0.65rem] font-semibold flex items-center justify-center" title="About the canvas" aria-label="About the canvas">i</summary>
+            <div class="absolute left-0 mt-1 w-72 bg-white border border-gray-200 rounded-lg shadow-lg p-3 z-20 text-xs text-gray-600 leading-relaxed">${DZ_HELP}</div>
+          </details></div>
         <div class="dz-tabs">
           <button type="button" id="dz-tab-design" ${uiOn('click', 'dzOpen')}>Design</button>
           <button type="button" id="dz-tab-zpl" ${uiOn('click', 'dzClose')} class="active">ZPL code</button>
         </div>
-      </div></div>
+      </div>
     <div id="dz-box" class="hidden"></div>
     <div id="m-tzpl-box">
-      <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px] items-start"><div>
+      <div><div>
       <textarea id="m-tzpl" spellcheck="false" class="zpl-editor w-full h-44 border border-gray-300 rounded px-3 py-2 resize-y" placeholder="Paste ZPL code here (with or without ^XA … ^XZ)" ${uiOn('input', 'printZplInput')}>${esc(t?.zpl || '')}</textarea>
       <div id="print-zpl-warn" class="text-xs text-amber-700 mt-1"></div>
       <div id="m-tzpl-tokens" class="text-xs text-gray-500 mt-2 leading-relaxed"></div>
@@ -4688,15 +4956,18 @@ function printDesignBody(t) {
       </div>
       <p class="text-xs text-gray-500 mt-2">Copy, sort or delete label templates: <button type="button" ${uiOn('click', 'openTemplateSettings')} class="text-blue-600 underline">Settings, Label templates</button></p>
       <p class="text-xs text-gray-400 mt-2">Printed as it is, only the placeholders are filled in. The size is used for the preview. Check the preview before printing.</p>
-      </div><div>
-        <label class="field-label">Preview</label>
-        <div id="m-label-preview" title="Click to render" ${uiOn('click', 'clickZplPreview')} style="cursor:pointer;position:relative;background:#f3f4f6;border-radius:.375rem;min-height:120px;display:flex;align-items:center;justify-content:center;padding:.75rem;font-size:.75rem;color:#6b7280;text-align:center;border:1px solid #e5e7eb"></div>
-        <p class="text-xs text-gray-400 mt-1.5 leading-tight">Rendered by <a href="https://labelary.com" target="_blank" rel="noopener" class="underline hover:text-gray-600">Labelary</a> with the values of Label content</p>
       </div></div>
       ${zplHelp()}
     </div>`;
 }
-function dzNameChanged() { tmplDirty = true; }
+function dzNameChanged() { tmplDirty = true; const b = document.getElementById('dz-save'); if (b) b.textContent = saveLabel(); }
+/** Single Print has one Save button: same name overwrites, a new name adds a template. */
+function saveLabel() {
+  const saved = S.templates.find(t => t.id === tmplEditId);
+  if (!saved) return 'Save template';
+  const name = document.getElementById('m-tname2')?.value.trim() ?? saved.name;
+  return !name || name === saved.name ? 'Update template' : 'Save as new template';
+}
 
 /** Single Print: the rows, preview and print button follow the open design. */
 function dzSyncPrint() {
@@ -4706,6 +4977,25 @@ function dzSyncPrint() {
   refreshPreview();
 }
 let dzTokenKey = null;
+
+/** Settings, Label templates: the print server templates, read-only, below the own ones. */
+function serverTemplateCards(withPreview) {
+  if (!S.settings.apiKey) return '';
+  const head = `<div class="pt-4 mt-2 border-t border-gray-200"><div class="flex items-center gap-2 mb-1"><span class="text-sm font-semibold text-gray-800">On the print server</span>${serverTag('read-only')}</div>
+    <p class="text-xs text-gray-500 mb-3">Stored for your API key by FLUICS and loaded with the printers. They can be printed in every mode; to change one, copy it to your templates.${serverTemplatesError ? ` <span class="text-amber-700">Could not load them (${esc(serverTemplatesError)}).</span>` : ''}</p>`;
+  if (!serverTemplates.length) return head + `<p class="text-xs text-gray-400 italic">No templates stored on the print server for this API key.</p></div>`;
+  return head + serverTemplates.map(t => `<div class="border border-gray-200 rounded-lg p-4 mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div><span class="text-sm font-medium">${esc(t.name)}</span>
+          <span class="ml-2 text-xs text-gray-400">${dimToUnit(t.labelWidth)} × ${dimToUnit(t.labelHeight)} ${unitLabel()} · ${t.labelDpmm == 12 ? '300' : t.labelDpmm == 6 ? '152' : '203'} dpi</span></div>
+        <button ${uiOn('click', 'copyServerTemplate', t.id)} class="text-xs text-blue-600 hover:underline" title="Adds an editable copy to your templates">Copy to my templates</button>
+      </div>
+      ${Object.keys(t.hints).length ? `<p class="text-xs text-gray-500 mb-2">${Object.entries(t.hints).map(([k, v]) => `<code>\${${esc(k)}}</code> ${esc(v)}`).join(' · ')}</p>` : ''}
+      <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+        <textarea class="zpl-editor w-full h-full min-h-[6rem] text-xs border border-gray-200 rounded p-2 bg-gray-50 resize-none" readonly>${esc(t.zpl)}</textarea>
+        <div id="tpl-preview-${esc(t.id)}" ${uiOn('click', 'clickTmplPreview')} class="bg-gray-100 rounded border border-gray-200 flex items-center justify-center p-2 text-xs text-gray-400 text-center min-h-[6rem] ${withPreview ? '' : 'cursor-pointer'}">${withPreview ? 'Rendering…' : LABELARY_OFF_HINT}</div>
+      </div></div>`).join('') + '</div>';
+}
 
 /** Delete a template after confirmation. Re-initialises the Print tab dropdown. */
 async function deleteTemplate(id) {
@@ -4733,20 +5023,57 @@ function sanitizeDesign(d) {
   const num = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
   const out = { v: 1, w: num(d.w, 20, 4000, 300), h: num(d.h, 20, 4000, 150), margin: num(d.margin, 0, 200, 20), elements: [], samples: {} };
   d.elements.slice(0, 100).forEach((e, i) => {
-    if (!e || !['text', 'qr', 'dm', 'c128'].includes(e.type)) return;
-    const size = { text: [10, 400, 25], qr: [1, 10, 4], dm: [1, 30, 5], c128: [1, 10, 2] }[e.type];
+    if (!e || !['text', 'qr', 'dm', 'c128', 'icon', 'img'].includes(e.type)) return;
+    if (e.type === 'img') {   // bitmap: only a PNG data URL and its 1-bit raster (hex) are accepted
+      const w = num(e.size, 8, 1200, 150), sw = num(e.sw, 1, 4000, 1), sh = num(e.sh, 1, 4000, 1), h = imgHeight(w, sw, sh);
+      const src = typeof e.src === 'string' && e.src.length < 3e6 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(e.src) ? e.src : '';
+      const bits = typeof e.bits === 'string' && /^[0-9A-F]*$/.test(e.bits) && e.bits.length === Math.ceil(w / 8) * h * 2 ? e.bits : '';
+      const sym = Object.hasOwn(dzSymbols(), e.sym) && dzSymbols()[e.sym].svg ? e.sym : '';   // a library symbol, kept for the picker
+      if (src && bits) out.elements.push({ id: 'e' + i, type: 'img', x: num(e.x, 0, 4000, 0), y: num(e.y, 0, 4000, 0), rot: 'N', data: '', size: w, sw, sh, threshold: num(e.threshold, 1, 254, 128), src, bits,
+        ...(sym ? { sym } : {}), ...(sym && dzSymbols()[sym].label ? { label: String(e.label ?? '').replace(/[\r\n]/g, '').slice(0, 6) } : {}) });
+      return;
+    }
+    const size = { text: [10, 400, 25], qr: [1, 10, 4], dm: [1, 30, 5], c128: [1, 10, 2], icon: [12, 400, 40] }[e.type];
     out.elements.push({
       id: 'e' + i, type: e.type, x: num(e.x, 0, 4000, 0), y: num(e.y, 0, 4000, 0),
       rot: e.type !== 'qr' && ['N', 'R', 'I', 'B'].includes(e.rot) ? e.rot : 'N',
-      data: String(e.data ?? '').slice(0, 500), size: num(e.size, ...size),
+      data: e.type === 'icon' ? (Object.hasOwn(dzIconNames(), e.data) ? e.data : 'calendar') : String(e.data ?? '').slice(0, 500), size: num(e.size, ...size),
       height: num(e.height, 10, 2000, 50), block: num(e.block, 0, 4000, 0), lines: num(e.lines, 1, 20, 2),
       align: ['L', 'C', 'R'].includes(e.align) ? e.align : 'L',
+      font: e.type === 'text' && e.font === 'mono' ? 'mono' : '0',
     });
+    const last = out.elements[out.elements.length - 1];
+    if (last.font === 'mono') last.size = monoFont(last.size).h;   // only heights the bitmap fonts can print
   });
   if (d.samples && typeof d.samples === 'object') Object.entries(d.samples).slice(0, 100).forEach(([k, v]) => {
     if (/^\w+$/.test(k) && k !== '__proto__') out.samples[k] = String(v ?? '').slice(0, 200);
   });
   return out;
+}
+
+/**
+ * Monospace text uses the printer's built-in bitmap fonts, magnified 1 to 10
+ * times: D (18 × 10 dots, 12 dots per character) and F (26 × 13, 16 per
+ * character), measured with Labelary at 300 dpi. A height is snapped to the
+ * nearest one these fonts can print.
+ * @returns {{f: string, m: number, h: number, w: number, adv: number}}
+ */
+function monoFont(size) {
+  let best = null;
+  for (const [f, h, w, adv] of [['D', 18, 10, 12], ['F', 26, 13, 16]])
+    for (let m = 1; m <= 10; m++) if (!best || Math.abs(h * m - size) < Math.abs(best.h - size)) best = { f, m, h: h * m, w: w * m, adv: adv * m };
+  return best;
+}
+
+/** Dots per character of bitmap font D or F at height h (as written in ^AD / ^AF). */
+function monoAdv(letter, h) {
+  const [base, adv] = letter.toUpperCase() === 'D' ? [18, 12] : [26, 16];
+  return adv * Math.max(1, Math.round(h / base));
+}
+
+/** Width of a text element's line in dots: ^A0 measured per character, monospace by count. */
+function textWidth(text, size, font) {
+  return font === 'mono' ? [...text].length * monoFont(size).adv : designWidth(text, size);
 }
 
 /** Width of ^A0 text in dots, from the character widths of the font as rendered by Labelary (ASCII; accents count as their base letter). */
@@ -4762,8 +5089,8 @@ function designWidth(text, size) {
  * ^CI34). Widths are taken a little too wide (4 %), so the printer never has
  * to break a line again.
  */
-function designWrap(text, block, size) {
-  const fits = t => designWidth(t, size) * 1.04 <= block;
+function designWrap(text, block, size, width = t => designWidth(t, size)) {
+  const fits = t => width(t) * 1.04 <= block;
   const lines = [];
   text.replace(/\r\n?/g, '\n').split('\n').forEach(par => {
     let cur = '';
@@ -4801,15 +5128,16 @@ function designBlock(cmd, data, val, issues) {
     const t = c.trim();
     let m;
     if ((m = /^\^FO(\d+),(\d+)$/i.exec(t))) fo = m;
-    else if ((m = /^\^A0([NRIB]),(\d+)(?:,(\d+))?$/i.exec(t))) font = m;
+    else if ((m = /^\^A([0DF])([NRIB]),(\d+)(?:,(\d+))?$/i.exec(t))) font = m;   // ^A0, or monospace ^AD / ^AF
     else if ((m = /^\^FB(\d+)(?:,(\d*))?(?:,(-?\d*))?(?:,([LCRJ]?))?(?:,0?)?$/i.exec(t))) fb = m;
     else if ((m = /^\^FH(.?)$/i.exec(t))) ind = m[1] || '_';
     else if (/^\^F[^X]/i.test(t) || /\$\{/.test(t)) return null;   // other field commands (^FR, ^FT …): not a plain block
     else other += c;
   }
   if (!fo || !font || !fb) return null;
-  const x = +fo[1], y = +fo[2], rot = font[1].toUpperCase(), h = +font[2], block = +fb[1], max = +fb[2] || 1;
-  const size = +font[3] || h;   // the width follows the font width, if one is given
+  const letter = font[1].toUpperCase(), x = +fo[1], y = +fo[2], rot = font[2].toUpperCase(), h = +font[3], block = +fb[1], max = +fb[2] || 1;
+  const size = letter === '0' && +font[4] || h;   // ^A0: the width follows the font width, if one is given
+  const width = letter === '0' ? t => designWidth(t, size) : t => [...t].length * monoAdv(letter, h);
   const step = h + (+fb[3] || 0), align = (fb[4] || 'L').toUpperCase();
   const hex = ind && new RegExp((/[\\^$.*+?()[\]{}|\/-]/.test(ind) ? '\\' : '') + ind + '([0-9A-Fa-f]{2})', 'g');
   const text = data.split(/(\$\{\w+\})/).map(p => {
@@ -4819,11 +5147,11 @@ function designBlock(cmd, data, val, issues) {
     p = p.replace(/\\&|\\\\/g, c => (c === '\\&' ? '\n' : '\\'));
     return hex && ind !== '\\' ? p.replace(hex, (a, n) => String.fromCharCode(parseInt(n, 16))) : p;
   }).join('');
-  const lines = designWrap(text, block, size);
+  const lines = designWrap(text, block, size, width);
   if (lines.length > max && issues) issues.push(`the text "${text.slice(0, 40)}" needs ${lines.length} lines, the text block of the template has ${max}. Use a larger block, more lines or a smaller font.`);
-  const font0 = `^A0${rot},${h}${font[3] ? ',' + font[3] : ''}`;
+  const font0 = `^A${letter}${rot},${h}${font[4] ? ',' + font[4] : ''}`;
   return other + lines.map((l, i) => {
-    const w = designWidth(l, size), off = align === 'C' ? (block - w) / 2 : align === 'R' ? block - w : 0;
+    const w = width(l), off = align === 'C' ? (block - w) / 2 : align === 'R' ? block - w : 0;
     const back = (lines.length - 1 - i) * step, end = Math.max(0, block - w - off);   // same box as drawn by dzPlaced
     const [px, py] = { N: [x + off, y + i * step], R: [x + back, y + off], I: [x + end, y + back], B: [x + i * step, y + end] }[rot];
     const enc = l.replace(/[\^~_]/g, c => '_' + c.charCodeAt(0).toString(16).toUpperCase());
@@ -4846,6 +5174,244 @@ function designField(e) {
   return `${needs ? '^FH_' : ''}^FD${e.type === 'qr' ? 'LA,' : ''}${body}^FS`;
 }
 
+/** Height in dots of an image element of width w, keeping the picture's proportions. */
+function imgHeight(w, sw, sh) { return Math.max(1, Math.round(w * sh / sw)); }
+
+/**
+ * 1-bit raster of a picture for ^GFA, as uppercase hex, row by row (most
+ * significant bit = left dot). Transparent parts count as white; a dot is
+ * black where the grey value is below the threshold. Only run when the user
+ * adds, resizes or re-thresholds an image: the result is stored, so the ZPL
+ * never depends on the browser that opens the design later.
+ */
+async function imgBits(src, w, h, threshold) {
+  const img = await loadImg(src);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, bpr = Math.ceil(w / 8);
+  let hex = '';
+  for (let y = 0; y < h; y++) for (let b = 0; b < bpr; b++) {
+    let v = 0;
+    for (let k = 0; k < 8; k++) {
+      const x = b * 8 + k, i = (y * w + x) * 4;
+      if (x < w && 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2] < threshold) v |= 128 >> k;
+    }
+    hex += v.toString(16).toUpperCase().padStart(2, '0');
+  }
+  return hex;
+}
+function loadImg(src) {
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('The picture could not be read')); i.src = src; });
+}
+
+/** The stored raster as a picture for the canvas (cached), so the canvas shows the dots that print. */
+const imgPreviewCache = new Map();
+function imgPreview(e) {
+  const h = imgHeight(e.size, e.sw, e.sh), key = e.size + 'x' + h + ':' + e.bits;
+  if (!imgPreviewCache.has(key)) {
+    const c = document.createElement('canvas'); c.width = e.size; c.height = h;
+    const g = c.getContext('2d'), d = g.createImageData(e.size, h), bpr = Math.ceil(e.size / 8);
+    for (let y = 0; y < h; y++) for (let x = 0; x < e.size; x++) {
+      const on = parseInt(e.bits.substr((y * bpr + (x >> 3)) * 2, 2), 16) & (128 >> (x & 7)), i = (y * e.size + x) * 4;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = on ? 0 : 255; d.data[i + 3] = on ? 255 : 0;
+    }
+    g.putImageData(d, 0, 0);
+    if (imgPreviewCache.size > 50) imgPreviewCache.clear();
+    imgPreviewCache.set(key, c.toDataURL('image/png'));
+  }
+  return imgPreviewCache.get(key);
+}
+
+/** + Image: pick a PNG, JPEG, GIF, WebP or SVG file; it is kept as a PNG of at most 800 px and turned into dots. */
+function dzPickImage(replace = false) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml';
+  inp.onchange = async () => {
+    const f = inp.files?.[0];
+    if (!f) return;
+    try {
+      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+      const img = await loadImg(url);
+      const nw = img.naturalWidth || 300, nh = img.naturalHeight || 300, k = Math.min(1, 800 / Math.max(nw, nh));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(nw * k)); c.height = Math.max(1, Math.round(nh * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const src = c.toDataURL('image/png'), sw = c.width, sh = c.height;   // re-drawn: an SVG's scripts or links do not survive
+      if (!dz) return;
+      const old = replace ? dzSelected() : null;
+      let w = old ? old.size : Math.min(150, dz.w - 2 * dz.margin);
+      const room = dz.h - 2 * dz.margin;
+      if (!old && imgHeight(w, sw, sh) > room) w = Math.max(8, Math.floor(room * sw / sh));
+      const bits = await imgBits(src, w, imgHeight(w, sw, sh), old?.threshold || 128);
+      dzSnap();
+      if (old) Object.assign(old, { src, sw, sh, bits });
+      else {
+        let n = 0; while (dz.elements.some(e => e.id === 'n' + n)) n++;
+        dz.elements.push({ id: 'n' + n, type: 'img', x: dz.margin, y: dz.margin, rot: 'N', data: '', size: w, sw, sh, threshold: 128, src, bits });
+        dzSel = 'n' + n;
+      }
+      dzChanged(); renderDz();
+    } catch (err) { showMessage(`The picture could not be used (${err.message}).`); }
+  };
+  inp.click();
+}
+
+/** Image width or threshold changed: the dots are computed again from the kept picture. */
+async function dzImgSet(key, value) {
+  const e = dzSelected();
+  if (e?.type !== 'img' || !Number.isFinite(parseInt(value))) return;
+  const v = Math.round(+value), size = key === 'size' ? Math.min(1200, Math.max(8, v)) : e.size, threshold = key === 'threshold' ? Math.min(254, Math.max(1, v)) : e.threshold;
+  const bits = await imgBits(imgSource(e, size), size, imgHeight(size, e.sw, e.sh), threshold);
+  dzSnap(); Object.assign(e, { size, threshold, bits });
+  dzChanged(); renderDzProps();
+}
+
+/** Icons drawn with ZPL lines and circles (key: name). */
+function dzIconNames() { return { calendar: 'Calendar: date', clock: 'Clock: time' }; }
+
+/**
+ * Label symbols in the order of the picker. The ISO 7000 graphics and the PAO
+ * jar are public domain vector drawings from Wikimedia Commons (corner marks
+ * removed, cropped): printed as dots (^GF) like an image. Calendar and clock
+ * are drawn with ZPL lines (iconParts).
+ */
+function dzSymbols() {
+  return {
+    hourglass: { name: 'Hourglass: use by / best before date (ISO 7000-2607)', w: 110, h: 172,
+      svg: '<g transform="translate(-45 -14)"><path d="m49.789 135.13v46.863h100.42v-46.863z"/><path d="m150.21 18.008v50.621a10.919 10.919 0 0 1-5.4593 9.4558l-28.643 16.537a6.2093 6.2093 0 0 0 0 10.755l28.643 16.537a10.919 10.919 0 0 1 5.4593 9.4558v50.621h-100.42v-50.621a10.919 10.919 0 0 1 5.4593-9.4558l28.643-16.537a6.2093 6.2093 0 0 0 0-10.755l-28.643-16.537a10.919 10.919 0 0 1-5.4593-9.4558v-50.621z" fill="none" stroke="#000" stroke-width="4"/></g>' },
+    calendar: { name: 'Calendar: date' },
+    clock: { name: 'Clock: time' },
+    factory: { name: 'Factory, outline: date of manufacture (ISO 7000-2497)', w: 148, h: 138,
+      svg: '<g transform="translate(-26 -31)"><path d="m135.36 118.66v-82.034h33.408v126.74h-137.53v-44.706l18.981-32.876 16.629 27.978 16.629-27.978 16.629 27.978 16.629-27.978 18.271 31.647" fill="none" stroke="#000" stroke-width="5"/></g>' },
+    factoryFilled: { name: 'Factory, filled: manufacturer (ISO 7000-3082)', w: 148, h: 138,
+      svg: '<g transform="translate(-26 -31)"><path d="m28.814 118.25 21.553-37.331 16.605 28.761 16.605-28.761 16.605 28.761 16.605-28.761 16.687 28.903v-75.713h37.712v131.78h-142.37z"/></g>' },
+    opened: { name: 'Open jar: period after opening, months in the jar (PAO)', w: 276, h: 335, label: true,
+      svg: '<path fill-rule="evenodd" d="M5.019,138.486l10.142,26.417c0,0,3.867-0.61,13.909-5.205c17.774-8.133,52.883-26.235,105.784-57.584c49.953-29.601,80.199-49.18,94.835-59.681c9.623-6.902,11.429-9.614,11.429-9.614l-9.905-25.944c0,0-3.429,3.34-12.59,9.875c-15.747,11.232-47.044,31.902-96.996,61.276c-49.154,28.906-82.987,46.189-101.002,54.411C9.68,137.431,5.019,138.486,5.019,138.486L5.019,138.486z M8.085,132.589c0,0,4.726-1.344,17.217-7.313c17.342-8.285,48.56-24.604,93.119-50.791c49.058-28.832,80.521-49.546,95.797-60.214c8.592-6.001,11.097-8.34,11.097-8.34s-5.868,1.98-19.066,8.568c-18.912,9.439-51.632,27.097-93.167,51.407c-41.457,24.264-71.635,43.516-88.497,54.875C12.762,128.745,8.085,132.589,8.085,132.589L8.085,132.589z M0.773,138.958c0,0-1.477-2.462-0.348-4.41c2.018-3.479,7.188-7.383,7.188-7.383s27.943-20.871,102.004-64.505C183.679,19.025,222.014,1.921,222.014,1.921s5.94-2.175,9.435-1.896c1.752,0.14,2.358,2.839,2.358,2.839l10.85,27.833c0,0,0.979,2.711-0.038,4.697c-1.305,2.544-4.679,4.501-4.679,4.501s-29.387,23.211-104.863,67.554C59.6,151.791,21.058,167.969,21.058,167.969s-4.059,1.827-6.596,1.566c-1.998-0.204-2.603-2.51-2.603-2.51L0.773,138.958L0.773,138.958z"/><path fill-rule="evenodd" d="M38.983,201.697c0,0-0.482,1.775-0.5,4.48c-0.132,19.688-0.208,100.951-0.208,100.951s1.949,3.968,11.883,7.7c16.019,6.02,49.779,12.939,106.992,12.939c58.487,0,90.266-7.416,104.883-13.411c8.551-3.507,10.455-6.993,10.455-6.993s0.219-82.446,0.04-102.602c-0.025-2.853-0.984-3.302-0.984-3.302s-20.284,13.327-115.573,13.327C60.683,214.788,38.983,201.697,38.983,201.697L38.983,201.697z M43.464,198.395c0,0,24.294,11.321,112.271,11.321c87.978,0,111.563-11.321,111.563-11.321s-29.955-15.802-112.035-15.802C73.183,182.593,43.464,198.395,43.464,198.395L43.464,198.395z M34.501,202.405c0,0,0.085-5.433,4.714-8.496c6.473-4.285,16.75-7.071,16.75-7.071s30.662-11.322,99.535-11.322c68.872,0,99.299,11.322,99.299,11.322s11.299,2.869,17.207,7.398c4.517,3.463,4.02,8.877,4.02,8.877v102.363c0,0,0.434,5.785-2.859,9.178c-4.436,4.568-12.942,7.098-12.942,7.098s-30.427,12.737-105.196,12.737c-74.768,0-103.779-12.737-103.779-12.737s-9.072-2.691-13.79-7.207c-3.263-3.124-2.721-8.596-2.721-8.596L34.501,202.405L34.501,202.405z"/>' },
+  };
+}
+
+/**
+ * SVG markup of a library symbol with its text (the months in the PAO jar).
+ * dots: the printed width; thin lines are widened to at least 2.4 dots there,
+ * so small symbols do not break up into single dots.
+ */
+function symbolSvg(key, label = '', dots = 0) {
+  const s = dzSymbols()[key], min = dots ? 2.4 * s.w / dots : 0;
+  const body = min ? `<g stroke="#000" stroke-width="${(min * 0.6).toFixed(2)}" stroke-linejoin="round">${s.svg.replace(/stroke-width="([\d.]+)"/g, (m, v) => `stroke-width="${Math.max(+v, min).toFixed(2)}"`)}</g>` : s.svg;
+  const text = s.label && label ? `<text x="155" y="296" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="${Math.min(92, Math.round(560 / Math.max(3, label.length)))}">${esc(label)}</text>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${s.w}" height="${s.h}" viewBox="0 0 ${s.w} ${s.h}">${body}${text}</svg>`;
+}
+
+/** What the dots of an image element are made from: a library symbol straight from its vector at the printed width, else the stored picture. */
+function imgSource(e, width = e.size) {
+  return e.sym ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(symbolSvg(e.sym, e.label || '', width)) : e.src;
+}
+
+/** A library symbol as a PNG (max. 800 px), the source for its dots. */
+async function symbolSrc(key, label) {
+  const s = dzSymbols()[key], k = 800 / Math.max(s.w, s.h);
+  const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(symbolSvg(key, label)));
+  const c = document.createElement('canvas'); c.width = Math.round(s.w * k); c.height = Math.round(s.h * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return { src: c.toDataURL('image/png'), sw: c.width, sh: c.height };
+}
+
+/**
+ * Picker: turn the selected icon or symbol into another one. Calendar and
+ * clock are drawn icons; the ISO symbols and the PAO jar become image dots at
+ * the same width, keeping position.
+ */
+async function dzPickSymbol(key) {
+  const e = dzSelected(), sym = dzSymbols()[key];
+  if (!e || !sym || !['icon', 'img'].includes(e.type)) return;
+  const width = e.size;
+  if (!sym.svg) {
+    dzSnap();
+    for (const k of ['sw', 'sh', 'src', 'bits', 'threshold', 'sym', 'label']) delete e[k];
+    Object.assign(e, { type: 'icon', data: key, size: Math.min(400, Math.max(12, width)), rot: e.rot || 'N' });
+  } else {
+    const label = sym.label ? (e.sym === key && e.label) || '12M' : '';
+    const { src, sw, sh } = await symbolSrc(key, label);
+    const bits = await imgBits(imgSource({ sym: key, label }, width), width, imgHeight(width, sw, sh), 128);
+    dzSnap();
+    Object.assign(e, { type: 'img', data: '', rot: 'N', sw, sh, src, bits, threshold: 128, sym: key, ...(sym.label ? { label } : {}) });
+    if (!sym.label) delete e.label;
+  }
+  dzChanged(); renderDz();
+}
+
+/** PAO jar: new months text, drawn into the symbol again. */
+async function dzSymbolLabel(value) {
+  const e = dzSelected();
+  if (e?.type !== 'img' || !dzSymbols()[e.sym]?.label) return;
+  const label = String(value).replace(/[\r\n]/g, '').slice(0, 6);
+  const { src, sw, sh } = await symbolSrc(e.sym, label);
+  const bits = await imgBits(imgSource({ sym: e.sym, label }, e.size), e.size, imgHeight(e.size, sw, sh), e.threshold);
+  dzSnap(); Object.assign(e, { label, src, sw, sh, bits });
+  dzChanged(); renderDzCanvas();
+}
+
+/** The picker buttons, the selected one marked. */
+function symbolPicker(current) {
+  return Object.entries(dzSymbols()).map(([k, s]) => {
+    const pic = s.svg ? `<svg viewBox="0 0 ${s.w} ${s.h}" class="w-7 h-7">${s.svg}</svg>` : `<svg viewBox="-2 -2 52 52" class="w-7 h-7">${iconSvg(k, 48)}</svg>`;
+    return `<button type="button" ${uiOn('click', 'dzPickSymbol', k)} title="${esc(s.name)}" aria-label="${esc(s.name)}" aria-pressed="${current === k}" class="w-11 h-11 rounded-lg border ${current === k ? 'border-gray-800 bg-gray-50' : 'border-gray-200 hover:bg-gray-50'} flex items-center justify-center">${pic}</button>`;
+  }).join('');
+}
+
+/**
+ * An icon of S × S dots, built only from ZPL graphic commands (^GB box, ^GC
+ * circle, ^GD diagonal), so it prints sharp at every size and the same in
+ * every browser. Coordinates are drawn on a 24 × 24 grid and scaled.
+ * @returns {Array<object>} parts: {t:'box'|'circ'|'diag', x, y, w, h, d, th, round, dir}
+ */
+function iconParts(key, S) {
+  const k = S / 24, r = v => Math.round(v * k), t = Math.max(2, Math.round(S / 12));
+  const box = (x, y, w, h, round = 0) => ({ t: 'box', x: r(x), y: r(y), w: Math.max(t, r(w)), h: Math.max(t, r(h)), th: t, round });
+  const fill = (x, y, w, h) => { const b = box(x, y, w, h); b.th = Math.min(b.w, b.h); return b; };
+  const lineV = (x, y, len) => ({ t: 'box', x: r(x) - (t >> 1), y: r(y), w: t, h: Math.max(t, r(len)), th: t, round: 0 });
+  const lineH = (x, y, len) => ({ t: 'box', x: r(x), y: r(y) - (t >> 1), w: Math.max(t, r(len)), h: t, th: t, round: 0 });
+  const circ = (x, y, d) => ({ t: 'circ', x: r(x), y: r(y), d: r(d), th: t });
+  const diag = (x, y, w, h, dir, th = t) => ({ t: 'diag', x: r(x), y: r(y), w: Math.max(th, r(w)), h: Math.max(1, r(h)), th, dir });   // (kept for further icons)
+  return ({
+    calendar: () => [box(2, 4, 20, 18, 1), fill(2, 4, 20, 5), fill(7, 2, 2.2, 5), fill(14.8, 2, 2.2, 5),
+      ...[[5.5, 12], [10.5, 12], [15.5, 12], [5.5, 16.5], [10.5, 16.5]].map(([x, y]) => fill(x, y, 3, 3))],
+    clock: () => [circ(1, 1, 22), lineV(12, 5.5, 7), lineH(11.5, 12, 6)],
+  }[key] || (() => []))();
+}
+
+/** The parts of an icon turned like a field (^FO stays the top left corner of the S × S square). */
+function iconTurned(parts, S, rot) {
+  if (rot === 'N') return parts;
+  return parts.map(p => {
+    const w = p.t === 'circ' ? p.d : p.w, h = p.t === 'circ' ? p.d : p.h;
+    const flip = p.dir ? { dir: p.dir === 'L' ? 'R' : 'L' } : {};
+    if (rot === 'I') return { ...p, x: S - p.x - w, y: S - p.y - h };
+    const q = { ...p, w: h, h: w, ...flip };
+    return rot === 'R' ? { ...q, x: S - p.y - h, y: p.x } : { ...q, x: p.y, y: S - p.x - w };
+  });
+}
+
+/** ZPL of an icon element at x, y. */
+function iconZpl(e, x, y) {
+  return iconTurned(iconParts(e.data, e.size), e.size, e.rot).map(p => `^FO${x + p.x},${y + p.y}` + (
+    p.t === 'box' ? `^GB${p.w},${p.h},${p.th},B,${p.round}` : p.t === 'circ' ? `^GC${p.d},${p.th},B` : `^GD${p.w},${p.h},${p.th},B,${p.dir}`) + '^FS').join('');
+}
+
+/** SVG of an icon, drawn like the printer draws ^GB, ^GC and ^GD. */
+function iconSvg(key, S) {
+  return iconParts(key, S).map(p => {
+    if (p.t === 'circ') return p.th * 2 >= p.d ? `<circle cx="${p.x + p.d / 2}" cy="${p.y + p.d / 2}" r="${p.d / 2}"/>`
+      : `<circle cx="${p.x + p.d / 2}" cy="${p.y + p.d / 2}" r="${(p.d - p.th) / 2}" fill="none" stroke="#000" stroke-width="${p.th}"/>`;
+    if (p.t === 'diag') return `<polygon points="${p.dir === 'R'
+      ? `${p.x},${p.y + p.h} ${p.x + p.th},${p.y + p.h} ${p.x + p.w},${p.y} ${p.x + p.w - p.th},${p.y}`
+      : `${p.x},${p.y} ${p.x + p.th},${p.y} ${p.x + p.w},${p.y + p.h} ${p.x + p.w - p.th},${p.y + p.h}`}"/>`;
+    const rx = p.round / 8 * Math.min(p.w, p.h) / 2;
+    return p.th * 2 >= Math.min(p.w, p.h) ? `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${rx}"/>`
+      : `<rect x="${p.x + p.th / 2}" y="${p.y + p.th / 2}" width="${p.w - p.th}" height="${p.h - p.th}" rx="${Math.max(0, rx - p.th / 2)}" fill="none" stroke="#000" stroke-width="${p.th}"/>`;
+  }).join('');
+}
+
 /**
  * ZPL of a design. The printer settings are those of the FLUICS default
  * templates. Positions count from the label's top left corner (^LH0,0). A QR code prints
@@ -4858,9 +5424,15 @@ function designZpl(d, oldForm = false) {
   const lines = ['^FX PRINT Studio designer ^FS', '^MTT^MUD,300,300', '^PR2', '^MD30', `^PW${d.w}`, oldForm ? `^LH${d.margin},${d.margin}` : '^LH0,0', '^CI28'];
   const org = oldForm ? d.margin : 0;
   d.elements.forEach(e => {
+    if (e.type === 'icon') { lines.push(iconZpl(e, Math.max(0, e.x - org), Math.max(0, e.y - org))); return; }
+    if (e.type === 'img') {   // ^GFA: 1 bit per dot, rows padded to whole bytes
+      const bpr = Math.ceil(e.size / 8), n = bpr * imgHeight(e.size, e.sw, e.sh);
+      lines.push(`^FO${Math.max(0, e.x - org)},${Math.max(0, e.y - org)}^GFA,${n},${n},${bpr},${e.bits}^FS`);
+      return;
+    }
     const fo = `^FO${Math.max(0, e.x - org)},${Math.max(0, e.y - org - (e.type === 'qr' ? 10 : 0))}`;
     const cmd = {
-      text: () => `^A0${e.rot},${e.size}` + (e.block > 0 ? `^FB${e.block},${e.lines},0,${e.align}` : ''),
+      text: () => (e.font === 'mono' ? (f => `^A${f.f}${e.rot},${f.h},${f.w}`)(monoFont(e.size)) : `^A0${e.rot},${e.size}`) + (e.block > 0 ? `^FB${e.block},${e.lines},0,${e.align}` : ''),
       qr: () => `^BY2,3,10^BQN,2,${e.size}`,
       dm: () => '^BX' + e.rot + `,${e.size},200,,,,` + '`',
       c128: () => `^BY${e.size}^BC${e.rot},${e.height},N,N,N,A`,
@@ -4886,7 +5458,7 @@ const DZ_PRESETS = {
 };
 let dzOwnSize = false;   // the fields for an own label size are shown
 function dzPresetKey() { return Object.keys(DZ_PRESETS).find(k => DZ_PRESETS[k].w === dz.w && DZ_PRESETS[k].h === dz.h); }
-const DZ_TYPES = { text: 'Text', qr: 'QR code', dm: 'DataMatrix', c128: 'Code 128' };
+const DZ_TYPES = { text: 'Text', qr: 'QR code', dm: 'DataMatrix', c128: 'Code 128', icon: 'Icon', img: 'Image' };
 /** Open design (working copy) and editor state; null when the ZPL view is shown. */
 let tmplHost = 'settings'; // where the open template editor is shown: 'settings' or 'print' (Single Print)
 let dzParked = null;   // working design while the ZPL view is shown
@@ -4995,10 +5567,11 @@ function dzResize(w, h, margin) {
   dzDims(); dzChanged(); renderDz();
 }
 function dzAdd(type) {
+  if (type === 'img') { dzPickImage(); return; }
   dzSnap();
-  const data = { text: 'Text', qr: '${NAME}', dm: '${NAME}', c128: '${NAME}' }[type];
+  const data = { text: 'Text', qr: '${NAME}', dm: '${NAME}', c128: '${NAME}', icon: 'calendar' }[type];
   let n = 0; while (dz.elements.some(e => e.id === 'n' + n)) n++;
-  const size = { text: 25, qr: 4, dm: 5, c128: 2 }[type];
+  const size = { text: 25, qr: 4, dm: 5, c128: 2, icon: 40 }[type];
   const e = { id: 'n' + n, type, x: dz.margin, y: Math.max(dz.margin, type === 'qr' ? 10 : 0), rot: 'N', data, size, height: 50, block: 0, lines: 2, align: 'L' };
   dz.elements.push(e); dzSel = e.id;
   dzChanged(); renderDz();
@@ -5007,21 +5580,42 @@ function dzSelected() { return dz?.elements.find(e => e.id === dzSel); }
 /** Property panel: change one value of the selected element. */
 function dzSet(key, value) {
   const e = dzSelected();
-  if (!e || !['x', 'y', 'rot', 'data', 'size', 'height', 'block', 'lines', 'align'].includes(key)) return;
-  if (!['rot', 'data', 'align'].includes(key) && !Number.isFinite(parseInt(value))) return;
+  if (!e || !['x', 'y', 'rot', 'data', 'size', 'height', 'block', 'lines', 'align', 'font', 'label'].includes(key)) return;
+  if (!['rot', 'data', 'align', 'font', 'label'].includes(key) && !Number.isFinite(parseInt(value))) return;
   dzSnap();
   const c = sanitizeDesign({ ...dz, elements: [{ ...e, [key]: value }] }).elements[0];
   Object.assign(e, c, { id: e.id });
   dzClamp(e);
   dzChanged();
-  if (key === 'data') renderDzSamples();
+  if (key === 'data') {
+    renderDzSamples();
+    // The yellow chips follow what the label uses now (the text field keeps its focus).
+    const chips = document.getElementById('dz-p-chips');
+    if (chips) chips.innerHTML = placeholderChips(templateTokens({ zpl: designZpl(dz) }), 'dzInsertToken', 'text');
+  }
+  if (key === 'font') renderDzProps();   // snapped height
 }
 function dzInsertToken(tok) {
   const e = dzSelected();
   if (!e) return;
-  dzSnap(); e.data += `\${${tok}}`;
+  // At the cursor of the content field, like in the ZPL code view (at the end if it never had focus).
+  const text = `\${${tok}}`, c = dzCaret?.id === e.id && dzCaret.end <= e.data.length ? dzCaret : null;
+  const start = c ? c.start : e.data.length, end = c ? c.end : start;
+  dzCaret = { id: e.id, start: start + text.length, end: start + text.length };
+  dzSnap(); e.data = e.data.slice(0, start) + text + e.data.slice(end);
   dzChanged(); renderDz();
+  const again = document.getElementById('dz-p-data');
+  if (again) { again.focus({ preventScroll: true }); again.selectionStart = again.selectionEnd = start + text.length; }
 }
+/** Monospace: after typing a height, show the one that will be printed. */
+document.addEventListener('focusout', ev => {
+  if (ev.target.id === 'dz-p-size' && dzSelected()?.font === 'mono') renderDzProps();
+});
+/** Last cursor position in the content field, so a chip click (which takes the focus) still inserts there. */
+let dzCaret = null;
+['focusout', 'keyup', 'mouseup', 'select'].forEach(type => document.addEventListener(type, ev => {
+  if (ev.target.id === 'dz-p-data' && dzSel) dzCaret = { id: dzSel, start: ev.target.selectionStart, end: ev.target.selectionEnd };
+}));
 function dzDelete() {
   if (!dzSelected()) return;
   dzSnap(); dz.elements = dz.elements.filter(e => e.id !== dzSel); dzSel = '';
@@ -5048,16 +5642,21 @@ function dzShape(e) {
   const text = dzText(e);
   if (e.type === 'text') {
     let lines = [text.replace(/\n/g, ' ')];
+    const mono = e.font === 'mono', width = t => textWidth(t, e.size, e.font);
     if (e.block > 0) {
-      lines = designWrap(text, e.block, e.size);
+      lines = designWrap(text, e.block, e.size, width);
     }
     const cut = e.block > 0 && lines.length > e.lines;
-    const widths = lines.map(l => designWidth(l, e.size));
+    const widths = lines.map(width);
     const w = e.block || Math.max(8, ...widths);
-    const svg = lines.map((l, i) => l ? `<text transform="translate(${e.align === 'C' && e.block ? (w - widths[i]) / 2 : e.align === 'R' && e.block ? w - widths[i] : 0},${(i + DZ_BASE) * e.size}) scale(1,${DZ_FONT_H})" textLength="${widths[i]}" lengthAdjust="spacingAndGlyphs" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="${e.size}" xml:space="preserve">${esc(l)}</text>` : '').join('');
+    // Monospace: a fixed-pitch substitute, stretched to the printer's character pitch (the last character has no gap).
+    const gap = mono ? 2 * monoFont(e.size).m : 0;
+    const svg = mono ? lines.map((l, i) => l ? `<text x="${e.align === 'C' && e.block ? (w - widths[i]) / 2 : e.align === 'R' && e.block ? w - widths[i] : 0}" y="${(i + 0.8) * e.size}" textLength="${Math.max(1, widths[i] - gap)}" lengthAdjust="spacingAndGlyphs" font-family="'Courier New', Courier, monospace" font-size="${e.size * 1.15}" xml:space="preserve">${esc(l)}</text>` : '').join('') : lines.map((l, i) => l ? `<text transform="translate(${e.align === 'C' && e.block ? (w - widths[i]) / 2 : e.align === 'R' && e.block ? w - widths[i] : 0},${(i + DZ_BASE) * e.size}) scale(1,${DZ_FONT_H})" textLength="${widths[i]}" lengthAdjust="spacingAndGlyphs" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="${e.size}" xml:space="preserve">${esc(l)}</text>` : '').join('');
     return { w, h: e.size * lines.length, svg, error: cut ? `the text needs ${lines.length} lines, Max. lines is ${e.lines}. Labels like this are refused when printing: raise Max. lines, widen the block or use a smaller font` : '' };
   }
-  const fallback = (msg) => { const s = e.type === 'c128' ? [e.size * 100, e.height] : [e.size * 25, e.size * 25]; return { w: s[0], h: s[1], svg: `<rect width="${s[0]}" height="${s[1]}" fill="#d1d5db"/>`, error: msg }; };
+  if (e.type === 'img') { const h = imgHeight(e.size, e.sw, e.sh); return { w: e.size, h, svg: `<image href="${esc(dzDrag?.resize ? e.src : imgPreview(e))}" width="${e.size}" height="${h}" preserveAspectRatio="none" style="image-rendering:pixelated"/>` }; }
+  if (e.type === 'icon') return { w: e.size, h: e.size, svg: iconSvg(e.data, e.size) };
+  const fallback = (msg) => { const s = e.type === 'c128' ? [e.size * 100, e.height] : [e.size * 25, e.size * 25]; return { w: s[0], h: s[1], svg: `<rect width="${s[0]}" height="${s[1]}" fill="#d6d3d1"/>`, error: msg }; };
   if (!window.bwipjs) return fallback('barcode drawing is not loaded, size is a guess');
   if (!text) return fallback('no content');
   try {
@@ -5093,25 +5692,34 @@ function renderDz() {
   if (!dz) { box.innerHTML = ''; return; }
   const cur = dzOwnSize ? null : dzPresetKey(), own = !cur;
   const num = (key, name) => `<label class="text-xs text-gray-500">${name} (${unitLabel()})<input type="number" min="0" step="any" value="${dimToUnit(Math.round(dz[key] / 300 * 1000) / 1000)}" ${uiOn('change', 'dzOwn', key, { $: 'value' })} class="field-input w-24 block"></label>`;
-  box.innerHTML = `
-    <div class="flex flex-wrap items-end gap-2 mb-3">
-      <div><label class="field-label" for="dz-size">Label size</label>
-      <select id="dz-size" ${uiOn('change', 'dzPreset', { $: 'value' })} class="field-input" style="max-width:100%">
+  const sizeSel = `<select id="dz-size" ${uiOn('change', 'dzPreset', { $: 'value' })} class="field-input" style="max-width:${tmplHost === 'print' ? '13rem' : '100%'}" title="Label size" aria-label="Label size">
         ${Object.entries(DZ_PRESETS).map(([k, p]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
         <option value="own" ${own ? 'selected' : ''}>Own size…</option>
-      </select></div>
+      </select>`;
+  const help = DZ_HELP;
+  const tools = `${Object.entries(DZ_TYPES).map(([k, n]) => `<button type="button" ${uiOn('click', 'dzAdd', k)} class="btn-ghost text-xs">+ ${n}</button>`).join('')}
+      <button type="button" ${uiOn('click', 'dzUndo')} class="btn-ghost text-xs" style="padding-left:.6rem;padding-right:.6rem" title="Undo the last change" aria-label="Undo"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"/></svg></button>`;
+  box.innerHTML = tmplHost === 'print' ? `
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      ${sizeSel}
+      <span class="w-px h-6 bg-gray-200 mx-1 hidden sm:block"></span>
+      ${tools}
+    </div>
+    ${own ? `<div class="flex flex-wrap items-end gap-2 mb-3">${num('w', 'Width') + num('h', 'Height') + num('margin', 'Margin')}</div>` : ''}
+    <svg id="dz-svg" tabindex="0" viewBox="${dzViewBox(dz)}" style="display:block;width:100%;max-height:24rem;touch-action:none;outline-offset:2px;border-radius:.375rem"></svg>
+    <div id="dz-warn" class="text-xs text-amber-700 mt-1"></div>
+    <div id="dz-props" class="mt-4"></div>
+    <div id="dz-samples"></div>` : `
+    <div class="flex flex-wrap items-end gap-2 mb-3">
+      <div><label class="field-label" for="dz-size">Label size</label>${sizeSel}</div>
       ${own ? num('w', 'Width') + num('h', 'Height') + num('margin', 'Margin') : ''}
     </div>
-    <div class="flex flex-wrap items-center gap-2 mb-2">
-      ${Object.entries(DZ_TYPES).map(([k, n]) => `<button type="button" ${uiOn('click', 'dzAdd', k)} class="btn-ghost text-xs">+ ${n}</button>`).join('')}
-      <button type="button" ${uiOn('click', 'dzUndo')} class="btn-ghost text-xs">Undo</button>
-    </div>
-    <div class="${tmplHost === 'print' ? 'grid gap-4 lg:grid-cols-2' : ''}"><div>
-    <svg id="dz-svg" tabindex="0" viewBox="${dzViewBox(dz)}" style="display:block;width:100%;max-height:22rem;background:#e5e7eb;touch-action:none;outline-offset:2px;border-radius:.375rem"></svg>
+    <div class="flex flex-wrap items-center gap-2 mb-2">${tools}</div>
+    <div><svg id="dz-svg" tabindex="0" viewBox="${dzViewBox(dz)}" style="display:block;width:100%;max-height:22rem;touch-action:none;outline-offset:2px;border-radius:.375rem"></svg>
     <div id="dz-warn" class="text-xs text-amber-700 mt-1"></div></div>
-    <div id="dz-props" class="${tmplHost === 'print' ? '' : 'mt-3'}"></div></div>
+    <div id="dz-props" class="mt-3"></div>
     <div id="dz-samples" class="mt-3"></div>
-    <p class="text-xs text-gray-400 mt-2">Drawn in your browser, nothing is sent out. Text is drawn with a similar font, the printer's own font differs slightly. Dotted line: recommended margin. Arrow keys move the selected element by 1 dot (Shift: 10). Check every design with a test print.</p>`;
+    <p class="text-xs text-gray-400 mt-2">${help}</p>`;
   renderDzCanvas(); renderDzProps(); renderDzSamples();
 }
 
@@ -5121,15 +5729,18 @@ function dzWarn(list) {
 }
 
 /** Space around the label on the canvas, so that its edge is visible on all sides. */
-function dzViewBox(d) { const p = Math.max(5, Math.round(d.w * 0.015)); return `${-p} ${-p} ${d.w + 2 * p} ${d.h + 2 * p}`; }
+function dzPad(d) { return Math.max(5, Math.round(d.w * 0.015)); }
+function dzViewBox(d) { const p = dzPad(d); return `${-p} ${-p} ${d.w + 2 * p} ${d.h + 2 * p}`; }
 
 /** White label area with its edge. Type 12: a circle and a rectangle side by side (positions approximate). */
 function dzShapeBackground(d) {
-  const edge = 'fill="#fff" stroke="#6b7280" stroke-width="1.5" vector-effect="non-scaling-stroke"';
+  const edge = 'fill="#fff" stroke="#716c6a" stroke-width="1.5" vector-effect="non-scaling-stroke"';
   const p = Object.values(DZ_PRESETS).find(x => x.w === d.w && x.h === d.h);
-  return p?.circle
+  // Grey surround: its corner radius is the label's plus the gap, so both corners run parallel.
+  const pad = dzPad(d), back = `<rect x="${-pad}" y="${-pad}" width="${d.w + 2 * pad}" height="${d.h + 2 * pad}" rx="${8 + pad}" fill="#e7e5e4"/>`;
+  return back + (p?.circle
     ? `<circle cx="${p.circle / 2}" cy="${d.h / 2}" r="${p.circle / 2}" ${edge}/><rect x="${d.w - p.rect}" width="${p.rect}" height="${d.h}" rx="8" ${edge}/>`
-    : `<rect width="${d.w}" height="${d.h}" rx="8" ${edge}/>`;
+    : `<rect width="${d.w}" height="${d.h}" rx="8" ${edge}/>`);
 }
 
 function renderDzCanvas() {
@@ -5145,12 +5756,12 @@ function renderDzCanvas() {
     else if (e.x < dz.margin || e.y < dz.margin || e.x + p.w > dz.w - dz.margin + 1 || e.y + p.h - slack > dz.h - dz.margin + 1) overMargin++;
     if (e.type === 'dm' && dzText(e).includes('`')) warn.push(`${name}: the character \` cannot be printed in a DataMatrix code.`);
     if (e.type === 'qr' && e.size < 3 || e.type === 'dm' && e.size < 3 || e.type === 'c128' && e.size < 2) warn.push(`${name}: very small modules, check that it scans.`);
-    if (e.id === dzSel) sel = `<rect x="${e.x}" y="${e.y}" width="${p.w}" height="${p.h}" fill="none" stroke="#2563eb" stroke-width="2" vector-effect="non-scaling-stroke"/><rect data-dz-size="1" x="${e.x + p.w - 5}" y="${e.y + p.h - 5}" width="10" height="10" fill="#2563eb" style="cursor:nwse-resize"/>`;
+    if (e.id === dzSel) sel = `<rect x="${e.x}" y="${e.y}" width="${p.w}" height="${p.h}" fill="none" stroke="#00a4ce" stroke-width="2" vector-effect="non-scaling-stroke"/><rect data-dz-size="1" x="${e.x + p.w - 5}" y="${e.y + p.h - 5}" width="10" height="10" fill="#00a4ce" style="cursor:nwse-resize"/>`;
     return `<g data-dz-el="${esc(e.id)}" style="cursor:move">${p.svg}<rect x="${e.x}" y="${e.y}" width="${p.w}" height="${p.h}" fill="transparent"/></g>`;
   }).join('');
   svg.setAttribute('viewBox', dzViewBox(dz));
   const shape = dzShapeBackground(dz);
-  svg.innerHTML = `${shape}<rect x="${dz.margin}" y="${dz.margin}" width="${dz.w - 2 * dz.margin}" height="${dz.h - 2 * dz.margin}" fill="none" stroke="#d1d5db" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${body}${sel}`;
+  svg.innerHTML = `${shape}<rect x="${dz.margin}" y="${dz.margin}" width="${dz.w - 2 * dz.margin}" height="${dz.h - 2 * dz.margin}" fill="none" stroke="#d6d3d1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${body}${sel}`;
   if (overMargin) warn.push(`${overMargin} element${overMargin !== 1 ? 's cross' : ' crosses'} the dotted margin: parts near the edge can be cut off if the label is slightly off.`);
   dzWarn(warn);
 }
@@ -5159,17 +5770,45 @@ function renderDzProps() {
   const el = document.getElementById('dz-props');
   if (!el || !dz) return;
   const e = dzSelected();
-  if (!e) { el.innerHTML = '<p class="text-sm font-medium text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3">Add an element, or click one on the label to change it.</p>'; return; }
+  if (!e) { el.innerHTML = '<p class="text-sm font-medium text-gray-800 bg-white border border-[#ffe000] rounded-lg px-4 py-3">Add an element, or click one on the label to change it.</p>'; return; }
   const num = (key, name, tip = '') => `<label class="block min-w-0 text-xs text-gray-500" title="${tip}"><span class="block truncate mb-0.5">${name}</span><input id="dz-p-${key}" type="number" value="${e[key]}" ${uiOn('input', 'dzSet', key, { $: 'value' })} class="field-input w-full" autocomplete="off"></label>`;
   const opt = (key, name, o) => `<label class="block min-w-0 text-xs text-gray-500"><span class="block truncate mb-0.5">${name}</span><select ${uiOn('change', 'dzSet', key, { $: 'value' })} class="field-input w-full">${o.map(([v, n]) => `<option value="${v}" ${e[key] === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
-  const toks = [...new Set(['NAME', 'DATE', ...templateTokens({ zpl: designZpl(dz) }), ...allTemplateTokens()])];
-  el.innerHTML = `
-    <label class="field-label">${DZ_TYPES[e.type]}: content</label>
-    <textarea id="dz-p-data" rows="${e.type === 'text' && e.block ? 2 : 1}" ${uiOn('input', 'dzSet', 'data', { $: 'value' })} class="field-input w-full">${esc(e.data)}</textarea>
-    <div class="my-1">${toks.map(t => `<button type="button" ${uiOn('click', 'dzInsertToken', t)} class="text-xs mr-1 mb-1 px-1.5 py-0.5 rounded border bg-gray-50 border-gray-200"><code>\${${esc(t)}}</code></button>`).join('')}</div>
+  if (e.type === 'img' && !e.sym) {
+    const h = imgHeight(e.size, e.sw, e.sh), inp = (key, name, tip) => `<label class="block min-w-0 text-xs text-gray-500" title="${tip}"><span class="block truncate mb-0.5">${name}</span><input type="number" value="${e[key]}" ${uiOn('change', 'dzImgSet', key, { $: 'value' })} class="field-input w-full" autocomplete="off"></label>`;
+    el.innerHTML = `
+    <div class="flex items-center justify-between gap-2"><span class="field-label">Image</span><span class="text-xs text-gray-400">Image element</span></div>
+    <p class="text-xs text-gray-500 mb-2">Printed as black and white dots (${e.size} × ${h} dots, ${Math.round(e.size * h / 300 / 300 * 645) / 100} cm²). The canvas shows exactly these dots. Drag the blue corner or enter a width to resize; use a picture with clear contrast.</p>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
-      ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}${num('size', e.type === 'text' ? 'Font height' : 'Module size')}
+      ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}${inp('size', 'Width (dots)', 'The height follows the picture; 300 dots are 25.4 mm')}${inp('threshold', 'Black below', 'Grey value (1 to 254) below which a dot prints black: higher makes the image darker')}
+    </div>
+    <div class="flex gap-4 mt-2"><button type="button" ${uiOn('click', 'dzPickImage', true)} class="text-xs text-blue-600 hover:underline">Replace picture…</button>
+    <button type="button" ${uiOn('click', 'dzDelete')} class="text-xs text-red-500 hover:underline">Delete element</button></div>`;
+    return;
+  }
+  if (e.type === 'icon' || e.type === 'img' && e.sym) {
+    const key = e.type === 'icon' ? e.data : e.sym, sym = dzSymbols()[key];
+    el.innerHTML = `
+    <div class="flex items-center justify-between gap-2"><span class="field-label">Symbol</span><span class="text-xs text-gray-400">${e.type === 'icon' ? 'Icon element' : 'Symbol (image) element'}</span></div>
+    <div class="flex flex-wrap gap-2 mb-3">${symbolPicker(key)}</div>
+    <p class="text-xs text-gray-500 mb-2">${esc(sym.name)}.${sym.label ? '' : ' Add the value next to it as a text element, for example <code>${DATE}</code>.'}</p>
+    ${sym.label ? `<label class="block text-xs text-gray-500 mb-3 max-w-xs"><span class="block mb-0.5">Months in the jar, e.g. 12M (readable from about 60 dots width)</span><input type="text" maxlength="6" value="${esc(e.label || '')}" ${uiOn('change', 'dzSymbolLabel', { $: 'value' })} class="field-input w-full" autocomplete="off"></label>` : ''}
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+      ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}
+      ${e.type === 'icon' ? num('size', 'Size (dots)', 'Width and height of the icon; 40 dots are 3.4 mm') + opt('rot', 'Rotation', [['N', '0°'], ['R', '90°'], ['I', '180°'], ['B', '270°']])
+        : `<label class="block min-w-0 text-xs text-gray-500" title="The height follows the symbol; 40 dots are 3.4 mm"><span class="block truncate mb-0.5">Width (dots)</span><input type="number" value="${e.size}" ${uiOn('change', 'dzImgSet', 'size', { $: 'value' })} class="field-input w-full" autocomplete="off"></label>`}
+    </div>
+    <button type="button" ${uiOn('click', 'dzDelete')} class="text-xs text-red-500 hover:underline mt-2">Delete element</button>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="flex items-center justify-between gap-2"><label class="field-label" for="dz-p-data">Content</label>
+      <span class="text-xs text-gray-400" title="Kind of element on the label">${DZ_TYPES[e.type]} element</span></div>
+    <textarea id="dz-p-data" rows="${e.type === 'text' && e.block ? 2 : 1}" ${uiOn('input', 'dzSet', 'data', { $: 'value' })} class="field-input w-full">${esc(e.data)}</textarea>
+    <div id="dz-p-chips" class="text-xs text-gray-500 my-2 leading-relaxed">${placeholderChips(templateTokens({ zpl: designZpl(dz) }), 'dzInsertToken', 'text')}</div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+      ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}${num('size', e.type === 'text' ? 'Font height' : 'Module size', e.type === 'text' && e.font === 'mono' ? 'Monospace heights: 18, 26, 36, 52, 54, 72, 78 … (the nearest is used)' : '')}
       ${e.type === 'c128' ? num('height', 'Bar height') : ''}
+      ${e.type === 'text' ? opt('font', 'Font', [['0', 'Proportional'], ['mono', 'Monospace']]) : ''}
       ${e.type === 'text' ? num('block', 'Block width', '0 = no block: one line, no wrapping') + num('lines', 'Max. lines') + opt('align', 'Block align', [['L', 'Left'], ['C', 'Center'], ['R', 'Right']]) : ''}
       ${e.type === 'qr' ? '' : opt('rot', 'Rotation', [['N', '0°'], ['R', '90°'], ['I', '180°'], ['B', '270°']])}
     </div>
@@ -5210,6 +5849,8 @@ document.addEventListener('pointermove', ev => {
     const len = turned ? dzDrag.h : dzDrag.w, thick = turned ? dzDrag.w : dzDrag.h;
     if (e.type === 'text' && e.block) e.block = Math.max(10, Math.round(dzDrag.block + along));
     else if (e.type === 'text') e.size = Math.min(400, Math.max(10, Math.round(dzDrag.size * (thick + across) / thick)));
+    else if (e.type === 'icon') e.size = Math.min(400, Math.max(12, Math.round(dzDrag.size * (len + along) / len)));
+    else if (e.type === 'img') e.size = Math.min(1200, Math.max(8, Math.round(dzDrag.size * (len + along) / len)));   // dots follow on release
     else {
       e.size = Math.max(1, Math.min(e.type === 'dm' ? 30 : 10, Math.round(dzDrag.size * (len + along) / len)));
       if (e.type === 'c128') e.height = Math.max(10, Math.round(dzDrag.height + across));
@@ -5217,7 +5858,7 @@ document.addEventListener('pointermove', ev => {
   } else { e.x = Math.round(dzDrag.x + dx); e.y = Math.round(dzDrag.y + dy); dzClamp(e); }
   dzChanged();
 });
-['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (dzDrag) { const moved = dzDrag.snapped; dzDrag = null; renderDzProps(); if (moved) dzSyncPrint(); if (tmplPreviewStale && labelaryOn()) renderTmplModalPreview(); } }));
+['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (dzDrag) { const moved = dzDrag.snapped, e = dzSelected(); if (moved && dzDrag.resize && e?.type === 'img') imgBits(imgSource(e), e.size, imgHeight(e.size, e.sw, e.sh), e.threshold).then(b => { e.bits = b; dzChanged(); renderDzProps(); }); dzDrag = null; renderDzProps(); if (moved) dzSyncPrint(); if (tmplPreviewStale && labelaryOn()) renderTmplModalPreview(); } }));
 document.addEventListener('keydown', ev => {
   if (ev.target.id !== 'dz-svg' || !dz) return;
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); dzUndo(); return; }
@@ -5236,14 +5877,20 @@ document.addEventListener('keydown', ev => {
  * resolution) after changing it, or clicks the preview box.
  */
 let tmplPreviewStale = false;
+// Pop-up menus close when clicking elsewhere or choosing an entry.
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.app-menu[open]').forEach(d => {
+    if (!d.contains(e.target) || e.target.closest('button')) d.open = false;
+  });
+});
 document.addEventListener('focusout', e => {
-  if (!tmplPreviewStale || !e.target.closest?.('#tmpl-editor') || !document.getElementById('m-label-preview')) return;
+  if (!tmplPreviewStale || !e.target.closest?.('#tmpl-editor, #tmpl-save') || !document.getElementById('m-label-preview')) return;
   // Clicking a placeholder chip inserts into the ZPL and refocuses it: not "done yet".
   if (e.relatedTarget?.closest?.('#m-tzpl-tokens')) return;
   setTimeout(() => { if (document.getElementById('tmpl-editor') && tmplPreviewStale && labelaryOn()) renderTmplModalPreview(); }, 0);
 });
 document.addEventListener('change', e => {
-  if (!e.target.closest?.('#tmpl-editor')) return;
+  if (!e.target.closest?.('#tmpl-editor, #tmpl-save')) return;
   tmplDirty = true;
   if (e.target.id === 'm-tlbl-dpmm' && tmplPreviewStale && labelaryOn()) renderTmplModalPreview();
 });
@@ -5263,7 +5910,7 @@ function markTmplPreviewStale() {
   const img = container?.querySelector('img');
   if (!img) return;
   img.style.opacity = '0.35';
-  if (!container.querySelector('.stale-hint')) container.insertAdjacentHTML('beforeend', '<span class="stale-hint" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:#374151;font-style:normal"><span style="background:rgba(255,255,255,.9);border:1px solid #e5e7eb;border-radius:.25rem;padding:.2rem .5rem;text-decoration:underline dotted">Changed. Renders when you leave the field</span></span>');
+  if (!container.querySelector('.stale-hint')) container.insertAdjacentHTML('beforeend', '<span class="stale-hint" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:#44403c;font-style:normal"><span style="background:rgba(255,255,255,.9);border:1px solid #e7e5e4;border-radius:.25rem;padding:.2rem .5rem;text-decoration:underline dotted">Changed. Renders when you leave the field</span></span>');
 }
 
 /**
@@ -5285,7 +5932,7 @@ async function renderTmplModalPreview() {
   const dpmm    = parseInt(document.getElementById('m-tlbl-dpmm')?.value)     || 12;
 
   if (!rawZpl) {
-    container.innerHTML = '<span style="font-size:.75rem;color:#9ca3af;font-style:italic">Enter ZPL, then click here to render</span>';
+    container.innerHTML = '<span style="font-size:.75rem;color:#a8a29e;font-style:italic">Enter ZPL, then click here to render</span>';
     return;
   }
 
@@ -5294,7 +5941,7 @@ async function renderTmplModalPreview() {
   // Show spinner only when there is no existing image yet.
   container.querySelector('.stale-hint')?.remove();
   const existing = container.querySelector('img');
-  if (!existing) container.innerHTML = '<span style="font-size:.75rem;color:#9ca3af;font-style:italic">Rendering…</span>';
+  if (!existing) container.innerHTML = '<span style="font-size:.75rem;color:#a8a29e;font-style:italic">Rendering…</span>';
 
   try {
     const blob = await labelaryFetch(labelaryUrl(dpmm, w, h, 0), zpl);
@@ -5306,7 +5953,7 @@ async function renderTmplModalPreview() {
       img.src = imgUrl;
       img.style.opacity = '';
     } else {
-      container.innerHTML = `<img src="${imgUrl}" alt="Label preview" style="max-width:100%;border-radius:.25rem;box-shadow:0 1px 3px rgba(0,0,0,.12);border:1px solid #e5e7eb;image-rendering:crisp-edges">`;
+      container.innerHTML = `<img src="${imgUrl}" alt="Label preview" style="max-width:100%;border-radius:.25rem;box-shadow:0 1px 3px rgba(0,0,0,.12);border:1px solid #e7e5e4;image-rendering:crisp-edges">`;
     }
   } catch (e) {
     container.innerHTML = `<span style="font-size:.75rem;color:#ef4444">${esc(e.message)}</span>`;
@@ -5379,7 +6026,7 @@ function renderAuditLog() {
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:0.75rem">
         <thead>
-          <tr style="background:#f9fafb;border-bottom:1px solid #e5e7eb">
+          <tr style="background:#fafaf9;border-bottom:1px solid #e7e5e4">
             <th class="th" style="white-space:nowrap">Timestamp</th>
             <th class="th">Printer</th>
             <th class="th">Printer ID</th>
@@ -5393,7 +6040,7 @@ function renderAuditLog() {
         </thead>
         <tbody>
           ${S.auditLog.map((e, i) => {
-            const bg = i % 2 ? 'background:#f9fafb' : '';
+            const bg = i % 2 ? 'background:#fafaf9' : '';
             const statusCell = e.status === 'success'
               ? `<td class="px-3 py-1.5" style="color:#15803d">✓ OK</td>`
               : e.status === 'partial'
@@ -5404,24 +6051,24 @@ function renderAuditLog() {
             const mode = e.mode || (e.group ? 'bundle' : 'batch');
             const detail = e.group || e.source;
             return `<tr style="${bg}">
-              <td class="px-3 py-1.5" style="white-space:nowrap;color:#6b7280">${esc(fmtTimestamp(e.ts))}</td>
+              <td class="px-3 py-1.5" style="white-space:nowrap;color:#716c6a">${esc(fmtTimestamp(e.ts))}</td>
               <td class="px-3 py-1.5">${esc(e.printer)}</td>
-              <td class="px-3 py-1.5" style="color:#6b7280;white-space:nowrap;font-family:monospace">${esc(e.printerId || '-')}</td>
+              <td class="px-3 py-1.5" style="color:#716c6a;white-space:nowrap;font-family:monospace">${esc(e.printerId || '-')}</td>
               <td class="px-3 py-1.5">${esc(e.template)}</td>
               <td class="px-3 py-1.5" style="white-space:nowrap">${esc(MODE_LABELS[mode] || mode)}</td>
-              <td class="px-3 py-1.5">${detail ? esc(detail) : '<span style="color:#d1d5db">·</span>'}</td>
+              <td class="px-3 py-1.5">${detail ? esc(detail) : '<span style="color:#d6d3d1">·</span>'}</td>
               <td class="px-3 py-1.5 text-center">${e.count}</td>
               ${statusCell}
               <td class="px-3 py-1.5">
                 ${zplText ? `<button type="button" ${uiOn('click', 'toggleAuditZpl', i)}
-                  style="font-size:0.7rem;padding:0.1rem 0.4rem;border:1px solid #d1d5db;border-radius:0.25rem;cursor:pointer;background:#f9fafb"
-                  >▶ View</button>` : '<span style="color:#d1d5db">·</span>'}
+                  style="font-size:0.7rem;padding:0.1rem 0.4rem;border:1px solid #d6d3d1;border-radius:0.25rem;cursor:pointer;background:#fafaf9"
+                  >▶ View</button>` : '<span style="color:#d6d3d1">·</span>'}
               </td>
             </tr>
             <tr id="audit-zpl-${i}" style="display:none">
-              <td colspan="9" style="padding:0.5rem 0.75rem;background:#f8fafc;border-bottom:1px solid #e5e7eb">
+              <td colspan="9" style="padding:0.5rem 0.75rem;background:#fafaf9;border-bottom:1px solid #e7e5e4">
                 <textarea readonly class="zpl-editor"
-                  style="width:100%;height:10rem;border:1px solid #e5e7eb;border-radius:0.25rem;padding:0.5rem;background:white;resize:vertical;display:block"
+                  style="width:100%;height:10rem;border:1px solid #e7e5e4;border-radius:0.25rem;padding:0.5rem;background:white;resize:vertical;display:block"
                   >${esc(zplText)}</textarea>
               </td>
             </tr>`;
@@ -5514,7 +6161,11 @@ const UI_HANDLERS = {
   cloneTemplate: id => cloneTemplate(id),
   cancelEditTemplate: () => cancelEditTemplate(),
   saveTemplate: () => saveTemplate(),
-  saveAsNewTemplate: () => saveTemplate(true),
+  copyServerTemplate: id => copyServerTemplate(id),
+  dzPickImage: replace => dzPickImage(replace === true),
+  dzImgSet: (key, value) => dzImgSet(key, value),
+  dzPickSymbol: key => dzPickSymbol(key),
+  dzSymbolLabel: value => dzSymbolLabel(value),
   deleteTemplate: id => deleteTemplate(id),
   insertTmplToken: tok => insertTmplToken(tok),
   newPrintDraft: kind => newPrintDraft(kind),
@@ -5667,7 +6318,7 @@ function applyModeSelection() {
   if (printMode === 'bundle') { const b = currentBundle(); if (b?.templateId) tmplId = b.templateId; }
   if (ts) {
     if (ts.value === 'new') { save(); return; }
-    if (tmplId && S.templates.some(t => t.id === tmplId)) ts.value = tmplId;
+    if (tmplId && tmplById(tmplId)) ts.value = tmplId;
     else if (ts.value) sel.template = ts.value;          // mode had no template yet: adopt the current one
     S.lastUsed.template = ts.value;
   }
@@ -5689,7 +6340,8 @@ function syncModeUI() {
   ['single', 'batch', 'bundle', 'paste'].forEach(m => document.getElementById(`${m}-pane`).classList.toggle('hidden', printMode !== m));
   document.getElementById('bundle-info-wrap').classList.toggle('hidden', printMode !== 'bundle');
   document.getElementById('print-new-design').classList.toggle('hidden', printMode !== 'single');
-  document.getElementById('print-design').classList.toggle('hidden', printMode !== 'single');
+  placeSinglePrintParts();
+  document.getElementById('single-workspace').classList.toggle('hidden', printMode !== 'single');
   // Section numbers: 1 = template and printer, then the mode's own sections, preview last.
   const own = printMode === 'bundle' ? 3 : printMode === 'paste' || printMode === 'single' ? 2 : 1;
   document.getElementById('step-preview').textContent = own + 2;
@@ -6239,7 +6891,7 @@ function renderPasteGrid() {
   if (!table) return;
 
   const head = `<thead><tr>
-      <th style="width:2.5rem;text-align:right;color:#9ca3af">#</th>
+      <th style="width:2.5rem;text-align:right;color:#a8a29e">#</th>
       ${P.headers.map((h, ci) => {
         const m = P.mapping[ci];
         return `<th class="${m ? 'mapped' : ''}" style="min-width:9rem">
@@ -6540,7 +7192,7 @@ document.getElementById('help-modal').addEventListener('click', e => { if (e.tar
 document.getElementById('scanner-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeScanner(); });
 // Enter in a field of the template editor saves the template (not inside the ZPL textarea).
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.closest?.('#tmpl-editor') && e.target.tagName === 'INPUT') { e.preventDefault(); saveTemplate(); }
+  if (e.key === 'Enter' && e.target.closest?.('#tmpl-editor, #tmpl-save') && e.target.tagName === 'INPUT') { e.preventDefault(); saveTemplate(); }
 });
 </script>
 </body>

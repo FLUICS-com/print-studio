@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'PRINTStudio.html'), 'ut
 const fn = name => { const i = html.indexOf(`function ${name}(`); return html.slice(i, html.indexOf('\n}\n', i) + 3); };
 const { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges } = new Function(
   'const PQ_MAX_PER_LABEL = 10, COPIES_PER_REQUEST = 100;\n' +
-  ['designWidth', 'designWrap', 'designBlock', 'subst', 'labelCopies', 'withCopies', 'apiCopies', 'printChunks', 'labelRanges'].map(fn).join('\n') +
+  ['designWidth', 'monoAdv', 'designWrap', 'designBlock', 'subst', 'labelCopies', 'withCopies', 'apiCopies', 'printChunks', 'labelRanges'].map(fn).join('\n') +
   '\nreturn { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges };')();
 const t = (name, f) => { try { f(); console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
 t('plain value unchanged', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'abc' }), '^FO1,1^FDabc^FS'));
@@ -50,7 +50,7 @@ const checkQr = (src, templates) => t(`QR fields in ${src} have the LA, prefix`,
 checkQr('the default templates', [...html.matchAll(/^\s*"zpl": (".*"),$/gm)].map(m => ({ zpl: JSON.parse(m[1]) })));
 checkQr('the example config', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates);
 // Label designer: design → ZPL
-const { sanitizeDesign, designZpl } = new Function(['sanitizeDesign', 'designWidth', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+const { sanitizeDesign, designZpl } = new Function(['sanitizeDesign', 'imgHeight', 'designWidth', 'monoFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
 const design = (...elements) => sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements, samples: { NAME: 'x' } });
 const last = d => designZpl(d).split('\n').pop();
 t('designer: text', () => assert.equal(last(design({ type: 'text', x: 10, y: 20, data: 'a ${NAME}', size: 25 })), '^FO10,20^A0N,25^FDa ${NAME}^FS'));
@@ -150,4 +150,31 @@ t('designer: words that are too long break after a hyphen first', () => {
   assert.equal(b('A-1 B-2', { block: 100 }), 'A-1|B-2');                 // fits on its own line: kept whole
   assert.equal(b('A-ABCDEFGHIJ'), 'A-|ABCDEF|GHIJ');
   assert.equal(b('- x'), '- x'); assert.equal(b(''), '');
+});
+t('designer: monospace text uses bitmap fonts D / F, snapped heights, wrapped by character count', () => {
+  const d = design({ type: 'text', x: 10, y: 10, data: 'abc', size: 30, font: 'mono' }, { type: 'text', x: 10, y: 60, data: 'xy', size: 36, font: 'mono' });
+  assert.deepEqual([d.elements[0].size, d.elements[1].size], [26, 36]);
+  const z = designZpl(d).split('\n');
+  assert.deepEqual([z[7], z[8]], ['^FO10,10^AFN,26,13^FDabc^FS', '^FO10,60^ADN,36,20^FDxy^FS']);
+  // F at 26: 16 dots per character, so a 100-dot block holds 6 (6 × 16 × 1.04 = 99.8).
+  assert.equal(printed(blockDesign('ABCDEFGHIJKL', { size: 26, block: 100, lines: 3, font: 'mono' }), {}), 'ABCDEF|GHIJKL');
+  assert.match(printedZpl(blockDesign('ABCDEFGHIJKL', { size: 26, block: 100, lines: 3, font: 'mono' }), {}), /\^AFN,26,13\^FDABCDEF/);
+  assert.equal(design({ type: 'text', data: 'a', size: 30 }).elements[0].font, '0');   // proportional stays the default
+});
+t('designer: icons are drawn with ZPL graphics only, unknown icons fall back', () => {
+  const d = design({ type: 'icon', x: 20, y: 30, data: 'clock', size: 48 }, { type: 'icon', x: 0, y: 0, data: 'hourglass', size: 5 });
+  assert.deepEqual([d.elements[1].data, d.elements[1].size], ['calendar', 12]);   // the hourglass is a library symbol now
+  assert.equal(designZpl(d).split('\n')[7], '^FO22,32^GC44,4,B^FS^FO42,41^GB4,14,4,B,0^FS^FO43,52^GB12,4,4,B,0^FS');
+  assert.ok(!/\^GF|\^FD/.test(designZpl(d).split('\n').slice(7).join('')));      // no bitmaps, no field data
+});
+t('designer: images print as ^GFA from their stored dots; bad pictures or dots are dropped', () => {
+  const src = 'data:image/png;base64,iVBORw0KGgo=';
+  const ok = { type: 'img', x: 5, y: 6, size: 10, sw: 20, sh: 4, src, bits: 'FFC0FFC0' };   // 10 × 2 dots, 2 bytes per row
+  const d = design(ok, { ...ok, src: 'data:image/svg+xml;base64,PHN2Zz4=' }, { ...ok, bits: 'FFC0' }, { ...ok, src: 'javascript:alert(1)' });
+  assert.equal(d.elements.length, 1);
+  assert.equal(designZpl(d).split('\n')[7], '^FO5,6^GFA,4,4,2,FFC0FFC0^FS');
+  assert.equal(d.elements[0].rot, 'N');
+  // Library symbols keep their key (for the picker) and the PAO months; unknown keys are dropped.
+  const sy = design({ ...ok, sym: 'opened', label: '24M\nX' }, { ...ok, sym: 'calendar' }, { ...ok, sym: 'evil' });
+  assert.deepEqual(sy.elements.map(e => [e.sym, e.label]), [['opened', '24MX'], [undefined, undefined], [undefined, undefined]]);
 });

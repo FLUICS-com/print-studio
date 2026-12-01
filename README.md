@@ -21,6 +21,8 @@ Everything you configure (API key, templates, bundles, audit log) is stored only
 
 Loaded at runtime from CDNs under their own licenses: Tailwind CSS (MIT), ZXing (Apache-2.0), SheetJS 0.20.3 (Apache-2.0, from cdn.sheetjs.com, pinned with an integrity hash), and only when used bwip-js 4.11.4 (MIT, barcodes in the label designer, from jsDelivr, pinned by hash). The optional label preview uses the Labelary online service (labelary.com); label content is sent there only while the preview is switched on.
 
+Label symbols in the designer: the ISO 7000 graphics 2607 (hourglass), 2497 and 3082 (factory) and the PAO open jar are public domain vector drawings from Wikimedia Commons ([2607](https://commons.wikimedia.org/wiki/File:ISO_7000_-_Ref-No_2607.svg), [2497](https://commons.wikimedia.org/wiki/File:ISO_7000_-_Ref-No_2497.svg), [3082](https://commons.wikimedia.org/wiki/File:ISO_7000_-_Ref-No_3082.svg), [PAO](https://commons.wikimedia.org/wiki/File:PAO-Symbol.svg)), embedded with corner marks removed and cropped.
+
 ## Building the manual PDF
 
 `python3 tools/build_manual_pdf.py docs/manual.md` (needs the `markdown` package, Google Chrome and the FLUICS brand assets, see the script header).

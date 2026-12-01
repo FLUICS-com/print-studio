@@ -40,40 +40,53 @@ Click a card to switch. A fresh installation opens in Single Print with a label 
 
 ### 3.1 Single Print
 
-Single Print is the place to **design a label and print it**, and to prepare label templates for the other modes. The screen is numbered: 1 Label template and printer, 2 Label design, 3 Label content, 4 Preview.
+Single Print is the place to **design a label and print it**, and to prepare label templates for the other modes. It is one workspace: the template choice as a bar at the top, the **label** on the left, and on the right a column with **Print** (values, number of labels, printer, the Labelary preview and the Print button) and **Template** (name and Save). On wide screens the right column stays in view while you scroll, so Print and Save are always next to the label; on phones it follows below the label.
 
 What the design (or the ZPL code) shows is what gets printed, also before it is saved. The audit log then adds *(unsaved)* to the template name.
 
-#### Section 1: Choose or start a label
+#### Choose or start a label
 
 Choose a saved template, or start a new label: **+ New label design** opens an empty label on the canvas, **Paste ZPL** an empty code field for ZPL from elsewhere. Choosing another template, another print mode or Settings, Label templates asks first when there are unsaved changes. Reloading the page drops them without asking.
 
-#### Section 2: Label design
+#### The label
 
-The switch next to the template name changes between **Design** and **ZPL code**.
+The switch at the top of the label changes between **Design** and **ZPL code**. The small **i** next to *Label* explains the canvas.
 
 **Design** shows the label on a canvas:
 
-- **Label size**: the FLUICS label sizes with the label types they fit, or **Own size…** with width, height and margin. The GHS labels (Type 6 and 7) are upright, because they run through the printer with the narrow side across; rotate elements to read along the long side.
-- **+ Text, + QR code, + DataMatrix, + Code 128** add an element. Drag it to move it, drag the blue corner to resize it, use the arrow keys to move it by 1 dot (with Shift by 10), Delete to remove it, **Undo** (Ctrl+Z / Cmd+Z) to step back.
-- The fields next to the canvas change the selected element: content, position, size, rotation (not for QR codes). Click a placeholder such as `${NAME}` to insert it; anything you write as `${…}` becomes a placeholder. 300 dots are 25.4 mm.
+- **Label size** (the first dropdown of the toolbar): the FLUICS label sizes with the label types they fit, or **Own size…** with width, height and margin. The GHS labels (Type 6 and 7) are upright, because they run through the printer with the narrow side across; rotate elements to read along the long side.
+- **+ Text, + QR code, + DataMatrix, + Code 128** add an element. Drag it to move it, drag the blue corner to resize it, use the arrow keys to move it by 1 dot (with Shift by 10), Delete to remove it, the undo arrow (Ctrl+Z / Cmd+Z) to step back.
+- The fields below the canvas change the selected element: content, position, size, rotation (not for QR codes). Click a placeholder such as `${NAME}` to insert it; anything you write as `${…}` becomes a placeholder. 300 dots are 25.4 mm.
+- **Font** of a text element: **Proportional** (the printer's scalable font, the default) or **Monospace**, where every character is equally wide, for example for IDs that should line up. Monospace uses the printer's built-in fixed-width fonts, which come in fixed heights (18, 26, 36, 52, 54, 72, 78 … dots): the nearest one to the entered font height is used and shown. On the canvas a similar font stands in, set to the printer's character width.
+- **+ Icon** adds a label symbol. Choose it in the panel below the canvas:
+    - **Hourglass**: use by / best before date (ISO 7000-2607; on cosmetics in the EU, Regulation 1223/2009, for products that keep 30 months or less).
+    - **Calendar** and **Clock**: date and time.
+    - **Factory, outline**: date of manufacture (ISO 7000-2497). **Factory, filled**: manufacturer (ISO 7000-3082), next to name and address.
+    - **Open jar**: period after opening (PAO) on cosmetics that keep longer than 30 months. The months are printed inside the jar, for example *12M*; enter them under *Months in the jar*. Use a width of at least 60 dots so the number stays readable.
+    - The ISO symbols and the jar are the public domain drawings from Wikimedia Commons, printed as dots like an image (they cannot be rotated); thin lines are widened a little at small sizes so they print without gaps. Calendar and clock are drawn with the printer's own lines and circles and can be rotated. Set the width in dots (40 dots are 3.4 mm).
+    - Put the date or text next to the symbol as a text element, for example `${DATE}`. A symbol alone is not always enough: on food in Germany the words *mindestens haltbar bis* must be printed, not only the hourglass.
+- **+ Image** adds a picture from a file (PNG, JPEG, GIF, WebP or SVG), for example a logo or licensed ISO symbols. It is printed as black and white dots (ZPL `^GF`), and the canvas shows exactly these dots. **Width (dots)** sets the size (the height follows the picture; dragging the blue corner works too), **Black below** sets the grey value below which a dot prints black (higher makes it darker; coloured areas may turn black or white). **Replace picture…** keeps size and position. The picture is stored with the template, which makes it larger, and images cannot be rotated. Use pictures with clear contrast, and check small ones with a test print.
 - **Text blocks**: with a **Block width** above 0, text wraps inside the block, at spaces, in long words after a hyphen and otherwise anywhere, with the chosen alignment. PRINT Studio breaks the lines itself when printing. If the text needs more than **Max. lines**, the label is refused with a message instead of being cut off.
 - The **dotted line** is the recommended margin. Elements may cross it, a warning then says that parts near the edge can be cut off. A QR code can start 10 dots below the label edge at the highest.
 - The canvas is drawn in your browser, nothing is sent out. The printer's own font differs slightly: check every design with a test print, and that all codes scan. A DataMatrix code cannot contain a backtick character.
 
 Designs are made for 300 dpi printers.
 
-**ZPL code** shows the code the design produces, or the code of a template written in ZPL. You can change it and print it as shown. Next to the code the label is rendered by Labelary, if the rendered preview is switched on (see 3.5). Set width, height and resolution below it; they are used for the preview.
+**ZPL code** shows the code the design produces, or the code of a template written in ZPL. You can change it and print it as shown. Set width, height and resolution below it; they are used for the preview in the Print column.
 
 - The designer can only open its own designs. After changing the code by hand, going back to **Design** asks whether to start with an empty design, and saving keeps the code without a design.
-- **Pasted ZPL** may contain `^XA` and `^XZ`, they are removed. Code with more than one label is refused. Commands that can change the printer or its stored data (for example `^JUS`) are named in a warning. Every `${NAME}` becomes a row under Label content. The printer settings (`^MT`, `^MD`, `^PR`, `^PW`, `^LH`) are printed as pasted: add those of your other templates if they are missing.
+- **Pasted ZPL** may contain `^XA` and `^XZ`, they are removed. Code with more than one label is refused. Commands that can change the printer or its stored data (for example `^JUS`) are named in a warning. Every `${NAME}` becomes a field under Print. The printer settings (`^MT`, `^MD`, `^PR`, `^PW`, `^LH`) are printed as pasted: add those of your other templates if they are missing.
 - In pasted ZPL, a word that is wider than its `^FB` text block is split by the printer, which can print an extra character there (seen as ð on a FLUICS printer). Designed labels avoid this.
 
-**Saving.** A new label has **Save template**. A saved one has **Save changes** (overwrites it) and **Save as new template** (keeps it and adds a new one). Saved templates are available in all print modes; **Save and use in** Paste to Print, Batch Print or Label Bundles saves and takes you there with the label selected (Label Bundles starts a new bundle). **Discard changes** goes back to the saved state. Copying, sorting and deleting templates is done under Settings, Label templates.
+#### Template: name and saving
 
-#### Section 3: Label content
+The **Template** box in the right column holds the name and **one Save button**. A new label has **Save template**. For a saved one it says **Update template** (overwrites it) while the name is unchanged, and **Save as new template** (keeps it and adds a new one) as soon as you change the name. Renaming a template is done under Settings, Label templates. Saved templates are available in all print modes; the **⋯** menu next to it offers **Save and use in** Paste to Print, Batch Print or Label Bundles, which saves and takes you there with the label selected (Label Bundles starts a new bundle). **Discard** goes back to the saved state. Copying, sorting and deleting templates is done under Settings, Label templates.
 
-One row per placeholder of the label, text or date; the values appear on the canvas while you type and are remembered. **Identical labels** prints the label 1 to 10 times (`^PQ`); for more, use Batch Print. Leave it empty to use the number in the ZPL code, if there is one, otherwise 1. The field empties itself when you change the label or the print mode.
+#### Print
+
+One field per placeholder of the label, named after it (*Name* for `${NAME}`; hover the name to see the placeholder). The small switch on the right of each name changes between text and date. The values appear on the canvas while you type and are remembered. **Identical labels** prints the label 1 to 10 times (`^PQ`); for more, use Batch Print. Leave it empty to use the number in the ZPL code, if there is one, otherwise 1. The field empties itself when you change the label or the print mode.
+
+Below follow the **printer**, the **Labelary preview** and **Print label** / **Save as PDF**. The Labelary picture is a second, independent check: the canvas is drawn in your browser and only approximates the printer, Labelary renders the actual ZPL (see 3.5).
 
 ### 3.2 Paste to Print
 
@@ -197,6 +210,8 @@ API key and base URL of the FLUICS PRINT API; **Save and load printers** stores 
 **Edit ZPL with care.** The template is sent to the printer as is. Keep the printer settings in the template (`^MT`, `^MD`, `^PR`, `^PW`, `^MU`: media type, darkness, speed, width, units) as delivered with your printer setup; changing them can spoil labels or misalign the printer. Check every change in the preview. Usage is under your own responsibility. If you need a new or adapted template, write to support@fluics.com or order one at https://fluics.com/product/custom-template/. Labels and ribbons for the FLUICS printers: https://fluics.com/labels.
 
 A template is the ZPL code of one label plus its size (width, height, printer resolution); templates made in the designer also keep their design and open on the canvas (see 3.1). To learn ZPL, the Learning ZPL box at the top of the Label templates section and the template editor link to Labelary's [introduction with examples](https://labelary.com/zpl.html), the [Labelary online viewer](https://labelary.com/viewer.html) to try code, and Zebra's [ZPL programming guide](https://docs.zebra.com/us/en/printers/software/zpl-pg.html) with the complete command reference. Write `${NAME}` where a value should be printed. Below the ZPL editor all placeholders are listed: the ones used in this template first, then the ones used in your other templates; **click a placeholder to insert it at the cursor**. Two names have a built-in role, shown as a small hint on the chip: the date placeholder (*date picker*) opens as a date row and the counter placeholder (*counter*) as a running number. Every placeholder of a saved template is offered in the dropdowns of Single Print, Batch Print, Label Bundles and Paste to Print. The ↑ ↓ buttons on each template card change the order of the templates, which is the order of the template dropdowns.  Do not include `^XA` and `^XZ`, the API adds them. Every template card in the overview shows a rendered image of the template (placeholders printed as `${…}`); while the rendered preview is off, click the box to switch it on.
+
+**Templates on the print server.** Templates that FLUICS stored for your API key on the print server are loaded together with the printers (**Save and load printers**, ↻). They are listed below your own templates under **On the print server** with a lock, and in the template dropdowns of all print modes under *Print server (read-only)*. They print like your own templates, but cannot be changed or deleted here: **Copy to my templates** adds an editable copy to your templates, the original on the server stays as it is. They are not part of Export or Private backup, because they belong to the API key; removing the API key removes them from the app. If FLUICS set a printer to print only its recommended templates, other templates are refused on that printer with a message naming the allowed ones.
 
 **Edit** opens the editor right inside the template's card (name, size, resolution, design or ZPL code, placeholders, preview); **Save template** stores it, **Cancel** or **Close editor** closes it. One template is edited at a time: if you open another one or leave the section with unsaved changes, the app asks first. **Clone** makes a copy right below the original, named *… (copy)*, and opens it in the editor: rename it and change what differs, the original stays untouched. **+ Add Template** opens an empty editor at the top of the list. The editor renders the layout once when it opens and again when you leave a field you changed or click the preview box; while you type, the image is only dimmed.
 

@@ -195,6 +195,40 @@ const clickHandler = (name, nth = 0) => {
   clickHandler('saveTemplate'); await wait(100);
   check('Add Template saves at the top of the list', S().templates[0].name === 'Brand new' && !$('tmpl-editor'));
 
+  // Single Print: one Save button, a new name adds a template and keeps the old one.
+  w.closeSettings(); await wait(80); w.setPrintMode('single'); await wait(150);
+  w.newPrintDraft('design'); await wait(150);
+  $('m-tname2').value = 'Single A'; $('m-tname2').dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('a new label says Save template', $('dz-save').textContent === 'Save template');
+  clickHandler('saveTemplate'); await wait(150);
+  const n0 = S().templates.length, idA = S().templates[0].id;
+  check('there is no second save button', !document.querySelector('[data-onclick="saveAsNewTemplate"]') && $('dz-save').textContent === 'Update template');
+  $('m-tname2').value = 'Single B'; $('m-tname2').dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('a changed name says Save as new template', $('dz-save').textContent === 'Save as new template');
+  clickHandler('saveTemplate'); await wait(150);
+  check('the new name is added, the old template stays', S().templates.length === n0 + 1 && S().templates[0].name === 'Single B' && S().templates.find(x => x.id === idA)?.name === 'Single A');
+
+  // Print server templates: loaded with the printers, read-only, copyable.
+  const realFetch = w.fetch;
+  w.fetch = async url => new w.Response(JSON.stringify(/get_printers_list/.test(url)
+    ? [{ LID: 'P1', serviceName: 'Lab', templatesCommon: ['abc-1'], useOnlyCommonTemplates: true }]
+    : /get_templates/.test(url) ? [{ id: 'abc-1', comment: 'Server label', language: 'ZPL', dpmm: '12dpmm', width: 1, height: 0.5, template: '^XA^FO20,20^FD${SRV}^FS^XZ', keys: { SRV: 'Sample' } }, { id: 'g1', language: 'GEPL', template: 'x' }] : {}), { status: 200 });
+  S().settings.apiKey = 'TESTKEY0001';
+  await w.loadPrinters(); await wait(200);
+  const srvOpt = $('template-select').querySelector('optgroup option');
+  check('server templates are listed read-only, GEPL left out', srvOpt?.value === 'srv-abc-1' && w.eval('serverTemplates').length === 1);
+  check('server templates are not stored in the configuration', !JSON.stringify(S()).includes('Server label'));
+  w.setPrintMode('single'); await wait(100);
+  $('template-select').value = 'srv-abc-1'; w.onTemplateSelect(); await wait(150);
+  check('Single Print shows it read-only with Copy', !$('m-tzpl') && /Copy to my templates/.test($('print-editor').textContent) && w.currentTemplate().zpl === '^FO20,20^FD${SRV}^FS');
+  $('template-select').value = S().templates[0].id; w.onTemplateSelect(); await wait(150);
+  $('printer-select').value = 'P1';
+  check('a printer limited to its templates refuses others', /only prints its print server templates/.test(w.printerTemplateBlock('P1', w.currentTemplate())));
+  w.copyServerTemplate('srv-abc-1'); await wait(150);
+  check('Copy adds an editable copy to the own templates', S().templates[0].name === 'Server label' && S().templates[0].zpl.includes('${SRV}') && !S().templates[0].server);
+  w.fetch = realFetch;
+
+  localStorage.removeItem('lr_server_templates');
   localStorage.removeItem('lr_state');
   const failed = results.filter(r => !r).length;
   document.getElementById('summary').innerHTML = failed

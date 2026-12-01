@@ -536,19 +536,25 @@
     },
     {
       "id": "799dc0f7-2ce3-4161-b01c-94f6e0014adb",
-      "name": "Sample Preparation",
+      "name": "Sample preparation",
       "items": [
         {
           "id": "74f21cba-4ed6-4abe-a797-5385ae61c95d",
-          "count": 3,
-          "value": "Serum",
+          "count": 2,
+          "value": "Lysate",
           "token": "TYPE"
         },
         {
           "id": "a5aecfe5-fc0d-4e4c-9c81-c94723e2fa2e",
           "token": "TYPE",
-          "value": "Plasma",
+          "value": "Supernatant",
           "count": 2
+        },
+        {
+          "id": "3b1f6a2e-7c41-4d0a-9e57-2f8c1d6b9a04",
+          "token": "TYPE",
+          "value": "Pellet",
+          "count": 1
         }
       ],
       "counter": {
@@ -571,7 +577,7 @@
           {
             "token": "TYPE",
             "kind": "static",
-            "value": "Visit #1",
+            "value": "Prep",
             "date": "",
             "start": 1,
             "digits": 1,
@@ -599,7 +605,7 @@
           {
             "token": "NAME",
             "kind": "static",
-            "value": "Analysis",
+            "value": "Project Alpha",
             "date": "",
             "start": 1,
             "digits": 1,
