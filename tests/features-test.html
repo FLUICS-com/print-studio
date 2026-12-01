@@ -164,6 +164,65 @@ const clickHandler = (name, nth = 0) => {
   w.setPrintMode('single'); await wait(100);
   check('range is cleared on mode change and hidden for one label', $('print-range').value === '' && $('print-range-row').classList.contains('hidden'));
 
+  // ── One workspace for every mode: the Print column on the right holds printer, picture and Print ──
+  for (const m of ['paste', 'batch', 'bundle', 'single']) {
+    w.setPrintMode(m); await wait(120);
+    const pane = $('single-pane');
+    check(`${m}: printer, picture and Print button are in the Print column`, !pane.classList.contains('hidden') && pane.contains($('printer-field')) && pane.contains($('preview-visual-pane')) && pane.contains($('print-btn')));
+    check(`${m}: table of labels only in Batch Print and Label Bundles`, $('preview-section').classList.contains('hidden') === (m === 'single' || m === 'paste') && $('single-only').classList.contains('hidden') === (m !== 'single'));
+  }
+  w.setPrintMode('paste'); await wait(120);
+  { const d = w.document.createElement('select'); d.innerHTML = w.pasteMappingOptions('');
+    const offered = [...d.options].map(o => o.value).filter(Boolean);
+    const mine = w.templateTokens(w.currentTemplate());
+    check('column dropdown offers only the placeholders of the selected template', offered.length === mine.length && offered.every(t => mine.includes(t)) && w.allTemplateTokens().length > mine.length);
+    d.innerHTML = w.pasteMappingOptions('NOT_HERE_XYZ');
+    check('Paste to Print has no Copies target', !/Copies/.test(w.pasteMappingOptions('')));
+    check('a choice outside the template is not offered unless already set', !/NOT_HERE_XYZ/.test(w.pasteMappingOptions('')) ); }
+  w.setPrintMode('batch'); await wait(120);
+  check('the template bar lists the placeholders the template expects', w.templateTokens(w.currentTemplate()).every(t => $('tmpl-tokens').textContent.includes('${' + t + '}')) && !$('tmpl-tokens').classList.contains('hidden'));
+  w.setPrintMode('single'); await wait(120);
+  check('Single Print shows no Expects line (its rows list them)', $('tmpl-tokens').classList.contains('hidden'));
+  { const P = w.pasteState(); P.headers = ['A']; P.mapping = [null]; P.rows = [['x'], [''], ['y']]; w.renderPastePane(); await wait(80);
+    check('paste grid # shows label numbers, empty rows a dash', ['prow-0', 'prow-1', 'prow-2'].map(id => $(id)?.textContent).join() === '1,·,2'); }
+  { w.setPrintMode('single'); await wait(120); w.newPrintDraft('design'); await wait(150);
+    const d = w.eval('dz'); w.dzAdd('text'); w.dzAdd('qr'); await wait(50);
+    const [a, b] = d.elements.slice(-2), ax = a.x, bx = b.x;
+    w.dzSelectIds([a.id, b.id]); w.renderDzProps();
+    check('several elements can be selected', w.dzSelectedAll().length === 2 && /2 elements selected/.test($('dz-props').textContent));
+    $('dz-svg').focus(); $('dz-svg').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
+    check('arrow keys move the selected elements together', a.x === ax + 10 && b.x === bx + 10);
+    const n = d.elements.length; w.dzDuplicate();
+    check('Duplicate copies every selected element and selects the copies', d.elements.length === n + 2 && w.dzSelectedAll().every(e => e.id !== a.id && e.id !== b.id) && d.elements.at(-1).type === b.type);
+    w.dzDelete();
+    check('Delete removes all selected elements', d.elements.length === n);
+    w.dzAdd('box'); const shBox = d.elements.at(-1); w.dzSelectIds([shBox.id]); w.dzSet('ink', 'X'); w.dzSet('fill', '1');
+    check('a filled inverting box prints as ^FR^GB', new RegExp('\\^FO' + shBox.x + ',' + shBox.y + '\\^FR\\^GB150,80,80,B,0\\^FS').test(w.designZpl(d)));
+    w.dzAdd('line'); const shLine = d.elements.at(-1); w.dzSelectIds([shLine.id]); w.dzSet('dir', 'd');
+    check('a diagonal line prints as ^GD', /\^GD200,80,4,B,L\^FS/.test(w.designZpl(d)));
+    check('boxes and lines survive the import check', w.sanitizeDesign(JSON.parse(JSON.stringify(d))).elements.filter(e => e.type === 'box' || e.type === 'line').length === 2);
+    w.eval('tmplDirty = false'); w.leaveTemplateEditor(); }
+  { const t4 = S().templates.find(t => /Type 4/.test(t.name));
+    w.eval("shopData = SHOP_SNAPSHOT; shopKey = ''");   // the built-in data, so the checks do not depend on the live shop
+    $('template-select').value = t4.id; w.onTemplateSelect(); await wait(150); w.eval("shopKey = ''"); w.renderShop();
+    const cards = [...w.document.querySelectorAll('#shop-section .shop-card')];
+    check('the shop section lists printers, labels and ribbons', cards.length === w.eval('SHOP_SNAPSHOT').products.length && cards.every(a => a.target === '_blank' && /^https:\/\/fluics\.com\//.test(a.href)));
+    const groups = [...w.document.querySelectorAll('#shop-section .shop-group')];
+    check('printer first, then one group per ribbon: its ribbon, then its labels', /Printer/i.test(groups[0].textContent) && groups.slice(1).every(g => /Print ribbon Type R2[01]/.test(g.querySelector('.shop-card').textContent)) && groups.length === 3);
+    check('groups: Cryo-proof labels (R20) before Solvent resistant labels (R21)', /Cryo-proof labels/.test(groups[1].firstElementChild.textContent) && /R20/.test(groups[1].querySelector('.shop-card').textContent) && /Solvent resistant labels/.test(groups[2].firstElementChild.textContent));
+    const g4 = groups[2].querySelectorAll('.shop-card');
+    check('labels for the selected template come first, in the group of their ribbon', /R21/.test(g4[0].textContent) && /Label Type 4/.test(g4[1].textContent) && /Fits this template/.test(g4[1].textContent) && /1 ribbon R21 per 2 rolls/.test(g4[1].textContent));
+    const cc = $('shop-connect');
+    check('FLUICS CONNECT comes last, after RAPID LABEL, with a demo invitation', !!cc && cc.previousElementSibling?.id === 'shop-rapid' && [...cc.querySelectorAll('a')].some(a => /Book an online demo/.test(a.textContent) && a.href === 'https://fluics.com/book-a-demo/'));
+    const live = w.shopFromStore([{ id: 43080, name: 'Label &#8220;new&#8221; Type 1', description: '<p>1 ribbon roll Type R20 for 5 label rolls</p>', permalink: 'https://fluics.com/product/x/', prices: { price: '4650', currency_minor_unit: 2, currency_code: 'EUR' }, price_html: '<span class="uom">/1000 labels</span>', images: [{ thumbnail: 'https://fluics.com/i.png' }] }]);
+    check('live shop data: current name (decoded), price, pack size and ribbon; products gone from the shop left out', live.products.length === 1 && live.products[0].name === 'Label \u201cnew\u201d Type 1' && live.products[0].price === '46.50' && live.products[0].unit === '1000 labels' && live.products[0].ribbon === 'R20' && live.products[0].perRibbon === 5 && live.products[0].labelType === 1 && !!live.connect);
+    check('RAPID LABEL is always shown, right above CONNECT', !!$('shop-rapid') && $('shop-rapid').nextElementSibling?.id === 'shop-connect' && [...$('shop-rapid').querySelectorAll('a')].some(a => a.href === 'https://rapid.fluics.com/app'));
+    check('CONNECT has a Learn more link', [...$('shop-connect').querySelectorAll('a')].some(a => /Learn more about FLUICS CONNECT/.test(a.textContent) && a.href === 'https://fluics.com/'));
+    const bad = w.sanitizeShop({ products: [{ name: 'x', url: 'javascript:alert(1)' }, { name: 'ok', url: 'https://fluics.com/p/', image: 'http://x/y.png', price: '1<b>' }] });
+    check('feed data: only https links and pictures, plain prices', bad.products.length === 1 && bad.products[0].image === '' && bad.products[0].price === ''); }
+  check('name hint: a type that no longer fits the size gets a corrected name', w.suggestedName('Type 4 Labels (x)', { w: 300, h: 150 }) === 'Type 1 Labels (x)' && w.suggestedName('Type 4 Labels', { w: 600, h: 300 }) === '' && w.suggestedName('Freezer box', { w: 300, h: 150 }) === '' && w.suggestedName('Type 4', { w: 333, h: 150 }) === '');
+  check('the three data modes are one group', $('tab-paste').parentElement === $('tab-bundle').parentElement && $('tab-single').parentElement !== $('tab-paste').parentElement);
+
   // ── Template manager (Settings): preview only; editing happens in Single Print ──
   w.openSettings('templates'); await wait(200);
   check('there is no pop-up editor any more', !$('modal'));

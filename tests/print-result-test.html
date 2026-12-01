@@ -157,6 +157,26 @@ function loadApp() {
   await w.printLabels();
   check('requests hold at most 100 copies', requests.map(r => r.length).join() === '50,50,20', requests.map(r => r.length).join());
 
+  // 6b. Single Print: more than 10 identical labels are sent like Batch Print, one label with one copy each.
+  requests.length = 0;
+  labels = make(1);
+  w.eval("printMode = 'single'");
+  w.document.getElementById('single-copies').value = '25';
+  await w.printLabels();
+  w.syncPrintButton();
+  check('from 20 identical labels on, a hint points to Batch Print', /Batch Print/.test(w.document.getElementById('single-copies-hint').textContent));
+  check('25 identical labels go out as 25 labels of one copy, in one request', requests.length === 1 && requests[0].length === 25 && requests[0].every(l => /\^PQ1$/.test(l.data)), requests.map(r => r.length).join() + ' ' + status());
+  requests.length = 0;
+  w.document.getElementById('single-copies').value = '7';
+  await w.printLabels();
+  check('up to 10 identical labels stay one label with ^PQ', requests.length === 1 && requests[0].length === 1 && /\^PQ7$/.test(requests[0][0].data), status());
+  w.document.getElementById('single-copies').value = '101';
+  requests.length = 0;
+  await w.printLabels();
+  check('more than 100 identical labels are refused', requests.length === 0 && /1 to 100 identical labels/.test(status()), status());
+  w.document.getElementById('single-copies').value = '';
+  w.eval("printMode = 'batch'");
+
   // 7. A value with ^ in a command parameter is refused.
   requests.length = 0;
   labels = [{ NAME: 'x', N: '1^PQ99' }];

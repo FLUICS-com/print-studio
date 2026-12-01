@@ -44,13 +44,13 @@ t('labelRanges', () => assert.equal(labelRanges([0, 1, 2, 5, 7, 8]), '1-3, 6, 8-
 const qrFields = z => [...z.matchAll(/\^BQ[^^]*\^FD(.*?)\^FS/g)].map(m => m[1]);
 const checkQr = (src, templates) => t(`QR fields in ${src} have the LA, prefix`, () => {
   const fields = templates.flatMap(x => qrFields(x.zpl));
-  assert.ok(fields.length >= 3);
+  assert.ok(fields.length >= 2)   // Type 1 (qr code) and Type 12; Type 4 is the symbol showcase without a QR code;
   fields.forEach(f => assert.match(f, /^[HQML][AM],/));
 });
 checkQr('the default templates', [...html.matchAll(/^\s*"zpl": (".*"),$/gm)].map(m => ({ zpl: JSON.parse(m[1]) })));
 checkQr('the example config', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates);
 // Label designer: design → ZPL
-const { sanitizeDesign, designZpl } = new Function(['sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'designWidth', 'monoFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+const { sanitizeDesign, designZpl } = new Function(['sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'designWidth', 'monoFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
 const design = (...elements) => sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements, samples: { NAME: 'x' } });
 const last = d => designZpl(d).split('\n').pop();
 t('designer: text', () => assert.equal(last(design({ type: 'text', x: 10, y: 20, data: 'a ${NAME}', size: 25 })), '^FO10,20^A0N,25^FDa ${NAME}^FS'));
@@ -209,4 +209,52 @@ t('designer: images are compressed (Zebra ASCII) and turned in 90 degree steps',
   // 8 x 2 dots, left half of the top row black; turned clockwise: 2 x 8, right column black in the top 4 rows
   assert.equal(img('F000', 8, 2, 'R'), '^FO0,0^GFA,8,8,1,4,:::,:::^FS');
   assert.equal(img('F000', 8, 2, 'I'), '^FO0,0^GFA,2,2,1,,0!^FS');
+});
+
+// ZPL from elsewhere into the designer (best effort, with a list of what was left out).
+const { gfaCompress: gC, gfaDecompress, zplToDesign } = new Function(['gfaCompress', 'gfaDecompress', 'zplToDesign'].map(fn).join('\n') + '\nreturn { gfaCompress, gfaDecompress, zplToDesign };')();
+t('^GFA decompression undoes the compression', () => {
+  const bpr = 4, hex = '00000000FFFFFFFF0F0F0F0F0F0F0F0F00FF00FF000000000000000080000001';
+  assert.equal(gfaDecompress(gC(hex, bpr), bpr, hex.length / 2), hex);
+  assert.equal(gfaDecompress(hex, bpr, hex.length / 2), hex);   // plain hex too
+});
+t('foreign ZPL: texts, ^LH, ^FB, ^FH and size are taken over', () => {
+  const r = zplToDesign('^XA^PW400^LL200^LH10,5^FO20,30^A0N,40^FB300,2,0,C^FH_^FDa_C2_B0b^FS^XZ', 300, 150);
+  assert.equal(r.design.w, 400); assert.equal(r.design.h, 200);
+  const e = r.design.elements[0];
+  assert.deepEqual([e.type, e.x, e.y, e.size, e.block, e.lines, e.align, e.data], ['text', 30, 35, 40, 300, 2, 'C', 'a°b']);
+  assert.deepEqual(r.lost, []);
+});
+t('foreign ZPL: barcodes, boxes, lines and ^FR', () => {
+  const r = zplToDesign('^FO10,10^BQN,2,5^FDQA,${X}^FS^FO50,50^BY3^BCN,80,N^FD123^FS^FO0,0^GB100,50,50^FS^FO0,60^GB200,4,4^FS^FO5,5^FR^GB40,40,3,B,8^FS^FO0,0^GD50,40,3,B,L^FS', 300, 150);
+  const k = r.design.elements.map(e => [e.type, e.size || e.w, e.dir || e.fill || '', e.ink || ''].join(':'));
+  assert.deepEqual(k, ['qr:5::', 'c128:3::', 'box:100:1:B', 'line:200:h:B', 'box:40::X', 'line:50:d:B']);
+  assert.equal(r.design.elements[0].data, '${X}'); assert.equal(r.design.elements[0].y, 20);   // the designer draws QR 10 dots higher
+});
+t('foreign ZPL: unknown parts are listed, not dropped silently', () => {
+  const r = zplToDesign('^FO1,1^BEN,40^FD123^FS^PQ3^XGE:LOGO.GRF^FS~SD20^FO1,1^ADN,36,20^FDok^FS', 300, 150);
+  assert.ok(r.lost.some(x => /\^BE/.test(x)) && r.lost.some(x => /\^PQ/.test(x)) && r.lost.some(x => /\^XG/.test(x)) && r.lost.some(x => /~SD/.test(x)));
+  assert.deepEqual(r.design.elements.map(e => [e.type, e.font]), [['text', 'mono']]);
+});
+
+// Tailwind is built into the file (tools/build_css.py); a class without CSS means the build was not run.
+t('Tailwind CSS is built in, no CDN', () => {
+  assert.ok(!/cdn\.tailwindcss\.com/.test(html));
+  const css = (/<style id="tailwind-css">([\s\S]*?)<\/style>/.exec(html) || [])[1] || '';
+  assert.ok(css.length > 5000 && /tailwindcss v3\.4\.17 \| MIT License/.test(css));
+});
+t('every class used in the markup has CSS (run tools/build_css.py after adding classes)', () => {
+  const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
+  // Markers the code uses to find elements (no styling), and 'uom', a class of the shop's price HTML that is parsed.
+  const own = new Set(['bundle-item-range', 'counter-example', 'labelary-on-link', 'settings-section', 'shop-card', 'shop-group', 'stale-hint', 'group', 'uom']);
+  const esc = c => c.replace(/,/g, '\\2c ').replace(/[^a-zA-Z0-9_\\ -]/g, ch => '\\' + ch);   // as Tailwind escapes selectors
+  const missing = new Set();
+  // Inside \${…} only the quoted strings are class names; the rest is code.
+  const words = v => v.replace(/\$\{([^{}]*)\}/g, (x, expr) => ' ' + [...expr.matchAll(/'([^']*)'/g)].map(q => q[1]).join(' ') + ' ').split(/\s+/);
+  for (const m of html.matchAll(/class="([^"]*)"/g)) for (let c of words(m[1])) {
+    c = c.replace(/^['`]+|['`]+$/g, '');
+    if (!/^-?[a-z][a-z0-9:_\-\[\]()\/#.,%]*$/.test(c) || own.has(c)) continue;   // class-shaped words only, not code inside ${…}
+    if (!styles.includes('.' + esc(c))) missing.add(c);
+  }
+  assert.deepEqual([...missing], []);
 });
