@@ -31,7 +31,7 @@
        0.20.3 fixes CVE-2023-30533 and CVE-2024-22363; newer releases are only on cdn.sheetjs.com, the hash pins the file. -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
   <style>
-    .zpl-editor { font-family: 'Courier New', monospace; font-size: 12px; }
+    .zpl-editor, .tpl-code { font-family: 'Courier New', monospace; font-size: 12px; }
     .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
     .scrollbar-hide::-webkit-scrollbar { display: none; }
     /* Print mode selector */
@@ -125,7 +125,7 @@
     <nav class="mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2 px-4 sm:px-6 py-3" style="max-width:72rem" aria-label="Print mode">
       <button type="button" onclick="setPrintMode('single')" id="tab-single" class="mode-card">
         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
-        <span class="min-w-0"><span class="mode-title">Single Print</span><span class="mode-hint">One label, right now</span></span>
+        <span class="min-w-0"><span class="mode-title">Single Print &amp; Designer</span><span class="mode-hint">Design templates, print one label</span></span>
       </button>
       <button type="button" onclick="setPrintMode('paste')" id="tab-paste" class="mode-card">
         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M3 14h18M10 6v12M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z"/></svg>
@@ -734,8 +734,8 @@
 </tbody>
 </table>
 <p>Click a card to switch. A fresh installation opens in Single Print with a label design you can change or print right away; afterwards the last used mode is remembered.</p>
-<h3>3.1 Single Print</h3>
-<p>Single Print is the place to <strong>design a label and print it</strong>, and to prepare label templates for the other modes. It is one workspace: the template choice as a bar at the top, the <strong>label</strong> on the left, and on the right a column with <strong>Print</strong> (values, number of labels, printer, the Labelary preview and the Print button) and <strong>Template</strong> (name and Save). On wide screens the right column stays in view while you scroll, so Print and Save are always next to the label; on phones it follows below the label.</p>
+<h3>3.1 Single Print &amp; Designer</h3>
+<p>Single Print &amp; Designer (the first card) is the place to <strong>design label templates and print a single label</strong>; all templates are created and changed here, for every print mode. It is one workspace: the template choice as a bar at the top, the <strong>label</strong> on the left, and on the right a column with <strong>Print</strong> (values, number of labels, printer, the Labelary preview and the Print button) and <strong>Template</strong> (name and Save). On wide screens the right column stays in view while you scroll, so Print and Save are always next to the label; on phones it follows below the label.</p>
 <p>What the design (or the ZPL code) shows is what gets printed, also before it is saved. The audit log then adds <em>(unsaved)</em> to the template name.</p>
 <h4>Choose or start a label</h4>
 <p>Choose a saved template, or start a new label: <strong>+ New label design</strong> opens an empty label on the canvas, <strong>Paste ZPL</strong> an empty code field for ZPL from elsewhere. Choosing another template, another print mode or Settings, Label templates asks first when there are unsaved changes. Reloading the page drops them without asking.</p>
@@ -744,18 +744,20 @@
 <p><strong>Design</strong> shows the label on a canvas:</p>
 <ul>
 <li><strong>Label size</strong> (the first dropdown of the toolbar): the FLUICS label sizes with the label types they fit, or <strong>Own size…</strong> with width, height and margin. The GHS labels (Type 6 and 7) are upright, because they run through the printer with the narrow side across; rotate elements to read along the long side.</li>
-<li><strong>+ Text, + QR code, + DataMatrix, + Code 128</strong> add an element. Drag it to move it, drag the blue corner to resize it, use the arrow keys to move it by 1 dot (with Shift by 10), Delete to remove it, the undo arrow (Ctrl+Z / Cmd+Z) to step back.</li>
+<li><strong>+ Text, + QR code, + DataMatrix, + Code 128</strong> (and + Icon, + Image) add an element: drag a button onto the label to place the element there (a click only shows this hint; with the keyboard, Enter adds it at the top left). Drag it to move it, drag the blue corner to resize it, use the arrow keys to move it by 1 dot (with Shift by 10), Delete to remove it, the undo arrow (Ctrl+Z / Cmd+Z) to step back.</li>
 <li>The fields below the canvas change the selected element: content, position, size, rotation (not for QR codes). Click a placeholder such as <code>${NAME}</code> to insert it; anything you write as <code>${…}</code> becomes a placeholder. 300 dots are 25.4 mm.</li>
 <li><strong>Font</strong> of a text element: <strong>Proportional</strong> (the printer's scalable font, the default) or <strong>Monospace</strong>, where every character is equally wide, for example for IDs that should line up. Monospace uses the printer's built-in fixed-width fonts, which come in fixed heights (18, 26, 36, 52, 54, 72, 78 … dots): the nearest one to the entered font height is used and shown. On the canvas a similar font stands in, set to the printer's character width.</li>
 <li><strong>GS1 barcodes</strong>: select a Code 128 or DataMatrix element and click <strong>GS1</strong> in the Plain / GS1 switch next to <em>Content</em> (GS1-128, GS1 DataMatrix). A selected QR code offers <em>Make it a GS1 DataMatrix</em>, because GS1 uses DataMatrix and Code 128, not QR codes. Write each value after its application identifier, for example <code>(01)09501101530003(17)${DATE}(10)${BATCH_ID}(21)${SN}</code>; the buttons below the content insert common identifiers (01 GTIN, 10 batch or lot, 17 expiry date, 15 best before, 11 production date, 21 serial number, 30 count). When printing, PRINT Studio fills in the values, prints dates as YYMMDD whatever the date format of the app is, adds the separators (FNC1) that scanners need after fields of variable length, and checks the data: digits and length of fixed fields, the check digit of a GTIN, valid dates and the characters GS1 allows (no spaces). A label with a mistake is not printed; the message names the field. GS1-128 prints the readable text below the bars. The canvas shows the code with the current values and warns about mistakes already while designing.</li>
-<li><strong>+ Icon</strong> adds a label symbol. Choose it in the panel below the canvas:<ul>
+<li><strong>+ Icon</strong> opens the symbol palette below the toolbar: drag a symbol onto the label to place it there. A selected symbol shows its meaning and ISO number (or other source), what usually goes next to it, its settings (for the open jar the months) and <strong>Change symbol…</strong> to swap it for another one. The symbols, in this order:<ul>
+<li><strong>Calendar</strong> and <strong>Clock</strong>: date and time (drawn with the printer's own lines, can be rotated freely like text).</li>
 <li><strong>Hourglass</strong>: use by / best before date (ISO 7000-2607; on cosmetics in the EU, Regulation 1223/2009, for products that keep 30 months or less).</li>
-<li><strong>Calendar</strong> and <strong>Clock</strong>: date and time.</li>
-<li><strong>Smiley</strong>, <strong>Snowflake</strong> (keep frozen or cold), <strong>Sun</strong> (keep away from sunlight or heat), the crossed-out <strong>Snowflake</strong> (do not freeze) and <strong>Sun</strong> (protect from sunlight), <strong>Thermometer</strong> (temperature, for example next to a storage range such as 2-8 °C as a text element), <strong>Antibody</strong> and <strong>Mouse</strong> (animal sample): own drawings, printed as dots like the ISO symbols.</li>
-<li><strong>Factory, outline</strong>: date of manufacture (ISO 7000-2497). <strong>Factory, filled</strong>: manufacturer (ISO 7000-3082), next to name and address.</li>
 <li><strong>Open jar</strong>: period after opening (PAO) on cosmetics that keep longer than 30 months. The months are printed inside the jar, for example <em>12M</em>; enter them under <em>Months in the jar</em>. Use a width of at least 60 dots so the number stays readable.</li>
-<li>The ISO symbols and the jar are the public domain drawings from Wikimedia Commons, printed as dots like an image (they turn in 90° steps like images); thin lines are widened a little at small sizes so they print without gaps. On the canvas they are drawn smooth; the printed dots are the same shapes, at 300 dots per inch. Calendar and clock are drawn with the printer's own lines and circles and can be rotated. Set the width in dots (40 dots are 3.4 mm).</li>
-<li>Put the date or text next to the symbol as a text element, for example <code>${DATE}</code>. A symbol alone is not always enough: on food in Germany the words <em>mindestens haltbar bis</em> must be printed, not only the hourglass.</li>
+<li><strong>Smiley</strong>, <strong>Mouse</strong> (animal sample), <strong>Antibody</strong>, <strong>Sun</strong>, <strong>Snowflake</strong> and <strong>Snowflake crossed out</strong> (do not freeze): own drawings.</li>
+<li><strong>Temperature limit</strong> (ISO 7000-0632), <strong>Keep away from sunlight</strong> (ISO 7000-0624), <strong>Keep dry</strong> (ISO 7000-0626), <strong>Biological risks</strong> (ISO 7000-0659).</li>
+<li><strong>Manufacturer</strong> (ISO 7000-3082, the filled factory) and <strong>Date of manufacture</strong> (ISO 7000-2497, the outline factory), <strong>Batch code LOT</strong> (ISO 7000-2492), <strong>Catalogue number REF</strong> (ISO 7000-2493), <strong>Serial number SN</strong> (ISO 7000-2498).</li>
+<li><strong>IVD</strong> (in vitro diagnostic medical device, ISO 15223-1 5.5.1), <strong>MD</strong> (medical device, 5.7.7), <strong>UDI</strong> (unique device identifier, 5.7.10), <strong>Do not re-use</strong> (ISO 7000-1051) and <strong>Consult instructions for use</strong> (ISO 7000-1641).</li>
+<li>The ISO symbols and the jar are the public domain drawings from Wikimedia Commons. All symbols except calendar and clock are printed as dots like an image; they turn in 90° steps, and thin lines are widened a little at small sizes so they print without gaps. On the canvas they are drawn smooth; the printed dots are the same shapes, at 300 dots per inch. Set the width in dots (40 dots are 3.4 mm).</li>
+<li>The panel says what usually goes next to a symbol, as a text element, for example the date next to the hourglass or the lot number next to LOT. A symbol alone is not always enough: on food in Germany the words <em>mindestens haltbar bis</em> must be printed, not only the hourglass.</li>
 </ul>
 </li>
 <li><strong>+ Image</strong> adds a picture from a file (PNG, JPEG, GIF, WebP or SVG), for example a logo or licensed ISO symbols. It is printed as black and white dots (ZPL <code>^GF</code>), and the canvas shows exactly these dots. <strong>Width (dots)</strong> sets the size (the height follows the picture; dragging the blue corner works too), <strong>Black below</strong> sets the grey value below which a dot prints black (higher makes it darker; coloured areas may turn black or white). <strong>Replace picture…</strong> keeps size and position. The picture is stored with the template, which makes it larger, and images turn in 90° steps (Rotation). Pictures are sent compressed; a label above about 30,000 characters of ZPL is flagged in the designer and asks before printing, because very large labels can fail to reach the printer. Use pictures with clear contrast, and check small ones with a test print.</li>
@@ -879,8 +881,8 @@
 <h3>4.3 Label templates</h3>
 <p><strong>Edit ZPL with care.</strong> The template is sent to the printer as is. Keep the printer settings in the template (<code>^MT</code>, <code>^MD</code>, <code>^PR</code>, <code>^PW</code>, <code>^MU</code>: media type, darkness, speed, width, units) as delivered with your printer setup; changing them can spoil labels or misalign the printer. Check every change in the preview. Usage is under your own responsibility. If you need a new or adapted template, write to support@fluics.com or order one at https://fluics.com/product/custom-template/. Labels and ribbons for the FLUICS printers: https://fluics.com/labels.</p>
 <p>A template is the ZPL code of one label plus its size (width, height, printer resolution); templates made in the designer also keep their design and open on the canvas (see 3.1). To learn ZPL, the Learning ZPL box at the top of the Label templates section and the template editor link to Labelary's <a target="_blank" class="text-blue-600 underline" href="https://labelary.com/zpl.html">introduction with examples</a>, the <a target="_blank" class="text-blue-600 underline" href="https://labelary.com/viewer.html">Labelary online viewer</a> to try code, and Zebra's <a target="_blank" class="text-blue-600 underline" href="https://docs.zebra.com/us/en/printers/software/zpl-pg.html">ZPL programming guide</a> with the complete command reference. Write <code>${NAME}</code> where a value should be printed. Below the ZPL editor all placeholders are listed: the ones used in this template first, then the ones used in your other templates; <strong>click a placeholder to insert it at the cursor</strong>. Two names have a built-in role, shown as a small hint on the chip: the date placeholder (<em>date picker</em>) opens as a date row and the counter placeholder (<em>counter</em>) as a running number. Every placeholder of a saved template is offered in the dropdowns of Single Print, Batch Print, Label Bundles and Paste to Print. The ↑ ↓ buttons on each template card change the order of the templates, which is the order of the template dropdowns.  Do not include <code>^XA</code> and <code>^XZ</code>, the API adds them. Every template card in the overview shows a rendered image of the template (placeholders printed as <code>${…}</code>); while the rendered preview is off, click the box to switch it on.</p>
-<p><strong>Templates on the print server.</strong> Templates that FLUICS stored for your API key on the print server are loaded together with the printers (<strong>Save and load printers</strong>, ↻). They are listed below your own templates under <strong>On the print server</strong> with a lock, and in the template dropdowns of all print modes under <em>Print server (read-only)</em>. They print like your own templates, but cannot be changed or deleted here: <strong>Copy to my templates</strong> adds an editable copy to your templates, the original on the server stays as it is. They are not part of Export or Private backup, because they belong to the API key; removing the API key removes them from the app. If FLUICS set a printer to print only its recommended templates, other templates are refused on that printer with a message naming the allowed ones.</p>
-<p><strong>Edit</strong> opens the editor right inside the template's card (name, size, resolution, design or ZPL code, placeholders, preview); <strong>Save template</strong> stores it, <strong>Cancel</strong> or <strong>Close editor</strong> closes it. One template is edited at a time: if you open another one or leave the section with unsaved changes, the app asks first. <strong>Clone</strong> makes a copy right below the original, named <em>… (copy)</em>, and opens it in the editor: rename it and change what differs, the original stays untouched. <strong>+ Add Template</strong> opens an empty editor at the top of the list. The editor renders the layout once when it opens and again when you leave a field you changed or click the preview box; while you type, the image is only dimmed.</p>
+<p><strong>Templates on the print server.</strong> Templates that FLUICS stored for your API key on the print server are loaded together with the printers (<strong>Save and load printers</strong>, ↻). They are listed below the local templates under <strong>Shared templates</strong> with a lock, and in the template dropdowns of all print modes under <em>Shared (read-only)</em>. They print like your own templates, but cannot be changed or deleted here: a click on one opens it read-only in Single Print, and <strong>Copy to local templates</strong> adds an editable copy to your local templates, the original on the server stays as it is. They are not part of Export or Private backup, because they belong to the API key; removing the API key removes them from the app. If FLUICS set a printer to print only its recommended templates, other templates are refused on that printer with a message naming the allowed ones.</p>
+<p>The template manager has two parts: <strong>Local templates</strong>, stored in this browser, and <strong>Shared templates</strong> from the print server (only with an API key). Every card shows the rendered preview (Labelary; while it is off, click <em>Click to switch it on</em>) next to the ZPL code, so the code is still there when the preview is off or cannot be rendered. Templates are edited in <strong>Single Print &amp; Designer</strong>: a click on the preview or the code, or <strong>Edit</strong>, closes the settings and opens the template there, on the canvas or in the ZPL code view. <strong>Rename</strong> gives a template a new name in place. <strong>Clone</strong> makes a copy right below the original, named <em>… (copy)</em>; edit it with <strong>Edit</strong>. <strong>+ Add Template</strong> starts a new label design in Single Print &amp; Designer. In Single Print &amp; Designer, the link <strong>All templates: rename, copy, sort, delete →</strong> below the Save button opens this manager; an open design stays as it is.</p>
 <h3>4.4 Notes</h3>
 <p>A free-text field for ideas and reminders, stored with the configuration.</p>
 <h3>4.5 Audit Log</h3>
@@ -994,7 +996,9 @@
     #single-preview-slot #preview-visual-pane > p { text-align: left; }
     .app-menu > summary::-webkit-details-marker { display: none; }
     :focus-visible { outline-color: #363332; }
-    #dz-svg:focus { outline: none; }   /* the selected element is highlighted, no frame needed */
+    #dz-svg:focus { outline: none; }
+    /* An element is dragged over the label: the rounded grey surround gets a yellow edge */
+    #dz-svg.dz-drop .dz-surround { stroke: #ffe000; stroke-width: 6px; }   /* the selected element is highlighted, no frame needed */
     /* Section numbers: small yellow dots with rounded shape, like the labels */
     .step-no { display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; height: 1.4rem; margin-right: 0.5rem !important; border-radius: 9999px; background: #ffe000; color: #363332 !important; font-size: 0.75rem; font-weight: 600 !important; line-height: 1; vertical-align: 0.05rem; }
     h2:has(> .step-no) { font-size: 0.9375rem; color: #363332; }
@@ -2453,8 +2457,7 @@ const SETTINGS_SECTIONS = ['connect', 'general', 'templates', 'notes', 'audit'];
  */
 function showSection(name) {
   if (!SETTINGS_SECTIONS.includes(name)) name = 'general';
-  // One editor at a time; an open design of Single Print stays while other sections are visited.
-  if ((name === 'templates') === (tmplHost === 'print') && !leaveTemplateEditor(() => showSection(name))) return;
+  // Templates are edited in Single Print only; the manager lists them, so an open design stays.
   SETTINGS_SECTIONS.forEach(sec => {
     document.getElementById(`section-${sec}`).classList.toggle('hidden', sec !== name);
     document.getElementById(`snav-${sec}`).classList.toggle('active', sec === name);
@@ -2500,7 +2503,6 @@ function saveNotes() {
  * @param {string} [section]
  */
 function openSettings(section) {
-  if (section === 'templates' && tmplEditId && tmplHost === 'print' && !leaveTemplateEditor(() => openSettings(section))) return;
   document.getElementById('settings-api-key').value            = S.settings.apiKey;
   document.getElementById('settings-base-url').value           = S.settings.baseUrl;
   document.getElementById('settings-labelary-enabled').checked = labelaryOn();
@@ -2553,7 +2555,7 @@ async function saveConnection() {
 function labelaryOn() {
   return S.settings.labelaryEnabled === true && S.settings.labelaryConsent === true;
 }
-const LABELARY_OFF_HINT = '<span class="text-gray-500 not-italic">Rendered preview is off (Labelary)<br><span class="text-blue-600 underline">Click to switch it on</span></span>';
+const LABELARY_OFF_HINT = '<span class="text-gray-500 not-italic">Rendered preview is off (Labelary)<br><span class="labelary-on-link text-blue-600 underline">Click to switch it on</span></span>';
 const LABELARY_CONSENT_TEXT = 'Rendered previews and PDFs are made by Labelary (labelary.com), an external service. '
   + 'For every preview the label code, including the values printed on it, is sent to labelary.com.\n\n'
   + 'Switch on the rendered preview?';
@@ -2819,7 +2821,7 @@ function fillTemplateSelect() {
   ts.innerHTML = '<option value="">Select template…</option>' +
     (tmplHost === 'print' && tmplEditId === 'new' ? '<option value="new">New label (not saved)</option>' : '') +
     S.templates.map(opt).join('') +
-    (serverTemplates.length ? `<optgroup label="Print server (read-only)">${serverTemplates.map(opt).join('')}</optgroup>` : '');
+    (serverTemplates.length ? `<optgroup label="Shared (read-only)">${serverTemplates.map(opt).join('')}</optgroup>` : '');
   if (prev) ts.value = prev;
 }
 
@@ -4504,10 +4506,11 @@ function renderTemplates() {
         </details>
       </div>
       <p id="tmpl-editor-msg" class="text-xs text-red-600 mt-2"></p>
+      <button type="button" ${uiOn('click', 'openTemplateSettings')} class="text-xs text-blue-600 hover:underline mt-2">All templates: rename, copy, sort, delete →</button>
     </div>` : '';
   }
-  if (!S.templates.length && !newCard && !host.innerHTML) { el.innerHTML = empty('No templates added yet') + serverTemplateCards(withPreview); return; }
-  el.innerHTML = newCard + S.templates.map((t, i) => {
+  if (!S.templates.length && !newCard && !host.innerHTML) { el.innerHTML = localTemplatesHead() + empty('No local templates yet') + serverTemplateCards(withPreview); return; }
+  el.innerHTML = localTemplatesHead() + newCard + S.templates.map((t, i) => {
     const open = tmplEditId === t.id && tmplHost === 'settings';
     return `<div class="border ${open ? 'border-blue-300 ring-1 ring-blue-100' : 'border-gray-200'} rounded-lg p-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -4520,20 +4523,17 @@ function renderTemplates() {
             <button ${uiOn('click', 'moveTemplate', t.id, -1)} title="Move up" ${i === 0 ? 'disabled' : ''} class="px-1 text-gray-400 hover:text-blue-600 disabled:opacity-30 leading-none">↑</button>
             <button ${uiOn('click', 'moveTemplate', t.id, 1)} title="Move down" ${i === S.templates.length - 1 ? 'disabled' : ''} class="px-1 text-gray-400 hover:text-blue-600 disabled:opacity-30 leading-none">↓</button>
           </span>
-          <button ${uiOn('click', 'toggleEditTemplate', t.id)} class="text-xs text-blue-600 hover:underline" aria-expanded="${open}">${open ? 'Close editor' : 'Edit'}</button>
-          <button ${uiOn('click', 'cloneTemplate', t.id)} class="text-xs text-blue-600 hover:underline" title="Make a copy of this template to change">Clone</button>
+          <button ${uiOn('click', 'editInSinglePrint', t.id)} class="text-xs text-blue-600 hover:underline" title="Opens the template in Single Print &amp; Designer">Edit</button>
+          <button ${uiOn('click', 'renameTemplate', t.id)} class="text-xs text-blue-600 hover:underline">Rename</button>
+          <button ${uiOn('click', 'cloneTemplate', t.id)} class="text-xs text-blue-600 hover:underline" title="Make a copy of this template">Clone</button>
           <button ${uiOn('click', 'deleteTemplate', t.id)} class="text-xs text-red-500 hover:underline">Delete</button>
         </div>
       </div>
-      ${open ? editor(t) : `
-      <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
-        <textarea class="zpl-editor w-full h-full min-h-[6rem] text-xs border border-gray-200 rounded p-2 bg-gray-50 resize-none" readonly>${esc(t.zpl)}</textarea>
-        <div id="tpl-preview-${esc(t.id)}" ${uiOn('click', 'clickTmplPreview')} class="bg-gray-100 rounded border border-gray-200 flex items-center justify-center p-2 text-xs text-gray-400 text-center min-h-[6rem] ${withPreview ? '' : 'cursor-pointer'}">${!t.zpl.trim() ? 'No ZPL yet' : withPreview ? 'Rendering…' : LABELARY_OFF_HINT}</div>
-      </div>`}
+      ${tmplCardBody(t, withPreview)}
     </div>`;
   }).join('');
   el.innerHTML += serverTemplateCards(withPreview);
-  if (withPreview && tmplHost === 'settings') renderTemplateCardPreviews();
+  if (withPreview && !document.getElementById('settings-modal').classList.contains('hidden')) renderTemplateCardPreviews();
   if (tmplEditId && !keepOpen) {
     updateTmplTokenHint();
     dz = null; dzParked = null;
@@ -4592,9 +4592,35 @@ function cloneTemplate(id) {
   S.templates.splice(i + 1, 0, copy);
   save();
   initPrintTab();
-  tmplEditId = copy.id;
   renderTemplates();
-  focusTemplateEditor(true);
+}
+
+/** Template manager, Edit: the template opens in Single Print & Designer (the one place templates are edited). */
+function editInSinglePrint(id) {
+  if (!tmplById(id)) return;
+  if (tmplEditId === id && tmplHost === 'print') { closeSettings(); return; }   // already open there
+  if (!leaveTemplateEditor(() => editInSinglePrint(id))) return;
+  closeSettings();
+  setPrintMode('single');
+  modeSel().template = id; S.lastUsed.template = id;
+  document.getElementById('template-select').value = id;
+  onTemplateSelect();
+  document.getElementById('print-editor')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+/** Template manager, Rename: a new name for the template, in place. */
+async function renameTemplate(id) {
+  const t = S.templates.find(x => x.id === id);
+  if (!t) return;
+  const name = (await askText('New name for the label template', t.name, { title: 'Rename template', ok: 'Rename' }))?.trim();
+  if (!name || name === t.name) return;
+  if (S.templates.some(x => x.id !== id && x.name === name)) { showMessage(`A template named "${name}" already exists. Choose another name.`); return; }
+  t.name = name;
+  save();
+  initPrintTab();
+  renderTemplates();
+  const nm = tmplEditId === id && document.getElementById('m-tname2');
+  if (nm) { nm.value = name; dzNameChanged(); }   // open in Single Print: the name there follows
 }
 
 /** Scroll the open editor into view and focus the name field (selected for a fresh clone). */
@@ -4651,13 +4677,12 @@ async function renderTemplateCardPreviews() {
   }
 }
 
-/** + Add Template: an empty editor card at the top of the list. */
+/** + Add Template: a new label design in Single Print & Designer. */
 function openAddTemplate() {
-  if (tmplEditId === 'new') { focusTemplateEditor(); return; }
   if (!leaveTemplateEditor(openAddTemplate)) return;
-  tmplEditId = 'new';
-  renderTemplates();
-  focusTemplateEditor();
+  closeSettings();
+  setPrintMode('single');
+  newPrintDraft('design');
 }
 
 /** Open the editor of one template (kept for older callers; same as Edit). */
@@ -4877,7 +4902,7 @@ function syncPrintDesigner() {
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div><span class="text-sm font-semibold text-gray-800">${esc(srv.name)}</span>
           <span class="ml-2">${serverTag('Print server')}</span></div>
-        <button type="button" ${uiOn('click', 'copyServerTemplate', srv.id)} class="btn-primary text-sm">Copy to my templates</button>
+        <button type="button" ${uiOn('click', 'copyServerTemplate', srv.id)} class="btn-primary text-sm">Copy to local templates</button>
       </div>
       <p class="text-xs text-gray-500 mb-2">This template is stored for your API key on the FLUICS print server. It can be printed as it is but not changed here: copy it to change it.</p>
       <textarea class="zpl-editor w-full h-32 text-xs border border-gray-200 rounded p-2 bg-gray-50 resize-y" readonly>${esc(srv.zpl)}</textarea></div>`;
@@ -5062,23 +5087,48 @@ function dzSyncPrint() {
 }
 let dzTokenKey = null;
 
-/** Settings, Label templates: the print server templates, read-only, below the own ones. */
+/** Heading of the user's own templates, stored in this browser. */
+function localTemplatesHead() {
+  return `<div><div class="text-sm font-semibold text-gray-800 mb-1">Local templates</div>
+    <p class="text-xs text-gray-500">Stored in this browser. Click a label or its code to open it in Single Print &amp; Designer.</p></div>`;
+}
+
+/**
+ * Template card in Settings, Label templates: the rendered label next to its ZPL
+ * code, so the code is there even when the preview is off or does not render.
+ * A click anywhere opens the template in Single Print & Designer.
+ */
+function tmplCardBody(t, withPreview) {
+  const code = (t.zpl || '').trim();
+  return `<div ${uiOn('click', 'openTemplateCard', t.id, {$:'event'})} class="grid ${code ? 'sm:grid-cols-2' : ''} gap-3 cursor-pointer" title="Open in Single Print &amp; Designer">
+      <div id="tpl-preview-${esc(t.id)}" class="bg-gray-100 rounded border border-gray-200 flex items-center justify-center p-2 text-xs text-gray-400 text-center min-h-[6rem]">${!code ? 'No ZPL yet' : withPreview ? 'Rendering…' : LABELARY_OFF_HINT}</div>
+      ${code ? `<pre class="tpl-code bg-gray-50 rounded border border-gray-200 p-2 m-0 text-[11px] leading-snug text-gray-600 whitespace-pre-wrap break-all max-h-40 overflow-auto">${esc(code)}</pre>` : ''}
+    </div>`;
+}
+
+/** Click on a template card: open it in Single Print (shared ones read-only, with Copy). */
+function openTemplateCard(id, ev) {
+  if (ev?.target?.closest?.('.labelary-on-link')) { clickTmplPreview(); return; }   // "Click to switch it on"
+  const sel = window.getSelection?.();
+  if (sel && String(sel).length) return;   // selecting code to copy it is not a click
+  editInSinglePrint(id);
+}
+
+/** Settings, Label templates: the shared print server templates, read-only, below the local ones. */
 function serverTemplateCards(withPreview) {
   if (!S.settings.apiKey) return '';
-  const head = `<div class="pt-4 mt-2 border-t border-gray-200"><div class="flex items-center gap-2 mb-1"><span class="text-sm font-semibold text-gray-800">On the print server</span>${serverTag('read-only')}</div>
-    <p class="text-xs text-gray-500 mb-3">Stored for your API key by FLUICS and loaded with the printers. They can be printed in every mode; to change one, copy it to your templates.${serverTemplatesError ? ` <span class="text-amber-700">Could not load them (${esc(serverTemplatesError)}).</span>` : ''}</p>`;
+  const head = `<div class="pt-4 mt-2 border-t border-gray-200"><div class="flex items-center gap-2 mb-1"><span class="text-sm font-semibold text-gray-800">Shared templates</span>${serverTag('read-only')}</div>
+    <p class="text-xs text-gray-500 mb-3">Stored on the print server for your API key by FLUICS and loaded with the printers. They can be printed in every mode; to change one, copy it to your local templates.${serverTemplatesError ? ` <span class="text-amber-700">Could not load them (${esc(serverTemplatesError)}).</span>` : ''}</p>`;
   if (!serverTemplates.length) return head + `<p class="text-xs text-gray-400 italic">No templates stored on the print server for this API key.</p></div>`;
   return head + serverTemplates.map(t => `<div class="border border-gray-200 rounded-lg p-4 mb-3">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div><span class="text-sm font-medium">${esc(t.name)}</span>
           <span class="ml-2 text-xs text-gray-400">${dimToUnit(t.labelWidth)} × ${dimToUnit(t.labelHeight)} ${unitLabel()} · ${t.labelDpmm == 12 ? '300' : t.labelDpmm == 6 ? '152' : '203'} dpi</span></div>
-        <button ${uiOn('click', 'copyServerTemplate', t.id)} class="text-xs text-blue-600 hover:underline" title="Adds an editable copy to your templates">Copy to my templates</button>
+        <button ${uiOn('click', 'copyServerTemplate', t.id)} class="text-xs text-blue-600 hover:underline" title="Adds an editable copy to your local templates">Copy to local templates</button>
       </div>
       ${Object.keys(t.hints).length ? `<p class="text-xs text-gray-500 mb-2">${Object.entries(t.hints).map(([k, v]) => `<code>\${${esc(k)}}</code> ${esc(v)}`).join(' · ')}</p>` : ''}
-      <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
-        <textarea class="zpl-editor w-full h-full min-h-[6rem] text-xs border border-gray-200 rounded p-2 bg-gray-50 resize-none" readonly>${esc(t.zpl)}</textarea>
-        <div id="tpl-preview-${esc(t.id)}" ${uiOn('click', 'clickTmplPreview')} class="bg-gray-100 rounded border border-gray-200 flex items-center justify-center p-2 text-xs text-gray-400 text-center min-h-[6rem] ${withPreview ? '' : 'cursor-pointer'}">${withPreview ? 'Rendering…' : LABELARY_OFF_HINT}</div>
-      </div></div>`).join('') + '</div>';
+      ${tmplCardBody(t, withPreview)}
+      </div>`).join('') + '</div>';
 }
 
 /** Delete a template after confirmation. Re-initialises the Print tab dropdown. */
@@ -5350,7 +5400,7 @@ function imgPreview(e) {
 }
 
 /** + Image: pick a PNG, JPEG, GIF, WebP or SVG file; it is kept as a PNG of at most 800 px and turned into dots. */
-function dzPickImage(replace = false) {
+function dzPickImage(replace = false, at = null) {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml';
   inp.onchange = async () => {
@@ -5375,6 +5425,7 @@ function dzPickImage(replace = false) {
         let n = 0; while (dz.elements.some(e => e.id === 'n' + n)) n++;
         dz.elements.push({ id: 'n' + n, type: 'img', x: dz.margin, y: dz.margin, rot: 'N', data: '', size: w, sw, sh, threshold: 128, src, bits });
         dzSel = 'n' + n;
+        if (at) dzPlaceAt(dz.elements[dz.elements.length - 1], at);
       }
       dzChanged(); renderDz();
     } catch (err) { showMessage(`The picture could not be used (${err.message}).`); }
@@ -5403,32 +5454,52 @@ function dzIconNames() { return { calendar: 'Calendar: date', clock: 'Clock: tim
  */
 function dzSymbols() {
   return {
-    hourglass: { name: 'Hourglass: use by / best before date (ISO 7000-2607)', w: 110, h: 172,
-      svg: '<g transform="translate(-45 -14)"><path d="m49.789 135.13v46.863h100.42v-46.863z"/><path d="m150.21 18.008v50.621a10.919 10.919 0 0 1-5.4593 9.4558l-28.643 16.537a6.2093 6.2093 0 0 0 0 10.755l28.643 16.537a10.919 10.919 0 0 1 5.4593 9.4558v50.621h-100.42v-50.621a10.919 10.919 0 0 1 5.4593-9.4558l28.643-16.537a6.2093 6.2093 0 0 0 0-10.755l-28.643-16.537a10.919 10.919 0 0 1-5.4593-9.4558v-50.621z" fill="none" stroke="#000" stroke-width="4"/></g>' },
+    // Picker order. ISO 7000 / ISO 15223-1 symbols and the PAO jar: public domain drawings from Wikimedia Commons (corner marks removed, cropped); the rest own drawings. All but calendar and clock print as dots (^GF).
     calendar: { name: 'Calendar: date' },
     clock: { name: 'Clock: time' },
-    // Own drawings (no third-party artwork), printed as dots like the ISO symbols.
+    hourglass: { name: 'Hourglass: use by / best before date (ISO 7000-2607)', w: 110, h: 172,
+      svg: '<g transform="translate(-45 -14)"><path d="m49.789 135.13v46.863h100.42v-46.863z"/><path d="m150.21 18.008v50.621a10.919 10.919 0 0 1-5.4593 9.4558l-28.643 16.537a6.2093 6.2093 0 0 0 0 10.755l28.643 16.537a10.919 10.919 0 0 1 5.4593 9.4558v50.621h-100.42v-50.621a10.919 10.919 0 0 1 5.4593-9.4558l28.643-16.537a6.2093 6.2093 0 0 0 0-10.755l-28.643-16.537a10.919 10.919 0 0 1-5.4593-9.4558v-50.621z" fill="none" stroke="#000" stroke-width="4"/></g>' },
+    opened: { name: 'Open jar: period after opening (PAO)', w: 276, h: 335, label: true,
+      svg: '<path fill-rule="evenodd" d="M5.019,138.486l10.142,26.417c0,0,3.867-0.61,13.909-5.205c17.774-8.133,52.883-26.235,105.784-57.584c49.953-29.601,80.199-49.18,94.835-59.681c9.623-6.902,11.429-9.614,11.429-9.614l-9.905-25.944c0,0-3.429,3.34-12.59,9.875c-15.747,11.232-47.044,31.902-96.996,61.276c-49.154,28.906-82.987,46.189-101.002,54.411C9.68,137.431,5.019,138.486,5.019,138.486L5.019,138.486z M8.085,132.589c0,0,4.726-1.344,17.217-7.313c17.342-8.285,48.56-24.604,93.119-50.791c49.058-28.832,80.521-49.546,95.797-60.214c8.592-6.001,11.097-8.34,11.097-8.34s-5.868,1.98-19.066,8.568c-18.912,9.439-51.632,27.097-93.167,51.407c-41.457,24.264-71.635,43.516-88.497,54.875C12.762,128.745,8.085,132.589,8.085,132.589L8.085,132.589z M0.773,138.958c0,0-1.477-2.462-0.348-4.41c2.018-3.479,7.188-7.383,7.188-7.383s27.943-20.871,102.004-64.505C183.679,19.025,222.014,1.921,222.014,1.921s5.94-2.175,9.435-1.896c1.752,0.14,2.358,2.839,2.358,2.839l10.85,27.833c0,0,0.979,2.711-0.038,4.697c-1.305,2.544-4.679,4.501-4.679,4.501s-29.387,23.211-104.863,67.554C59.6,151.791,21.058,167.969,21.058,167.969s-4.059,1.827-6.596,1.566c-1.998-0.204-2.603-2.51-2.603-2.51L0.773,138.958L0.773,138.958z"/><path fill-rule="evenodd" d="M38.983,201.697c0,0-0.482,1.775-0.5,4.48c-0.132,19.688-0.208,100.951-0.208,100.951s1.949,3.968,11.883,7.7c16.019,6.02,49.779,12.939,106.992,12.939c58.487,0,90.266-7.416,104.883-13.411c8.551-3.507,10.455-6.993,10.455-6.993s0.219-82.446,0.04-102.602c-0.025-2.853-0.984-3.302-0.984-3.302s-20.284,13.327-115.573,13.327C60.683,214.788,38.983,201.697,38.983,201.697L38.983,201.697z M43.464,198.395c0,0,24.294,11.321,112.271,11.321c87.978,0,111.563-11.321,111.563-11.321s-29.955-15.802-112.035-15.802C73.183,182.593,43.464,198.395,43.464,198.395L43.464,198.395z M34.501,202.405c0,0,0.085-5.433,4.714-8.496c6.473-4.285,16.75-7.071,16.75-7.071s30.662-11.322,99.535-11.322c68.872,0,99.299,11.322,99.299,11.322s11.299,2.869,17.207,7.398c4.517,3.463,4.02,8.877,4.02,8.877v102.363c0,0,0.434,5.785-2.859,9.178c-4.436,4.568-12.942,7.098-12.942,7.098s-30.427,12.737-105.196,12.737c-74.768,0-103.779-12.737-103.779-12.737s-9.072-2.691-13.79-7.207c-3.263-3.124-2.721-8.596-2.721-8.596L34.501,202.405L34.501,202.405z"/>' },
     smiley: { name: 'Smiley', w: 100, h: 100,
       svg: '<circle cx="50" cy="50" r="44" fill="none" stroke="#000" stroke-width="7"/><circle cx="35" cy="39" r="6.5"/><circle cx="65" cy="39" r="6.5"/><path d="M27 59Q50 84 73 59" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>' },
-    snowflake: { name: 'Snowflake: keep frozen / cold', w: 100, h: 100,
-      svg: '<path d="M50.0 6.0L50.0 94.0M88.1 28.0L11.9 72.0M88.1 72.0L11.9 28.0M50.0 24.0L28.8 16.1M50.0 24.0L71.2 16.1M72.5 37.0L68.8 14.7M72.5 37.0L90.0 51.4M72.5 63.0L90.0 48.6M72.5 63.0L68.8 85.3M50.0 76.0L71.2 83.9M50.0 76.0L28.8 83.9M27.5 63.0L31.2 85.3M27.5 63.0L10.0 48.6M27.5 37.0L10.0 51.4M27.5 37.0L31.2 14.7" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round"/>' },
-    sun: { name: 'Sun: keep away from sunlight / warm', w: 100, h: 100,
-      svg: '<circle cx="50" cy="50" r="21"/><path d="M50.0 19.0L50.0 4.0M71.9 28.1L82.5 17.5M81.0 50.0L96.0 50.0M71.9 71.9L82.5 82.5M50.0 81.0L50.0 96.0M28.1 71.9L17.5 82.5M19.0 50.0L4.0 50.0M28.1 28.1L17.5 17.5" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>' },
-    // Prohibition variants: the symbol in a circle with a slash (white gap so the slash stays readable).
-    noFrost: { name: 'Snowflake crossed out: do not freeze', w: 100, h: 100, svg: '<g transform="translate(19 19) scale(0.62)"><path d="M50.0 6.0L50.0 94.0M88.1 28.0L11.9 72.0M88.1 72.0L11.9 28.0M50.0 24.0L28.8 16.1M50.0 24.0L71.2 16.1M72.5 37.0L68.8 14.7M72.5 37.0L90.0 51.4M72.5 63.0L90.0 48.6M72.5 63.0L68.8 85.3M50.0 76.0L71.2 83.9M50.0 76.0L28.8 83.9M27.5 63.0L31.2 85.3M27.5 63.0L10.0 48.6M27.5 37.0L10.0 51.4M27.5 37.0L31.2 14.7" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/></g><path d="M17.5 17.5L82.5 82.5" fill="none" stroke="#fff" stroke-width="16"/><circle cx="50" cy="50" r="45" fill="none" stroke="#000" stroke-width="6.5"/><path d="M18 18L82 82" fill="none" stroke="#000" stroke-width="6.5"/>' },
-    noSun: { name: 'Sun crossed out: protect from sunlight', w: 100, h: 100, svg: '<g transform="translate(19 19) scale(0.62)"><circle cx="50" cy="50" r="22"/><path d="M50.0 19.0L50.0 4.0M71.9 28.1L82.5 17.5M81.0 50.0L96.0 50.0M71.9 71.9L82.5 82.5M50.0 81.0L50.0 96.0M28.1 71.9L17.5 82.5M19.0 50.0L4.0 50.0M28.1 28.1L17.5 17.5" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/></g><path d="M17.5 17.5L82.5 82.5" fill="none" stroke="#fff" stroke-width="16"/><circle cx="50" cy="50" r="45" fill="none" stroke="#000" stroke-width="6.5"/><path d="M18 18L82 82" fill="none" stroke="#000" stroke-width="6.5"/>' },
-    antibody: { name: 'Antibody', w: 96, h: 78,
-      svg: '<g transform="translate(-2 -22)" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M43.5 95V54L20 30.5"/><path d="M56.5 95V54L80 30.5"/><path d="M30 56L11 37"/><path d="M70 56L89 37"/></g>' },
     mouse: { name: 'Mouse: animal sample', w: 100, h: 90,
       svg: '<path d="M28 55L6 49M28 61L5 62M29 67L8 75M72 55L94 49M72 61L95 62M71 67L92 75" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="25" r="16" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="25" cy="25" r="8.5"/><circle cx="75" cy="25" r="16" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="75" cy="25" r="8.5"/><circle cx="50" cy="54" r="29" fill="#fff" stroke="#000" stroke-width="6"/><circle cx="40" cy="50" r="4"/><circle cx="60" cy="50" r="4"/><circle cx="50" cy="59" r="3.6"/><path d="M42 65Q46 70 50 65Q54 70 58 65" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' },
-    thermometer: { name: 'Thermometer: temperature, storage temperature', w: 60, h: 100,
-      svg: '<path d="M23 69V13A7 7 0 0 1 37 13V69A15 15 0 1 1 23 69Z" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/><circle cx="30" cy="82.3" r="8.5"/><rect x="27.3" y="30" width="5.4" height="52"/><path d="M42 20H51M42 32H48M42 44H51M42 56H48" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>' },
-    factory: { name: 'Factory, outline: date of manufacture (ISO 7000-2497)', w: 148, h: 138,
-      svg: '<g transform="translate(-26 -31)"><path d="m135.36 118.66v-82.034h33.408v126.74h-137.53v-44.706l18.981-32.876 16.629 27.978 16.629-27.978 16.629 27.978 16.629-27.978 18.271 31.647" fill="none" stroke="#000" stroke-width="5"/></g>' },
-    factoryFilled: { name: 'Factory, filled: manufacturer (ISO 7000-3082)', w: 148, h: 138,
+    antibody: { name: 'Antibody', w: 96, h: 78,
+      svg: '<g transform="translate(-2 -22)" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M43.5 95V54L20 30.5"/><path d="M56.5 95V54L80 30.5"/><path d="M30 56L11 37"/><path d="M70 56L89 37"/></g>' },
+    iso0632: { name: 'Temperature limit (ISO 7000-0632)', w: 127.2, h: 174.8,
+      svg: '<g transform="translate(-36.17 -12.64)"><g fill="none"><g stroke="#999" stroke-width="3"><path d="m0 16v-16h16"/><path d="m200 16v-16h-16"/><path d="m0 184v16h16"/><path d="m200 184v16h-16"/></g><path d="m100.29 13.643c-5.3121 0-9.6172 4.5863-9.6172 10.242v84.805l-35.525 54.471h-17.975v5.4766h20.941l32.559-49.924v31.863c-5.7633 3.3119-9.6484 9.5243-9.6484 16.648 0 10.601 8.5947 19.193 19.195 19.193 10.601 0 19.193-8.5928 19.193-19.193 0-7.0637-3.8193-13.232-9.502-16.564v-61.445l34.117-52.314h18.357v-5.4746h-21.324l-31.15 47.766v-55.307h-2e-3c0-5.6559-4.307-10.242-9.6191-10.242zm-0.0176 5.4688c2.3353 0 4.2285 1.8933 4.2285 4.2285 0 0.06354-3e-3 0.12665-6e-3 0.18945 2e-3 -0.03759 5e-3 -0.07535 6e-3 -0.11328v64.07l-8.457 12.967v-77.037c8.6e-4 0.03793 4e-3 0.07569 6e-3 0.11328-3e-3 -0.06281-6e-3 -0.12592-6e-3 -0.18945 0-2.3353 1.8932-4.2285 4.2285-4.2285z" fill="#000" fill-rule="evenodd"/></g></g>' },
+    sun: { name: 'Sun: keep away from sunlight / warm', w: 100, h: 100,
+      svg: '<circle cx="50" cy="50" r="21"/><path d="M50.0 19.0L50.0 4.0M71.9 28.1L82.5 17.5M81.0 50.0L96.0 50.0M71.9 71.9L82.5 82.5M50.0 81.0L50.0 96.0M28.1 71.9L17.5 82.5M19.0 50.0L4.0 50.0M28.1 28.1L17.5 17.5" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>' },
+    iso0624: { name: 'Keep away from sunlight (ISO 7000-0624)', w: 186, h: 170.3,
+      svg: '<g transform="translate(-9.91 -8.86)"><path d="m116.02 61.691a13.1 13.099 0 0 1-13.1 13.099 13.1 13.099 0 0 1-13.1-13.099 13.1 13.099 0 0 1 13.1-13.099 13.1 13.099 0 0 1 13.1 13.099z"/><rect x="62.045" y="147.61" width="30.508" height="30.508" rx="3.3898" ry="3.3898"/><path d="m31.642 144.69 45.657-21.206 45.657 21.206" fill="none" stroke="#000" stroke-width="10"/><path d="m105.42 121.66v-38.396h-5v36.074l5 2.3223z"/><path d="m88.227 77.66-29.076 39.369 9.4629-4.3945 23.637-32.004-4.0234-2.9707z"/><g fill="none" stroke="#000" stroke-width="5"><path d="m115.6 79.145 58.076 79.935"/><path d="m123.44 68.358 68.987 22.415"/><path d="m123.44 55.024 46.147-14.994"/><path d="m115.6 44.237 16.314-22.455"/><path d="m102.92 40.118-1e-5 -27.754"/><path d="m90.238 44.237-16.314-22.455"/><path d="m82.4 55.024-46.147-14.994"/><path d="m82.4 68.358-68.987 22.415"/></g></g>' },
+    snowflake: { name: 'Snowflake: keep frozen / cold', w: 100, h: 100,
+      svg: '<path d="M50.0 6.0L50.0 94.0M88.1 28.0L11.9 72.0M88.1 72.0L11.9 28.0M50.0 24.0L28.8 16.1M50.0 24.0L71.2 16.1M72.5 37.0L68.8 14.7M72.5 37.0L90.0 51.4M72.5 63.0L90.0 48.6M72.5 63.0L68.8 85.3M50.0 76.0L71.2 83.9M50.0 76.0L28.8 83.9M27.5 63.0L31.2 85.3M27.5 63.0L10.0 48.6M27.5 37.0L10.0 51.4M27.5 37.0L31.2 14.7" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round"/>' },
+    noFrost: { name: 'Snowflake crossed out: do not freeze', w: 100, h: 100, svg: '<g transform="translate(19 19) scale(0.62)"><path d="M50.0 6.0L50.0 94.0M88.1 28.0L11.9 72.0M88.1 72.0L11.9 28.0M50.0 24.0L28.8 16.1M50.0 24.0L71.2 16.1M72.5 37.0L68.8 14.7M72.5 37.0L90.0 51.4M72.5 63.0L90.0 48.6M72.5 63.0L68.8 85.3M50.0 76.0L71.2 83.9M50.0 76.0L28.8 83.9M27.5 63.0L31.2 85.3M27.5 63.0L10.0 48.6M27.5 37.0L10.0 51.4M27.5 37.0L31.2 14.7" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"/></g><path d="M17.5 17.5L82.5 82.5" fill="none" stroke="#fff" stroke-width="16"/><circle cx="50" cy="50" r="45" fill="none" stroke="#000" stroke-width="6.5"/><path d="M18 18L82 82" fill="none" stroke="#000" stroke-width="6.5"/>' },
+    iso0626: { name: 'Keep dry, keep away from rain (ISO 7000-0626)', w: 151.4, h: 177.8,
+      svg: '<g transform="translate(-24.65 -10.1)"><path d="m100 60.225a82.696 82.696 0 0 0-74.346 46.881l9.0273 0.99805a16.594 16.594 0 0 1 13.041-6.3535 16.594 16.594 0 0 1 13.068 6.4004 16.594 16.594 0 0 1 13.07-6.4004 16.594 16.594 0 0 1 13.068 6.4023 16.594 16.594 0 0 1 13.07-6.4023 16.594 16.594 0 0 1 13.07 6.4023 16.594 16.594 0 0 1 13.068-6.4023 16.594 16.594 0 0 1 13.07 6.4004 16.594 16.594 0 0 1 13.068-6.4004 16.594 16.594 0 0 1 13.041 6.3535l9.1934-1.0156a82.696 82.696 0 0 0-74.512-46.863z"/><path d="m82.555 38.496-0.28094 10.43c-0.07871 2.9224-2.179 5.4794-4.9812 6.0644-2.8022 0.58492-5.4972-0.97104-6.3917-3.6903-0.89446-2.7192 0.26982-5.8167 2.7613-7.346z"/><path d="m117.43 32.77-0.28094 10.43c-0.0787 2.9224-2.179 5.4794-4.9812 6.0644-2.8022 0.58492-5.4972-0.97104-6.3917-3.6903-0.89446-2.7192 0.26982-5.8167 2.7613-7.346z"/><path d="m140.87 44.898-0.28094 10.43c-0.0787 2.9224-2.179 5.4794-4.9812 6.0644-2.8022 0.58492-5.4972-0.97104-6.3917-3.6903-0.89446-2.7192 0.26982-5.8167 2.7613-7.346z"/><path d="m129.94 11.103-0.28094 10.43c-0.0787 2.9224-2.179 5.4794-4.9812 6.0644-2.8022 0.58492-5.4972-0.97104-6.3917-3.6903-0.89446-2.7192 0.26982-5.8167 2.7613-7.346z"/><path d="m153.76 22.997-0.28094 10.43c-0.0787 2.9224-2.179 5.4794-4.9812 6.0644-2.8022 0.58492-5.4972-0.97104-6.3917-3.6903-0.89446-2.7192 0.26982-5.8167 2.7613-7.346z"/><path d="m175.06 46.509-0.28094 10.43c-0.0787 2.9224-2.179 5.4794-4.9812 6.0644-2.8022 0.58492-5.4972-0.97104-6.3917-3.6903-0.89445-2.7192 0.26982-5.8167 2.7613-7.346z"/><path d="m74.59 170.17a12.705 12.722 0 0 0 12.705 12.722 12.705 12.722 0 0 0 12.705-12.722v-115.04" fill="none" stroke="#000" stroke-width="8"/></g>' },
+    iso0659: { name: 'Biological risks (ISO 7000-0659)', w: 135.4, h: 127.2,
+      svg: '<g transform="translate(-32.29 -27.66)"><path d="m94.764 28.66a37.882 37.882 0 0 0-32.709 37.371 37.882 37.882 0 0 0 2.3457 12.854 37.882 37.882 0 0 0-12.303 4.3926 37.882 37.882 0 0 0-16.012 47.016l4.6504-2.6856a26.442 26.442 0 0 1 11.76-31.35 26.442 26.442 0 0 1 34.418 7.3711l5.3457-3.0879a7.9036 7.9036 0 0 1-0.22656-1.1406 7.9036 7.9036 0 0 1 5.0527-7.3359v-6.0566a26.442 26.442 0 0 1-23.592-26.119 26.442 26.442 0 0 1 21.27-25.859zm10.344 0v5.3145a26.442 26.442 0 0 1 21.271 25.914 26.442 26.442 0 0 1-23.592 26.119v6.0566a7.9036 7.9036 0 0 1 5.0527 7.3359 7.9036 7.9036 0 0 1-0.10351 1.2129l5.2227 3.0156a26.442 26.442 0 0 1 34.418-7.3711 26.442 26.442 0 0 1 11.807 31.377l4.7305 2.7305a37.882 37.882 0 0 0-16.139-47.088 37.882 37.882 0 0 0-12.305-4.3926 37.882 37.882 0 0 0 2.3477-12.854 37.882 37.882 0 0 0-32.711-37.371zm-10.016 76.828-5.1992 3.002a26.442 26.442 0 0 1-10.955 33.566 26.442 26.442 0 0 1-33.029-5.4902l-4.6504 2.6855a37.882 37.882 0 0 0 48.721 9.6406 37.882 37.882 0 0 0 10.018-8.3887 37.882 37.882 0 0 0 9.8965 8.3887 37.882 37.882 0 0 0 48.721-9.6426l-4.6484-2.6836a26.442 26.442 0 0 1-33.031 5.4902 26.442 26.442 0 0 1-10.824-33.492l-5.2207-3.0156a7.9036 7.9036 0 0 1-4.9531 1.7559 7.9036 7.9036 0 0 1-4.8438-1.8164z"/><g fill="none" stroke="#000" stroke-width="10"><path d="m84.057 71.896a31.76 31.76 0 0 1 31.76 1e-6"/><path d="m131.7 99.401a31.76 31.76 0 0 1-15.88 27.505"/><path d="m84.057 126.91a31.76 31.76 0 0 1-15.88-27.505"/></g></g>' },
+    factoryFilled: { name: 'Factory: manufacturer (ISO 7000-3082)', w: 148, h: 138,
       svg: '<g transform="translate(-26 -31)"><path d="m28.814 118.25 21.553-37.331 16.605 28.761 16.605-28.761 16.605 28.761 16.605-28.761 16.687 28.903v-75.713h37.712v131.78h-142.37z"/></g>' },
-    opened: { name: 'Open jar: period after opening, months in the jar (PAO)', w: 276, h: 335, label: true,
-      svg: '<path fill-rule="evenodd" d="M5.019,138.486l10.142,26.417c0,0,3.867-0.61,13.909-5.205c17.774-8.133,52.883-26.235,105.784-57.584c49.953-29.601,80.199-49.18,94.835-59.681c9.623-6.902,11.429-9.614,11.429-9.614l-9.905-25.944c0,0-3.429,3.34-12.59,9.875c-15.747,11.232-47.044,31.902-96.996,61.276c-49.154,28.906-82.987,46.189-101.002,54.411C9.68,137.431,5.019,138.486,5.019,138.486L5.019,138.486z M8.085,132.589c0,0,4.726-1.344,17.217-7.313c17.342-8.285,48.56-24.604,93.119-50.791c49.058-28.832,80.521-49.546,95.797-60.214c8.592-6.001,11.097-8.34,11.097-8.34s-5.868,1.98-19.066,8.568c-18.912,9.439-51.632,27.097-93.167,51.407c-41.457,24.264-71.635,43.516-88.497,54.875C12.762,128.745,8.085,132.589,8.085,132.589L8.085,132.589z M0.773,138.958c0,0-1.477-2.462-0.348-4.41c2.018-3.479,7.188-7.383,7.188-7.383s27.943-20.871,102.004-64.505C183.679,19.025,222.014,1.921,222.014,1.921s5.94-2.175,9.435-1.896c1.752,0.14,2.358,2.839,2.358,2.839l10.85,27.833c0,0,0.979,2.711-0.038,4.697c-1.305,2.544-4.679,4.501-4.679,4.501s-29.387,23.211-104.863,67.554C59.6,151.791,21.058,167.969,21.058,167.969s-4.059,1.827-6.596,1.566c-1.998-0.204-2.603-2.51-2.603-2.51L0.773,138.958L0.773,138.958z"/><path fill-rule="evenodd" d="M38.983,201.697c0,0-0.482,1.775-0.5,4.48c-0.132,19.688-0.208,100.951-0.208,100.951s1.949,3.968,11.883,7.7c16.019,6.02,49.779,12.939,106.992,12.939c58.487,0,90.266-7.416,104.883-13.411c8.551-3.507,10.455-6.993,10.455-6.993s0.219-82.446,0.04-102.602c-0.025-2.853-0.984-3.302-0.984-3.302s-20.284,13.327-115.573,13.327C60.683,214.788,38.983,201.697,38.983,201.697L38.983,201.697z M43.464,198.395c0,0,24.294,11.321,112.271,11.321c87.978,0,111.563-11.321,111.563-11.321s-29.955-15.802-112.035-15.802C73.183,182.593,43.464,198.395,43.464,198.395L43.464,198.395z M34.501,202.405c0,0,0.085-5.433,4.714-8.496c6.473-4.285,16.75-7.071,16.75-7.071s30.662-11.322,99.535-11.322c68.872,0,99.299,11.322,99.299,11.322s11.299,2.869,17.207,7.398c4.517,3.463,4.02,8.877,4.02,8.877v102.363c0,0,0.434,5.785-2.859,9.178c-4.436,4.568-12.942,7.098-12.942,7.098s-30.427,12.737-105.196,12.737c-74.768,0-103.779-12.737-103.779-12.737s-9.072-2.691-13.79-7.207c-3.263-3.124-2.721-8.596-2.721-8.596L34.501,202.405L34.501,202.405z"/>' },
+    iso2497: { name: 'Date of manufacture (ISO 7000-2497)', w: 144.5, h: 133.7,
+      svg: '<g transform="translate(-27.74 -33.13)"><path d="m135.36 118.66v-82.034h33.408v126.74h-137.53v-44.706l18.981-32.876 16.629 27.978 16.629-27.978 16.629 27.978 16.629-27.978 18.271 31.647" fill="none" stroke="#000" stroke-width="5"/></g>' },
+    iso2492: { name: 'Batch code, LOT (ISO 7000-2492)', w: 170.7, h: 107.4,
+      svg: '<g transform="translate(-14.71 -45.98)"><g fill="none"><g stroke="#999" stroke-width="3"><path d="m0 16v-16h16"/><path d="m200 16v-16h-16"/><path d="m0 184v16h16"/><path d="m200 184v16h-16"/></g></g><path d="m15.713 46.98v105.4h168.66v-105.4h-168.66zm5 5h158.66v95.405h-158.66v-95.405zm79.586 21.291c-0.442-1e-3 -0.887 0.011-1.338 0.036-2.518 0.137-4.265 0.52-6.594 1.445-1.893 0.752-3.686 1.817-5.443 3.23-0.874 0.704-2.231 2.024-2.844 2.768-0.603 0.732-1.674 2.292-2.131 3.105-0.723 1.288-1.546 3.144-1.924 4.34-0.411 1.303-0.721 3.25-0.837 5.274-0.101 1.747-0.112 12.334-0.014 13.219 0.32 2.904 0.995 5.282 2.162 7.609 1.276 2.544 3.164 4.929 5.355 6.764 1.545 1.292 3.386 2.428 5.25 3.238 1.88 0.817 4.219 1.413 6.403 1.633 0.378 0.038 0.786 0.08 0.906 0.093v2e-3c0.12 0.014 0.795 0.015 1.5 2e-3 1.956-0.034 3.767-0.355 5.82-1.031 4.614-1.518 7.943-3.924 10.815-7.81 0.659-0.893 1.222-1.826 1.803-2.995 0.654-1.316 1.012-2.284 1.404-3.791 0.706-2.715 0.894-5.46 0.82-11.996-0.073-6.473-0.272-8.169-1.279-10.972-1.211-3.369-2.989-6.131-5.418-8.416-1.698-1.598-3.481-2.798-5.653-3.803-2.805-1.299-5.673-1.937-8.763-1.944zm47.33 0.057c-11.066-9e-3 -18.364 7e-3 -18.399 0.041-0.034 0.035-0.039 2.128-0.011 5.279l0.047 5.221 6.414 0.02c3.527 0.01 6.462 0.042 6.519 0.07 0.058 0.028 0.122 0.097 0.145 0.154 0.022 0.058 0.041 8.642 0.041 19.075 0 10.432 0.016 19.832 0.035 20.888l0.035 1.92 0.631 0.02c1.51 0.048 9.577 0.04 9.656-0.01 0.073-0.046 0.085-0.743 0.076-4.297-0.049-19.585-0.031-37.502 0.037-37.621l0.077-0.131 6.482-0.039c3.565-0.022 6.504-0.063 6.533-0.092s0.046-2.399 0.037-5.267l-0.015-5.215-18.34-0.016zm-107.97 0.016v7.406c0 4.073 0.021 15.928 0.047 26.344 0.026 10.415 0.047 18.951 0.047 18.968-1e-3 0.031 31.258 0.015 31.287-0.015 0.047-0.048 0.151-9.951 0.108-10.235l-0.053-0.343-7.592-8e-3c-4.176-4e-3 -8.62 0.017-9.875 0.047-2.737 0.064-3.144 0.044-3.334-0.174-0.074-0.085-0.16-0.244-0.191-0.354-0.034-0.117-0.073-8.673-0.094-20.918l-0.037-20.718h-5.157-5.156zm60.625 10.57c1.452 0 2.267 0.12 3.35 0.496 3.149 1.093 5.501 3.444 6.59 6.59 0.57 1.648 0.615 2.338 0.574 8.881-0.018 2.867-0.06 5.266-0.1 5.681-0.219 2.291-0.676 3.686-1.73 5.286-1.005 1.525-2.52 2.775-4.428 3.652-0.906 0.417-2.356 0.786-3.318 0.846-0.31 0.019-0.661 0.042-0.781 0.052-0.473 0.041-1.82-0.082-2.536-0.23-1.94-0.402-3.613-1.305-4.998-2.695-0.911-0.915-1.463-1.678-1.994-2.754-0.467-0.947-0.677-1.515-0.853-2.305-0.326-1.462-0.326-1.455-0.354-7.352-0.026-5.629 8e-3 -6.878 0.209-7.841 0.412-1.975 1.503-3.893 3.098-5.446 1.306-1.271 2.648-2.06 4.295-2.521 0.963-0.27 1.572-0.339 2.976-0.34z"/></g>' },
+    iso2493: { name: 'Catalogue number, REF (ISO 7000-2493)', w: 170.5, h: 107.4,
+      svg: '<g transform="translate(-14.87 -45.95)"><g fill="none"><path d="m15.873 46.945v105.4h168.51v-105.4h-168.51zm5 5h158.51v95.402h-158.51v-95.402zm13.377 21.277v52.727h10.594v-18.699h6.1367 6.2305l1.0605 0.8125c2.05 1.5715 2.093 1.7813 2.1758 10.375l0.074218 7.5117h11.922c0.1632 0-0.27539-0.57584-0.72852-0.94922-0.16564-0.13649-0.39761-0.41575-0.50781-1.0137-0.0619-0.33588-0.072472-0.73466-0.076172-1.3789-0.007309-1.2666-0.13086-3.124-0.13086-5.9629 0-6.0475-0.054743-6.9783-0.50781-8.6133-0.59123-2.1335-1.1843-3.3666-2.5527-5.3086l-0.98828-1.4043 0.91406-1.1973c2.0688-2.7102 2.8885-5.1887 3.0625-9.2539 0.1459-3.4083-0.16969-5.1146-1.4531-7.8672-2.0501-4.3969-5.504-7.4102-10.35-9.0273-1.7162-0.57277-1.9731-0.58446-13.312-0.66602l-11.562-0.083985zm47.561 0.10742v26.359 26.26h18.25 18.375v-10.389h-26.227v-10.697h23.541v-10.51h-23.541v-10.666h26.227v-10.357h-36.625zm47.564 0-0.06445 26.357-0.0625 26.262h10.316v-21.086h21.186v-10.51h-21.186v-10.666h26.311v-10.357h-36.5zm-80.312 10.494c6.2355-0.10979 7.9281 0.20288 9.7344 2.0957 0.99302 1.0406 1.6918 2.7725 1.6953 4.2051 0.005532 2.2689-1.659 4.8567-3.7422 5.8184-0.69481 0.32073-1.9815 0.42319-6.25 0.5-2.9565 0.05321-5.6562-0.001953-5.6562-0.001953v-12.543l4.2188-0.074219z" fill="#000"/></g></g>' },
+    iso2498: { name: 'Serial number, SN (ISO 7000-2498)', w: 170.7, h: 107.4,
+      svg: '<g transform="translate(-14.71 -45.98)"><path d="m15.713 46.98v105.4h168.66v-105.4h-168.66zm5 5h158.66v95.405h-158.66v-95.405zm96.025 21.139c-2.069 0.013-9.322 0.133-9.343 0.154-0.04 0.04-0.019 51.198 0.021 51.957l0.039 0.76 0.477 0.028c0.261 0.014 2.562 0.022 5.113 0.019 4.064-5e-3 4.649-0.018 4.732-0.101s0.098-0.617 0.108-4.188c6e-3 -2.251 0.03-5.99 0.054-8.31 0.025-2.321 0.054-6.483 0.065-9.25 0.019-4.71 0.075-7.538 0.15-7.614 0.085-0.085 0.325 0.274 0.701 1.047 0.227 0.466 0.517 1.031 0.645 1.254s0.585 1.095 1.016 1.937c0.43 0.843 1.091 2.122 1.468 2.844 0.612 1.17 0.965 1.837 1.969 3.719 0.156 0.292 0.853 1.614 1.549 2.937 1.804 3.431 3.05 5.802 3.715 7.063 0.317 0.602 0.825 1.572 1.127 2.156 1.581 3.061 3.303 6.169 3.535 6.379 0.115 0.104 0.268 0.119 1.422 0.141 0.711 0.013 1.307 0.038 1.324 0.056 0.061 0.066 7.524-0.043 7.592-0.111 0.044-0.044 0.077-2.677 0.103-8.141 0.054-11.105 0.071-44.465 0.024-44.543-0.026-0.041-1.828-0.062-5.244-0.062h-5.205l-0.041 3.479c-0.05 4.172-0.042 18.188 0.013 22.302 0.022 1.616 0.025 3.177 8e-3 3.469l-0.031 0.531-0.164-0.219c-0.176-0.235-0.805-1.293-0.805-1.353 0-0.02-0.138-0.279-0.305-0.576s-0.464-0.849-0.662-1.227-0.437-0.814-0.531-0.968c-0.094-0.155-0.714-1.336-1.377-2.626-0.663-1.289-1.249-2.414-1.303-2.5-0.053-0.085-0.593-1.112-1.201-2.281-0.607-1.168-1.378-2.645-1.713-3.281-0.334-0.636-0.785-1.494-1.002-1.906-0.216-0.413-0.954-1.819-1.64-3.125-1.586-3.018-3.08-5.909-3.86-7.469-0.7-1.402-1.104-2.12-1.277-2.277-0.107-0.097-0.255-0.11-1.266-0.104zm-39.281 0.078c-2.941-0.054-6.329 0.356-8.992 1.11-3.391 0.959-5.32 1.885-7.41 3.552-1.705 1.36-2.928 2.801-3.885 4.579-1.003 1.862-1.581 4.671-1.363 6.624 0.139 1.247 0.305 1.945 0.724 3.034 1.031 2.676 2.875 4.984 5.25 6.572 2.014 1.346 3.172 1.827 7.203 2.984 3.996 1.147 7.729 1.988 11.797 2.657 2.948 0.484 3.85 0.658 4.418 0.851 1.187 0.404 2.393 1.188 3.071 1.996 0.457 0.547 0.637 0.851 0.841 1.424 0.145 0.405 0.162 0.546 0.164 1.358 3e-3 0.678-0.024 1.008-0.107 1.312-0.684 2.516-2.34 4.144-5.186 5.094-2.106 0.703-5.52 0.919-8.044 0.51-4.674-0.759-7.41-2.49-9.016-5.7-0.47-0.939-0.891-2.012-1.051-2.685-0.262-1.102-0.321-1.252-0.496-1.24-0.086 5e-3 -0.466 0.04-0.844 0.076s-1.447 0.135-2.375 0.222c-3.464 0.325-6.357 0.649-6.429 0.721-0.061 0.06 0.061 0.861 0.341 2.248 0.794 3.933 2.41 7.268 4.78 9.861 2.082 2.279 5.335 3.904 9.464 4.731 2.256 0.451 5.291 0.813 7.563 0.902 2.475 0.097 4.562-0.098 7.687-0.719 4.652-0.923 7.161-2.12 9.661-4.613 0.953-0.951 1.499-1.667 2.177-2.855 0.439-0.768 1.113-2.243 1.338-2.928 0.506-1.535 0.815-3.674 0.737-5.082-0.067-1.183-0.264-2.755-0.465-3.699-0.211-0.99-0.284-1.221-0.68-2.188-0.705-1.719-1.426-2.821-2.639-4.035-1.381-1.382-2.889-2.343-4.785-3.049-0.983-0.366-1.636-0.529-3.718-0.922-4.21-0.794-7.362-1.508-10.157-2.302-0.653-0.186-1.708-0.484-2.343-0.662-5.306-1.487-6.938-2.664-6.938-5.008 0-1.183 0.572-2.365 1.68-3.471 0.494-0.494 1.336-1.119 1.877-1.393 1.36-0.689 4.082-1.254 6.037-1.252 1.625 2e-3 4.315 0.454 5.797 0.971 1.018 0.356 2.075 1.066 2.621 1.762 0.743 0.947 1.495 2.349 2.021 3.767 0.392 1.057 0.394 1.063 0.608 1.063 0.101 0 0.652-0.027 1.224-0.061 0.573-0.033 1.688-0.09 2.479-0.126 2.542-0.118 4.927-0.248 5.301-0.29 0.419-0.046 0.55-0.144 0.511-0.384-0.262-1.607-0.748-3.495-1.187-4.61-0.327-0.829-1.043-2.21-1.51-2.914-1.578-2.378-3.362-3.953-5.865-5.178-2.965-1.449-6.38-2.271-10.656-2.562-0.399-0.027-0.811-0.045-1.231-0.053z"/></g>' },
+    isoIVD: { name: 'In vitro diagnostic medical device, IVD (ISO 15223-1 5.5.1)', w: 171.9, h: 108.3,
+      svg: '<g transform="translate(-13.94 -46.48)"><rect x="17.441" y="49.978" width="164.88" height="101.32" fill="none" stroke="#000" stroke-width="5"/><path d="m112.48 73.768-0.06641 53.457 22.143-0.06836c16.778 0 22.688-12.733 22.688-26.66 0-14.082-5.8998-26.729-22.688-26.729h-22.076zm-70.697 0.19922v53.314h11.238v-53.314h-11.238zm15.715 0 18.572 53.314h0.79297 11.109 0.79297l18.572-53.314h-11.902l-13.018 37.369-13.018-37.369h-11.902zm65.986 9.2949h10.938c8.3176 0 11.24 8.2178 11.24 17.367 0 9.0486-1.7029 17.322-11.24 17.322l-10.971 0.04297 0.0332-34.732z" fill="#000" fill-rule="evenodd"/></g>' },
+    isoMD: { name: 'Medical device, MD (ISO 15223-1 5.7.7)', w: 173.7, h: 113.8,
+      svg: '<g transform="translate(-13.12 -42.94)"><rect x="16.617" y="46.44" width="166.67" height="106.78" fill="none" stroke="#000" stroke-width="5"/><path d="m33.148 66.5v66.703h12.701v-49.729l12.982 49.729h0.69141 11.711 0.69141l12.982-49.729v49.729h12.701v-66.703h-8.2695-4.4316-7.9707l-11.559 44.273-11.559-44.273h-7.9707-4.4316-8.2695zm77.504 0.03125-0.08398 66.693 27.922-0.08399c21.156 0 28.607-15.888 28.607-33.264 0-17.569-7.4391-33.346-28.607-33.346h-27.838zm13.875 11.844h13.793c10.488 0 14.172 10.253 14.172 21.668 0 11.289-2.1459 21.611-14.172 21.611l-13.834 0.05468 0.04101-43.334z" fill="#000" fill-rule="evenodd"/></g>' },
+    isoUDI: { name: 'Unique device identifier, UDI (ISO 15223-1 5.7.10)', w: 171.5, h: 110.7,
+      svg: '<g transform="translate(-14.38 -44.46)"><path d="m59.587 127.97c-1.0655-0.0612-4.0557-0.36872-4.6514-0.47841-1.0416-0.19179-2.7456-0.57409-3.2888-0.73789-2.1011-0.63356-3.9727-1.6107-5.6581-2.9541-0.62779-0.50038-1.9983-1.8849-2.4073-2.4318-1.0297-1.377-1.9637-3.0006-2.4-4.1718-0.27637-0.74196-0.57014-2.0549-0.86022-3.8446-0.20228-1.248-0.31476-2.5078-0.52756-5.9093-0.30238-11.673-0.15842-35.035-0.15842-35.035l11.076 0.0065s-0.03034 28.964 0.21483 36.073c0.05615 1.628 0.09341 2.0036 0.26396 2.661 0.38806 1.4959 0.8456 2.47 1.7264 3.6754 1.125 1.5396 2.6384 2.6082 4.6296 3.2687 0.78214 0.25949 1.1285 0.33923 2.0172 0.46434 0.85317 0.12012 3.3326 0.1206 4.1768 8.1e-4 1.6748-0.23766 2.7705-0.56523 3.9395-1.1777 0.72636-0.38057 1.1709-0.7079 1.8736-1.3796 0.69728-0.66652 1.2281-1.3063 1.488-1.7936 0.28871-0.54124 0.62048-1.72 0.78818-2.8004 0.59158-13.008 0.36702-39.087 0.36702-39.087l11.027-0.01491s0.30448 24.417-0.19075 36.61c-0.19776 4.5333-0.61208 6.9503-1.6354 9.5402-0.35195 0.89077-1.0027 1.9873-1.6371 2.7585-1.3135 1.5967-1.4318 1.7244-1.9864 2.1429-1.3623 1.0281-2.3407 1.7081-2.7729 1.9271-0.31878 0.16154-1.4882 0.65276-2.694 1.1316-1.0258 0.40738-1.1058 0.42802-3.4648 0.89395-1.4864 0.29358-2.5946 0.46642-3.7971 0.59219zm35.245-0.82969v-54.821l9.0537 7e-3c7.7452 0.58284 16.253-1.1014 23.716 1.8305 1.7714 0.75122 3.2961 1.7642 5.4648 3.6307 1.0568 0.90958 2.2333 2.2883 3.1129 3.6482 0.40935 0.63284 1.4909 2.4994 1.7583 3.0344 0.71015 1.421 1.2619 3.1489 1.8339 5.7431 0.0886 0.40199 0.49815 2.8316 0.71603 4.248 0.17893 1.1633 0.25208 3.4224 0.21745 6.7161-0.0266 2.5314-0.0422 2.9758-0.12433 3.5361-0.082 0.55951-0.18757 1.3149-0.49643 3.5516-0.19222 1.392-0.34634 2.0198-0.89928 3.6629-0.61865 1.8384-0.71278 2.0744-1.3252 3.3225-0.98799 2.0136-1.3037 2.553-2.0135 3.4411-0.84752 1.0603-1.7135 2.0968-2.0744 2.4827-0.15663 0.16749-0.58381 0.55202-0.94928 0.85451-0.36547 0.30248-0.83536 0.69117-1.0442 0.86375-0.71704 0.59253-1.2098 0.89811-2.3732 1.4717-4.2086 2.0749-7.6188 2.5135-16.351 2.7561-6.0741 0.0748-18.222 0.0204-18.222 0.0204zm18.389-9.1848c3.0914-0.0616 4.6655-0.15883 6.2177-0.38411 1.7022-0.24703 3.396-0.78202 4.4374-1.4014 0.37298-0.22187 1.1194-0.79819 1.4886-1.1494 0.27498-0.26158 0.93059-1.071 1.2366-1.5267 2.0654-3.0758 2.5417-8.4863 2.6457-10.276 0.0704-1.211 0.0707-4.7964 4.9e-4 -6.2652-0.15519-3.2477-0.33072-4.6131-0.79582-6.1902-0.52388-1.7764-0.9223-2.6652-1.8059-4.0284-0.83208-1.2837-1.416-1.9495-2.1619-2.4652-0.73114-0.50544-2.7272-1.5274-3.3958-1.7386-1.0046-0.31734-3.0923-0.58909-5.3366-0.69464-1.5695-0.07381-9.8166-0.10473-9.8166-0.10473v36.201zm36.638 9.2117-3e-3 -54.743 11.045-0.0029 0.0327 54.801z" fill="#000"/><rect x="17.88" y="47.961" width="164.54" height="103.66" fill="none" stroke="#000" stroke-width="5"/></g>' },
+    iso1051: { name: 'Do not re-use (ISO 7000-1051)', w: 149.7, h: 149.5,
+      svg: '<g transform="translate(-25.13 -24.8)"><g fill="none"><g stroke="#999" stroke-width="3"><path d="m0 16v-16h16"/><path d="m200 16v-16h-16"/><path d="m0 184v16h16"/><path d="m200 184v16h-16"/></g></g><path d="m95.438 173.25c-10.203-0.66-19.729-3.205-28.625-7.649-0.963-0.481-1.919-0.974-2.125-1.097-0.206-0.122-0.684-0.39-1.062-0.595-2.386-1.295-6.496-4.035-8.886-5.924-7.07-5.589-12.864-12.022-17.438-19.361-6.469-10.379-10.096-21.435-11.052-33.688-0.165-2.119-0.165-8.362 1e-3 -10.75 0.528-7.615 2.579-16.21 5.495-23.038 1.142-2.675 1.33-3.081 2.406-5.212 2.356-4.666 6.702-11.123 9.945-14.771 4.568-5.14 9.542-9.492 14.967-13.096 5.982-3.974 11.543-6.63 18.562-8.868 6.24-1.989 11.671-2.917 19.5-3.334 6.009-0.32 14.521 0.523 20.438 2.022 10.73 2.719 20.399 7.532 29.029 14.451 3.933 3.153 9.023 8.369 11.803 12.095 3.703 4.964 5.769 8.293 7.991 12.875 2.76 5.692 4.446 10.622 5.793 16.946 1.155 5.423 1.804 12.485 1.619 17.611-0.434 12.011-3.712 23.644-9.616 34.131-0.932 1.655-1.507 2.549-3.741 5.812-2.912 4.253-7.371 9.306-11.065 12.538-3.728 3.262-5.256 4.441-9 6.941-9.906 6.617-22.017 10.786-34.375 11.836-2.1 0.178-8.546 0.253-10.562 0.123zm11.188-5.373c10.041-1.141 17.809-3.484 25.88-7.806 4.216-2.258 9.366-5.801 11.995-8.252 0.447-0.417 1.065-0.961 1.374-1.21 0.553-0.446 0.559-0.457 0.375-0.809-0.242-0.464-38.184-38.386-38.645-38.624-0.329-0.17-0.368-0.162-0.622 0.13-0.149 0.172-0.473 0.609-0.72 0.972-0.743 1.092-2.029 2.872-2.508 3.471-0.442 0.552-1.035 1.377-2.874 4-0.506 0.722-1.263 1.772-1.681 2.333-0.887 1.19-2.817 3.897-3.448 4.836-0.506 0.753-1.342 1.887-2.334 3.167-0.383 0.494-1.098 1.479-1.59 2.188-1.226 1.77-1.559 2.237-3.142 4.403-0.758 1.037-1.767 2.448-2.243 3.136s-1.435 2.009-2.132 2.938c-2.204 2.935-2.966 4.135-2.758 4.343 0.037 0.037 10.123 0.073 22.414 0.08l22.347 0.014 0.062 2.588c0.061 2.509 0.055 2.59-0.188 2.655-0.462 0.124-52.115 0.073-52.312-0.052-0.152-0.096-0.187-0.446-0.187-1.842v-1.723l0.473-0.857c0.26-0.471 0.931-1.484 1.491-2.25 1.074-1.47 1.238-1.698 4.298-5.956 2.125-2.957 3.9-5.44 4.646-6.5 0.266-0.378 1.074-1.503 1.795-2.5 1.225-1.694 1.912-2.65 6.396-8.906 0.949-1.324 2.158-2.997 2.688-3.718 0.529-0.721 1.624-2.24 2.432-3.375s2.102-2.952 2.875-4.037c2.323-3.26 2.469-3.482 2.469-3.76 0-0.317-52.89-53.253-53.341-53.387-0.362-0.108-0.694 0.147-1.477 1.135-0.34 0.429-1.226 1.502-1.969 2.383-1.17 1.389-2.425 3.17-4.739 6.727-0.935 1.437-3.18 5.648-4.046 7.592-2.558 5.735-4.352 11.755-5.358 17.98-0.84 5.193-0.988 12.175-0.378 17.741 0.897 8.185 3.457 16.652 7.236 23.938 2.48 4.781 4.904 8.413 8.553 12.812 2.584 3.116 7.95 8.201 11.332 10.739 8.502 6.38 18.541 10.683 29.166 12.504 2.725 0.467 6.359 0.941 8.084 1.054 2.017 0.133 8.076-0.04 10.312-0.294zm45.448-23.394c0.819-0.972 1.658-2.005 1.865-2.296 0.206-0.291 0.856-1.17 1.444-1.952 2.502-3.33 4.962-7.491 6.866-11.61 3.263-7.06 5.327-14.571 6.15-22.375 0.258-2.446 0.22-10.886-0.06-13.5-0.605-5.619-1.62-10.27-3.327-15.233-4.426-12.864-12.048-23.507-22.864-31.922-8.278-6.441-17.526-10.718-28.023-12.962-4.509-0.964-11.852-1.623-16.125-1.448-8.034 0.33-15.681 1.905-22.938 4.727-2.884 1.121-7.752 3.51-10.312 5.059-3.585 2.169-8.583 5.879-10.355 7.686l-0.792 0.808 26.522 26.517c14.587 14.584 26.559 26.516 26.605 26.514 0.101-3e-3 1.127-1.389 3.097-4.185 1.969-2.793 3.716-5.229 5.783-8.062 4.007-5.492 4.935-7.063 5.875-9.939 0.75-2.295 1.035-4.058 1.049-6.499 0.024-3.991-0.61-6.832-2.289-10.25-2.036-4.147-5.208-7.451-9.334-9.724-2.268-1.249-5.031-2.135-7.93-2.541-2.127-0.298-5.297-0.187-7.358 0.257-3.681 0.794-6.557 2.125-9.546 4.42-2.195 1.685-4.677 4.726-5.968 7.313-0.439 0.882-0.932 1.463-1.242 1.463-0.116 0-0.513-0.131-0.883-0.291-0.369-0.16-1.009-0.361-1.422-0.446-1.357-0.28-1.937-0.511-1.937-0.77 0-0.692 1.511-3.698 2.73-5.431 3.935-5.594 9.244-9.304 15.742-11.002 2.417-0.632 4.28-0.853 7.153-0.849 6.081 9e-3 11.079 1.638 16.25 5.298 7.35 5.202 11.881 14.82 11.24 23.862-0.276 3.893-1.094 6.998-2.76 10.469-0.616 1.284-3.765 5.974-5.424 8.08-0.569 0.722-3.103 4.214-3.869 5.33-0.737 1.076-1.679 2.361-2.197 3-0.61 0.752-2.866 4.116-2.866 4.274 0 0.276 0.723 1.028 6.647 6.913 7.195 7.148 24.639 24.59 29.599 29.597 1.889 1.906 3.496 3.466 3.573 3.466 0.076 0 0.809-0.795 1.628-1.766z"/></g>' },
+    iso1641: { name: 'Consult instructions for use (ISO 7000-1641)', w: 170.5, h: 126.5,
+      svg: '<g transform="translate(-15.2 -36.44)"><g fill-rule="evenodd"><path d="m124.85 92.936v5.5h8.5v28.99h-8.5273v5.3516h37v-5.3516h-8.4727v-31.053-3.4375h-28.5z" color="#000"/><ellipse cx="143.53" cy="76.763" rx="10" ry="10" color="#000"/><path d="m85.092 37.453c-1.662-3e-3 -3.231 0.093-4.59 0.256-4.193 0.504-7.735 1.879-10.234 3.129-2.529 1.265-5.839 3.351-7.492 4.178-1.013 0.507-4.016 2.059-7.689 3.32-3.771 1.295-8.317 2.114-10.863 2.387-5.446 0.583-6.59 0.97-16.646-0.377-2.345-0.314-4.407-0.913-6.377-1.541-0.85-0.271-1.688-0.546-2.516-0.809-0.871-0.277-1.693-0.555-2.484-0.832v110.96c0.326 0.108 0.636 0.216 0.973 0.322 1.198 0.38 2.545 0.839 4.027 1.277 1.701 0.502 3.585 0.977 5.713 1.262 10.257 1.374 12.528 0.962 17.842 0.393 2.943-0.315 7.653-1.152 11.955-2.629 4.077-1.4 7.432-3.142 8.301-3.576 2.19-1.095 5.412-3.139 7.494-4.18 2.112-1.056 5.15-2.221 8.596-2.635 2.972-0.357 7.827-0.277 11.332 0.613 0.378 0.096 0.971 0.303 1.641 0.551 1.097 0.406 2.465 0.958 3.914 1.578 0.79 0.338 1.573 0.682 2.35 1.031 0.87-0.39 1.766-0.778 2.65-1.154 1.339-0.569 2.592-1.074 3.613-1.453 0.673-0.25 1.265-0.456 1.645-0.553 3.505-0.89 8.362-0.97 11.334-0.613 3.446 0.414 6.484 1.579 8.596 2.635 2.082 1.041 5.303 3.085 7.492 4.18 0.869 0.435 4.224 2.176 8.301 3.576 4.302 1.477 9.012 2.314 11.955 2.629 5.313 0.569 7.585 0.982 17.842-0.393 2.216-0.297 4.162-0.799 5.916-1.324 1.398-0.419 2.683-0.853 3.824-1.215 0.407-0.129 0.784-0.26 1.176-0.391v-110.97c-0.853 0.301-1.739 0.603-2.688 0.904-0.762 0.242-1.532 0.494-2.312 0.744-2.031 0.652-4.155 1.281-6.58 1.605-10.056 1.347-11.199 0.96-16.645 0.377-2.546-0.273-7.094-1.092-10.865-2.387-3.674-1.261-6.674-2.814-7.688-3.32-1.653-0.826-4.965-2.913-7.494-4.178-2.499-1.25-6.041-2.625-10.234-3.129-1.359-0.163-2.927-0.259-4.59-0.256-0.554 1e-3 -1.119 0.013-1.689 0.037-2.284 0.097-4.668 0.389-6.881 0.951-1.451 0.368-2.826 0.858-4.027 1.344-1.062 0.43-1.97 0.853-2.656 1.191-0.61-0.303-1.427-0.679-2.344-1.062-1.253-0.524-2.716-1.064-4.324-1.473-2.213-0.562-4.597-0.854-6.881-0.951-0.571-0.024-1.135-0.036-1.689-0.037zm0.719 5.035c2.25 0.054 4.649 0.298 6.621 0.799 2.193 0.557 4.279 1.494 5.555 2.117v100.27c-1.593-0.654-3.116-1.236-4.324-1.543-2.213-0.562-4.597-0.854-6.881-0.951-0.571-0.024-1.135-0.036-1.689-0.037-1.662-3e-3 -3.231 0.092-4.59 0.256-4.193 0.504-7.735 1.879-10.234 3.129-2.529 1.265-5.841 3.351-7.494 4.178-1.013 0.507-4.014 2.057-7.688 3.318-3.771 1.295-8.317 2.116-10.863 2.389-5.446 0.583-6.59 0.97-16.646-0.377-2.345-0.314-4.407-0.913-6.377-1.541v-100.46c1.701 0.502 3.585 0.977 5.713 1.262 10.257 1.374 12.528 0.962 17.842 0.393 2.943-0.315 7.653-1.152 11.955-2.629 4.077-1.4 7.432-3.142 8.301-3.576 2.19-1.095 5.412-3.137 7.494-4.178 2.112-1.056 5.15-2.223 8.596-2.637 0.743-0.089 1.603-0.151 2.531-0.18 0.696-0.022 1.43-0.024 2.18-6e-3zm31.236 6e-3c0.928 0.029 1.788 0.09 2.531 0.18 3.446 0.414 6.484 1.581 8.596 2.637 2.082 1.041 5.303 3.083 7.492 4.178 0.869 0.435 4.224 2.176 8.301 3.576 4.302 1.477 9.012 2.314 11.955 2.629 5.313 0.569 7.585 0.981 17.842-0.393 2.216-0.297 4.162-0.799 5.916-1.324v100.45c-2.031 0.652-4.155 1.281-6.58 1.605-10.056 1.347-11.199 0.96-16.645 0.377-2.546-0.273-7.094-1.094-10.865-2.389-3.674-1.261-6.674-2.812-7.688-3.318-1.653-0.826-4.965-2.913-7.494-4.178-2.499-1.25-6.041-2.625-10.234-3.129-1.359-0.163-2.927-0.259-4.59-0.256-0.554 1e-3 -1.119 0.013-1.689 0.037-2.284 0.097-4.668 0.389-6.881 0.951-1.138 0.289-2.538 0.801-4.027 1.404v-100.27c1.302-0.621 3.229-1.46 5.258-1.975 2.629-0.667 6.019-0.879 8.803-0.793z" color="#000"/></g></g>' },
   };
 }
 
@@ -5468,8 +5539,9 @@ async function symbolSrc(key, label) {
  * clock are drawn icons; the ISO symbols and the PAO jar become image dots at
  * the same width, keeping position.
  */
-async function dzPickSymbol(key) {
+async function dzPickSymbol(key, noSnap = false) {
   const e = dzSelected(), sym = dzSymbols()[key];
+  if (noSnap) { const real = dzSnap; dzSnap = () => {}; try { return await dzPickSymbol(key); } finally { dzSnap = real; } }
   if (!e || !sym || !['icon', 'img'].includes(e.type)) return;
   const width = e.size;
   if (!sym.svg) {
@@ -5504,18 +5576,77 @@ function symbolHint(key) {
     hourglass: 'the use by or best before date, for example <code>${DATE}</code>',
     calendar: 'the date, for example <code>${DATE}</code>',
     clock: 'the time',
-    factory: 'the date of manufacture, for example <code>${DATE}</code>',
     factoryFilled: "the manufacturer's name and address",
-    thermometer: 'the temperature or storage range, for example 2-8 °C',
+    iso0632: 'the temperature limits, for example 2 °C at the lower and 8 °C at the upper end',
+    iso2497: 'the date of manufacture, for example <code>${DATE}</code>',
+    iso2492: 'the batch or lot number, for example <code>${BATCH_ID}</code>',
+    isoUDI: 'the UDI, for example as a GS1 DataMatrix',
+    iso2493: 'the catalogue or reference number',
+    iso2498: 'the serial number, for example <code>${SN}</code>',
   }[key];
   return h ? ` Next to it, as a text element: ${h}.` : '';
+}
+
+/** Open symbol palette: null, 'add' (click or drag a symbol onto the label) or 'replace' (swap the selected symbol). */
+let dzPalette = null;
+function dzTogglePalette(mode) { dzPalette = dzPalette === mode ? null : mode; renderDz(); }
+
+/** The palette below the toolbar: every symbol, to click or drag onto the label. */
+function symbolPalette() {
+  if (!dzPalette) return '';
+  const sel = dzSelected(), cur = sel && (sel.type === 'icon' ? sel.data : sel.sym);
+  return `<div class="mb-3 p-3 border border-gray-200 rounded-lg bg-gray-50">
+      <div class="flex items-center justify-between mb-2"><span class="text-xs text-gray-600">${dzPalette === 'add' ? 'Symbols: drag one onto the label' : 'Click the symbol that replaces the selected one'}</span>
+        <button type="button" ${uiOn('click', 'dzTogglePalette', dzPalette)} class="text-gray-400 hover:text-gray-700 text-lg leading-none" aria-label="Close">×</button></div>
+      <div class="flex flex-wrap gap-2">${symbolPicker(dzPalette === 'replace' ? cur : '')}</div>
+    </div>`;
+}
+
+/** Meaning of a symbol and its standard reference, for the panel of a selected symbol. */
+function symbolInfo(key) {
+  const s = dzSymbols()[key] || {}, m = /^(.*?)\s*\((ISO [^)]*)\)\s*$/.exec(s.name || '');
+  let title = m ? m[1] : s.name || '';
+  if (title.includes(':')) { title = title.split(':').slice(1).join(':').trim(); title = title[0].toUpperCase() + title.slice(1); }   // "Hourglass: use by …" -> "Use by …"
+  const desc = {
+    calendar: 'A date.', clock: 'A time.',
+    hourglass: 'Use by date: the date after which the item should not be used. On cosmetics in the EU it marks the best before date (products that keep 30 months or less).',
+    opened: 'Period after opening: how many months the product can be used once opened (EU cosmetics that keep longer than 30 months).',
+    smiley: 'A friendly mark, for example for children\'s samples.', mouse: 'Animal sample.', antibody: 'Antibody.',
+    sun: 'Sunlight or warmth.', snowflake: 'Keep frozen or cold.', noFrost: 'Do not freeze.',
+    iso0632: 'Temperature limit: the temperatures between which the item may be stored or transported.',
+    iso0624: 'Keep away from sunlight and heat sources.', iso0626: 'Keep dry: protect from rain and moisture.',
+    iso0659: 'Biological risks: the item contains or may contain biological material that is a potential hazard.',
+    factoryFilled: 'Manufacturer: placed next to the name and address of the manufacturer.', iso2497: 'Date of manufacture.',
+    iso2492: 'Batch code: the lot or batch number of the item.', iso2493: "Catalogue number: the manufacturer's reference number of the item.",
+    iso2498: 'Serial number of the item.', isoIVD: 'In vitro diagnostic medical device.', isoMD: 'Medical device.',
+    isoUDI: 'Unique device identifier: marks the UDI carrier, for example a DataMatrix code.',
+    iso1051: 'Do not re-use: the item is for single use only.', iso1641: 'Consult the instructions for use or the operator\'s manual.',
+  }[key] || '';
+  let d = desc;
+  if (title && d.toLowerCase().startsWith(title.toLowerCase() + ':')) { d = d.slice(title.length + 1).trim(); d = d[0].toUpperCase() + d.slice(1); }   // no title twice
+  const ref = m ? m[2] : key === 'opened' ? 'EU Cosmetics Regulation 1223/2009, Annex VII' : ['calendar', 'clock', 'smiley', 'mouse', 'antibody', 'sun', 'snowflake', 'noFrost'].includes(key) ? 'Own symbol' : '';
+  return { title: title || s.name || '', ref, desc: d };
+}
+
+/** A symbol from the palette onto the label: at the drop point, or top left when clicked. */
+async function dzAddSymbol(key, at) {
+  if (!dzSymbols()[key]) return;
+  if (dzPalette === 'replace') { dzPalette = null; await dzPickSymbol(key); return; }
+  dzPalette = null;
+  dzAdd('icon', at);
+  const e = dzSelected();
+  if (!e) return;
+  e.size = key === 'opened' ? 60 : 50;
+  if (key !== 'calendar') await dzPickSymbol(key, true);
+  if (at) dzPlaceAt(e, at); else dzClamp(e);
+  dzChanged(); renderDz();
 }
 
 /** The picker buttons, the selected one marked. */
 function symbolPicker(current) {
   return Object.entries(dzSymbols()).map(([k, s]) => {
     const pic = s.svg ? `<svg viewBox="0 0 ${s.w} ${s.h}" class="w-7 h-7">${s.svg}${s.label ? symbolText('..M') : ''}</svg>` : `<svg viewBox="-2 -2 52 52" class="w-7 h-7">${iconSvg(k, 48)}</svg>`;
-    return `<button type="button" ${uiOn('click', 'dzPickSymbol', k)} title="${esc(s.name)}" aria-label="${esc(s.name)}" aria-pressed="${current === k}" class="w-11 h-11 rounded-lg border ${current === k ? 'border-gray-800 bg-gray-50' : 'border-gray-200 hover:bg-gray-50'} flex items-center justify-center">${pic}</button>`;
+    return `<button type="button" ${uiOn('click', 'dzAddSymbol', k)} data-dz-sym="${k}" draggable="false" style="touch-action:none" title="${esc(s.name)}" aria-label="${esc(s.name)}" aria-pressed="${current === k}" class="w-11 h-11 rounded-lg border ${current === k ? 'border-gray-800 bg-white' : 'border-gray-200 bg-white hover:bg-gray-100'} flex items-center justify-center cursor-grab">${pic}</button>`;
   }).join('');
 }
 
@@ -5727,16 +5858,69 @@ function dzResize(w, h, margin) {
   dz.elements.forEach(dzClamp);
   dzDims(); dzChanged(); renderDz();
 }
-function dzAdd(type) {
-  if (type === 'img') { dzPickImage(); return; }
+function dzAdd(type, at) {
+  if (type === 'img') { dzPickImage(false, at); return; }
   dzSnap();
   const data = { text: 'Text', qr: '${NAME}', dm: '${NAME}', c128: '${NAME}', icon: 'calendar' }[type];
   let n = 0; while (dz.elements.some(e => e.id === 'n' + n)) n++;
   const size = { text: 25, qr: 4, dm: 5, c128: 2, icon: 40 }[type];
   const e = { id: 'n' + n, type, x: dz.margin, y: Math.max(dz.margin, type === 'qr' ? 10 : 0), rot: 'N', data, size, height: 50, block: 0, lines: 2, align: 'L' };
   dz.elements.push(e); dzSel = e.id;
+  if (at) dzPlaceAt(e, at);
   dzChanged(); renderDz();
 }
+
+/** Dropped from the toolbar: the element's centre goes where it was dropped, kept on the label. */
+function dzPlaceAt(e, at) {
+  const p = dzPlaced(e);
+  e.x = Math.round(at.x - p.w / 2); e.y = Math.round(at.y - p.h / 2);
+  dzClamp(e);
+}
+
+// Drag a toolbar button (+ Text, + QR code …) onto the canvas to add the element there.
+// Pointer events, so it works with mouse, pen and touch; a short press stays a click.
+let dzTool = null, dzToolDropped = false;
+document.addEventListener('pointerdown', ev => {
+  const b = ev.target.closest?.('[data-dz-add], [data-dz-sym]');
+  if (!b || !dz || ev.button > 0 || b.dataset.dzSym && dzPalette === 'replace') return;
+  dzTool = { type: b.dataset.dzAdd, sym: b.dataset.dzSym, x0: ev.clientX, y0: ev.clientY, label: b.dataset.dzSym ? '' : b.textContent.trim(), pic: b.dataset.dzSym ? b.innerHTML : '', ghost: null };
+});
+document.addEventListener('pointermove', ev => {
+  if (!dzTool) return;
+  if (!dzTool.ghost) {
+    if (Math.hypot(ev.clientX - dzTool.x0, ev.clientY - dzTool.y0) < 6) return;
+    dzTool.ghost = document.createElement('div');
+    if (dzTool.pic) dzTool.ghost.innerHTML = dzTool.pic; else dzTool.ghost.textContent = dzTool.label;
+    dzTool.ghost.style.cssText = 'position:fixed;z-index:60;pointer-events:none;padding:.3rem .6rem;border-radius:.5rem;background:#ffe000;color:#363332;font-size:.75rem;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+    document.body.appendChild(dzTool.ghost);
+  }
+  ev.preventDefault();
+  dzTool.ghost.style.left = ev.clientX + 10 + 'px'; dzTool.ghost.style.top = ev.clientY + 10 + 'px';
+  const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#dz-svg');
+  document.getElementById('dz-svg')?.classList.toggle('dz-drop', !!over);
+});
+['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, ev => {
+  const t = dzTool;
+  dzTool = null;
+  if (!t?.ghost) return;
+  t.ghost.remove();
+  const svg = document.getElementById('dz-svg');
+  svg?.classList.remove('dz-drop');
+  dzToolDropped = true; setTimeout(() => { dzToolDropped = false; }, 0);   // the drag is not also a click
+  if (n === 'pointerup' && document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#dz-svg')) {
+    if (t.sym) dzAddSymbol(t.sym, dzPoint(ev)); else dzAdd(t.type, dzPoint(ev));
+  }
+}));
+// A mouse or touch click on an element button only explains how to add it: elements are placed by
+// dragging. Keyboard activation (Enter / Space, click detail 0) still adds it, for keyboard users.
+document.addEventListener('click', ev => {
+  const b = ev.target.closest?.('[data-dz-add], [data-dz-sym]');
+  if (!b || dzToolDropped || ev.detail === 0 || b.dataset.dzSym && dzPalette === 'replace') return;
+  ev.stopPropagation(); ev.preventDefault();
+  const hint = document.getElementById('dz-tool-hint');
+  if (hint) { hint.textContent = 'Drag it onto the label to place it there.'; clearTimeout(hint._t); hint._t = setTimeout(() => { hint.textContent = ''; }, 2500); }
+}, true);
+document.addEventListener('click', ev => { if (dzToolDropped && ev.target.closest?.('[data-dz-add], [data-dz-sym]')) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 function dzSelected() { return dz?.elements.find(e => e.id === dzSel); }
 /** Property panel: change one value of the selected element. */
 function dzSet(key, value) {
@@ -5877,21 +6061,27 @@ function renderDz() {
   ['m-tlbl-width', 'm-tlbl-height', 'm-tlbl-dpmm'].forEach(id => { document.getElementById(id).disabled = !!dz; });
   if (!dz) { box.innerHTML = ''; return; }
   const cur = dzOwnSize ? null : dzPresetKey(), own = !cur;
-  const num = (key, name) => `<label class="text-xs text-gray-500">${name} (${unitLabel()})<input type="number" min="0" step="any" value="${dimToUnit(Math.round(dz[key] / 300 * 1000) / 1000)}" ${uiOn('change', 'dzOwn', key, { $: 'value' })} class="field-input w-24 block"></label>`;
+  const num = (key, name) => `<label class="text-xs text-gray-500">${name} (${unitLabel()})<input type="number" min="0" step="any" value="${dimToUnit(Math.round(dz[key] / 300 * 1000) / 1000)}" ${uiOn('change', 'dzOwn', key, { $: 'value' })} class="field-input w-20 block"></label>`;
   const sizeSel = `<select id="dz-size" ${uiOn('change', 'dzPreset', { $: 'value' })} class="field-input" style="max-width:${tmplHost === 'print' ? '13rem' : '100%'}" title="Label size" aria-label="Label size">
         ${Object.entries(DZ_PRESETS).map(([k, p]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
         <option value="own" ${own ? 'selected' : ''}>Own size…</option>
       </select>`;
   const help = DZ_HELP;
-  const tools = `${Object.entries(DZ_TYPES).map(([k, n]) => `<button type="button" ${uiOn('click', 'dzAdd', k)} class="btn-ghost text-xs">+ ${n}</button>`).join('')}
-      <button type="button" ${uiOn('click', 'dzUndo')} class="btn-ghost text-xs" style="padding-left:.6rem;padding-right:.6rem" title="Undo the last change" aria-label="Undo"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"/></svg></button>`;
+  const tools = `${Object.entries(DZ_TYPES).map(([k, n]) => k === 'icon'
+      ? `<button type="button" ${uiOn('click', 'dzTogglePalette', 'add')} class="btn-ghost text-xs ${dzPalette ? 'ring-2 ring-[#ffe000]' : ''}" aria-expanded="${!!dzPalette}" title="Show the symbols">+ ${n}</button>`
+      : `<button type="button" ${uiOn('click', 'dzAdd', k)} draggable="false" data-dz-add="${k}" title="Drag onto the label" class="btn-ghost text-xs cursor-grab" style="touch-action:none">+ ${n}</button>`).join('')}`;
+  const undo = `<button type="button" ${uiOn('click', 'dzUndo')} class="btn-ghost text-xs" style="padding-left:.6rem;padding-right:.6rem" title="Undo the last change" aria-label="Undo"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"/></svg></button>`;
   box.innerHTML = tmplHost === 'print' ? `
-    <div class="flex flex-wrap items-center gap-2 mb-3">
-      ${sizeSel}
-      <span class="w-px h-6 bg-gray-200 mx-1 hidden sm:block"></span>
-      ${tools}
+    <div class="flex flex-wrap items-end gap-2 mb-3">
+      <div class="min-w-0"><label class="field-label" for="dz-size">Label size</label>${sizeSel}</div>
+      ${own ? num('w', 'Width') + num('h', 'Height') + num('margin', 'Margin') : ''}
     </div>
-    ${own ? `<div class="flex flex-wrap items-end gap-2 mb-3">${num('w', 'Width') + num('h', 'Height') + num('margin', 'Margin')}</div>` : ''}
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      ${tools}
+      <span id="dz-tool-hint" class="text-xs text-gray-500" aria-live="polite"></span>
+      <span class="ml-auto">${undo}</span>
+    </div>
+    ${symbolPalette()}
     <svg id="dz-svg" tabindex="0" viewBox="${dzViewBox(dz)}" style="display:block;width:100%;max-height:24rem;touch-action:none;outline-offset:2px;border-radius:.375rem"></svg>
     <div id="dz-warn" class="text-xs text-amber-700 mt-1"></div>
     <div id="dz-props" class="mt-4"></div>
@@ -5900,7 +6090,8 @@ function renderDz() {
       <div><label class="field-label" for="dz-size">Label size</label>${sizeSel}</div>
       ${own ? num('w', 'Width') + num('h', 'Height') + num('margin', 'Margin') : ''}
     </div>
-    <div class="flex flex-wrap items-center gap-2 mb-2">${tools}</div>
+    <div class="flex flex-wrap items-center gap-2 mb-2">${tools}<span id="dz-tool-hint" class="text-xs text-gray-500" aria-live="polite"></span><span class="ml-auto">${undo}</span></div>
+    ${symbolPalette()}
     <div><svg id="dz-svg" tabindex="0" viewBox="${dzViewBox(dz)}" style="display:block;width:100%;max-height:22rem;touch-action:none;outline-offset:2px;border-radius:.375rem"></svg>
     <div id="dz-warn" class="text-xs text-amber-700 mt-1"></div></div>
     <div id="dz-props" class="mt-3"></div>
@@ -5923,7 +6114,7 @@ function dzShapeBackground(d) {
   const edge = 'fill="#fff" stroke="#716c6a" stroke-width="1.5" vector-effect="non-scaling-stroke"';
   const p = Object.values(DZ_PRESETS).find(x => x.w === d.w && x.h === d.h);
   // Grey surround: its corner radius is the label's plus the gap, so both corners run parallel.
-  const pad = dzPad(d), back = `<rect x="${-pad}" y="${-pad}" width="${d.w + 2 * pad}" height="${d.h + 2 * pad}" rx="${8 + pad}" fill="#e7e5e4"/>`;
+  const pad = dzPad(d), back = `<rect x="${-pad}" y="${-pad}" width="${d.w + 2 * pad}" height="${d.h + 2 * pad}" rx="${8 + pad}" fill="#e7e5e4" class="dz-surround" vector-effect="non-scaling-stroke"/>`;
   return back + (p?.circle
     ? `<circle cx="${p.circle / 2}" cy="${d.h / 2}" r="${p.circle / 2}" ${edge}/><rect x="${d.w - p.rect}" width="${p.rect}" height="${d.h}" rx="8" ${edge}/>`
     : `<rect width="${d.w}" height="${d.h}" rx="8" ${edge}/>`);
@@ -5975,11 +6166,17 @@ function renderDzProps() {
     return;
   }
   if (e.type === 'icon' || e.type === 'img' && e.sym) {
-    const key = e.type === 'icon' ? e.data : e.sym, sym = dzSymbols()[key];
+    const key = e.type === 'icon' ? e.data : e.sym, sym = dzSymbols()[key], info = symbolInfo(key);
+    const pic = sym.svg ? `<svg viewBox="0 0 ${sym.w} ${sym.h}" class="w-10 h-10">${sym.svg}${sym.label ? symbolText(e.label || '..M') : ''}</svg>` : `<svg viewBox="-2 -2 52 52" class="w-10 h-10">${iconSvg(key, 48)}</svg>`;
     el.innerHTML = `
-    <div class="flex items-center justify-between gap-2"><span class="field-label">Symbol</span><span class="text-xs text-gray-400">${e.type === 'icon' ? 'Icon element' : 'Symbol (image) element'}</span></div>
-    <div class="flex flex-wrap gap-2 mb-3">${symbolPicker(key)}</div>
-    <p class="text-xs text-gray-500 mb-2">${esc(sym.name)}.${symbolHint(key)}</p>
+    <div class="flex items-start gap-3 mb-3">
+      <div class="w-14 h-14 shrink-0 rounded-lg border border-gray-200 bg-white flex items-center justify-center">${pic}</div>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-baseline gap-x-2"><span class="text-sm font-semibold text-gray-800">${esc(info.title)}</span><span class="text-xs text-gray-500">${esc(info.ref)}</span></div>
+        <p class="text-xs text-gray-600 mt-0.5">${esc(info.desc)}${symbolHint(key)}</p>
+        <button type="button" ${uiOn('click', 'dzTogglePalette', 'replace')} class="text-xs text-blue-600 hover:underline mt-1">Change symbol…</button>
+      </div>
+    </div>
     ${sym.label ? `<label class="block text-xs text-gray-500 mb-3 max-w-xs"><span class="block mb-0.5">Months in the jar, e.g. 12M (readable from about 60 dots width)</span><input type="text" maxlength="6" value="${esc(e.label || '')}" ${uiOn('change', 'dzSymbolLabel', { $: 'value' })} class="field-input w-full" autocomplete="off"></label>` : ''}
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
       ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}
@@ -6359,6 +6556,10 @@ const UI_HANDLERS = {
   dzPickImage: replace => dzPickImage(replace === true),
   dzImgSet: (key, value) => dzImgSet(key, value),
   dzPickSymbol: key => dzPickSymbol(key),
+  dzAddSymbol: key => dzAddSymbol(key),
+  editInSinglePrint: id => editInSinglePrint(id),
+  renameTemplate: id => renameTemplate(id),
+  dzTogglePalette: mode => dzTogglePalette(mode),
   dzInsertText: text => dzInsertText(text),
   dzQrToGs1: () => dzQrToGs1(),
   dzSymbolLabel: value => dzSymbolLabel(value),
@@ -6368,6 +6569,7 @@ const UI_HANDLERS = {
   printZplInput: () => printZplInput(),
   clickZplPreview: () => clickZplPreview(),
   clickTmplPreview: () => clickTmplPreview(),
+  openTemplateCard: (id, ev) => openTemplateCard(id, ev),
   openTemplateSettings: () => openTemplateSettings(),
   saveAndUse: mode => saveAndUse(mode),
   dzNameChanged: () => dzNameChanged(),
