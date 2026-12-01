@@ -5498,6 +5498,19 @@ async function dzSymbolLabel(value) {
   dzChanged(); renderDzCanvas();
 }
 
+/** What usually goes next to a symbol, as a text element (none for symbols that stand alone). */
+function symbolHint(key) {
+  const h = {
+    hourglass: 'the use by or best before date, for example <code>${DATE}</code>',
+    calendar: 'the date, for example <code>${DATE}</code>',
+    clock: 'the time',
+    factory: 'the date of manufacture, for example <code>${DATE}</code>',
+    factoryFilled: "the manufacturer's name and address",
+    thermometer: 'the temperature or storage range, for example 2-8 °C',
+  }[key];
+  return h ? ` Next to it, as a text element: ${h}.` : '';
+}
+
 /** The picker buttons, the selected one marked. */
 function symbolPicker(current) {
   return Object.entries(dzSymbols()).map(([k, s]) => {
@@ -5966,7 +5979,7 @@ function renderDzProps() {
     el.innerHTML = `
     <div class="flex items-center justify-between gap-2"><span class="field-label">Symbol</span><span class="text-xs text-gray-400">${e.type === 'icon' ? 'Icon element' : 'Symbol (image) element'}</span></div>
     <div class="flex flex-wrap gap-2 mb-3">${symbolPicker(key)}</div>
-    <p class="text-xs text-gray-500 mb-2">${esc(sym.name)}.${sym.label ? '' : ' Add the value next to it as a text element, for example <code>${DATE}</code>.'}</p>
+    <p class="text-xs text-gray-500 mb-2">${esc(sym.name)}.${symbolHint(key)}</p>
     ${sym.label ? `<label class="block text-xs text-gray-500 mb-3 max-w-xs"><span class="block mb-0.5">Months in the jar, e.g. 12M (readable from about 60 dots width)</span><input type="text" maxlength="6" value="${esc(e.label || '')}" ${uiOn('change', 'dzSymbolLabel', { $: 'value' })} class="field-input w-full" autocomplete="off"></label>` : ''}
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
       ${num('x', 'X (dots)')}${num('y', 'Y (dots)')}
