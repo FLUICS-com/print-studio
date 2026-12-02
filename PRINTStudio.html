@@ -1012,6 +1012,8 @@
     :focus-visible { outline-color: #363332; }
     #dz-svg:focus { outline: none; }
     /* An element is dragged over the label: the rounded grey surround gets a yellow edge */
+    /* While an element is dragged from the toolbar the preview replaces the mouse pointer */
+    .dz-dragging, .dz-dragging * { cursor: none !important; }
     #dz-svg.dz-drop .dz-surround { stroke: #ffe000; stroke-width: 6px; }   /* the selected element is highlighted, no frame needed */
     .field-input { border: 1px solid #d6d3d1; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; outline: none; background: white; }
     .field-input:focus { border-color: #b8a400; box-shadow: 0 0 0 2px rgba(255,224,0,0.2); }
@@ -6278,11 +6280,13 @@ document.addEventListener('pointermove', ev => {
     if (Math.hypot(ev.clientX - dzTool.x0, ev.clientY - dzTool.y0) < 6) return;
     dzTool.ghost = document.createElement('div');
     if (dzTool.pic) dzTool.ghost.innerHTML = dzTool.pic; else dzTool.ghost.textContent = dzTool.label;
-    dzTool.ghost.style.cssText = 'position:fixed;z-index:60;pointer-events:none;padding:.3rem .6rem;border-radius:.5rem;background:#ffe000;color:#363332;font-size:.75rem;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+    dzTool.ghost.style.cssText = 'position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);padding:.3rem .6rem;border-radius:.5rem;background:#ffe000;color:#363332;font-size:.75rem;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.2)';
     document.body.appendChild(dzTool.ghost);
   }
   ev.preventDefault();
-  dzTool.ghost.style.left = ev.clientX + 10 + 'px'; dzTool.ghost.style.top = ev.clientY + 10 + 'px';
+  // The preview stands in for the pointer: centred on it, and the element lands centred on the same spot.
+  document.documentElement.classList.add('dz-dragging');
+  dzTool.ghost.style.left = ev.clientX + 'px'; dzTool.ghost.style.top = ev.clientY + 'px';
   const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#dz-svg');
   document.getElementById('dz-svg')?.classList.toggle('dz-drop', !!over);
 });
@@ -6291,6 +6295,7 @@ document.addEventListener('pointermove', ev => {
   dzTool = null;
   if (!t?.ghost) return;
   t.ghost.remove();
+  document.documentElement.classList.remove('dz-dragging');
   const svg = document.getElementById('dz-svg');
   svg?.classList.remove('dz-drop');
   dzToolDropped = true; setTimeout(() => { dzToolDropped = false; }, 0);   // the drag is not also a click
