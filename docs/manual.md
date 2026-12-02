@@ -1,4 +1,4 @@
-# FLUICS PRINT Studio v1.3: User Manual
+# FLUICS PRINT Studio v1.4: User Manual
 
 PRINT Studio is a single HTML file that runs in your browser and sends label print jobs to FLUICS online label printers. Nothing is installed and no data is stored on a server: the configuration, the pasted data and the audit log live in your browser's local storage. Only the finished label content is sent to the printer through the FLUICS PRINT cloud API.
 
@@ -117,9 +117,9 @@ After loading, the box shows the source (Clipboard or file name), the number of 
 
 This is the table that will be printed. Two things happen here:
 
-**Column mapping.** Above every column there is a dropdown listing the **placeholders of the selected label template**, for example `${PRODUCT_NAME}`, `${BATCH_ID}`, `${DATE}`. Pick the placeholder the column fills. Only the placeholders of the selected template are offered; a column still set to a placeholder the template does not have is marked *(not in this template)*. Columns whose header matches a placeholder or a variable name (in English or German, for example Produkt, Charge, Test, Datum, Name) are mapped automatically; check the result and correct it where needed. Mapped columns are shown with a blue header, ignored columns are grey. Each placeholder can be taken from one column only. **Your choices are remembered** by column name: when you paste or upload a sheet with the same column names again (also after reloading the page or clicking Clear, and in any column order), the columns get the same placeholders, and a column you set to *Ignore column* stays ignored. Your own choice always wins over the automatic matching. Without a header row the choices are remembered by column position. The **Edit label templates** link opens the template editor if a placeholder is missing.
+**Column mapping.** Above every column there is a dropdown listing the **placeholders of the selected label template**, for example `${PRODUCT_NAME}`, `${BATCH_ID}`, `${DATE}`. Pick the placeholder the column fills. Only the placeholders of the selected template are offered; a column still set to a placeholder the template does not have is marked *(not in this template)*. Columns whose header matches a placeholder or a variable name (in English or German, for example Produkt, Charge, Test, Datum, Name) are mapped automatically; check the result and correct it where needed. Mapped columns are shown with a blue header, ignored columns are grey. Each placeholder can be taken from one column only. **Your choices are remembered** by column name: when you paste or upload a sheet with the same column names again (also after reloading the page or clicking Clear, and in any column order), the columns get the same placeholders, and a column you set to *Ignore column* stays ignored. Your own choice always wins over the automatic matching. Without a header row the choices are remembered by column position.
 
-The line above the grid lists every placeholder of the template and where it comes from, for example *${PRODUCT_NAME} ← column "Produkt" · ${USER} ← empty*. Read it before printing. Every placeholder that has no column yet shows a **+ add column** button: it asks for one value (for example the user name, or today's date) and adds a column filled with that value in every row. Change single cells afterwards if needed.
+When a placeholder of the template has no column, a yellow line above the grid says so (*Printed empty, no column: ${USER}*); it also names columns set to placeholders the template does not have. When every placeholder has a column, the line is not shown. Each missing placeholder has a **+ add column** button: it asks for one value (for example the user name, or today's date) and adds a column filled with that value in every row. Change single cells afterwards if needed.
 
 Every row prints exactly one label. If you need several labels for one entry, list it on several rows (for example with a sample number column mapped to the counter placeholder), or use Batch Print or Label Bundles.
 
@@ -139,7 +139,7 @@ The pasted table and the mapping are kept when you close the browser, so you can
 
 Batch Print prints **Number of labels** copies of one label. The number has its own box at the top of the Print column, right above Print. **Label content** on the left is defined row by row, and the table of labels follows below it: the selected template has exactly one row per placeholder, the placeholder name on the left, its value on the right. Each row has a kind:
 
-- **Text**: one value for every label. The camera icon scans a barcode or QR code into the field (needs HTTPS and camera permission).
+- **Text**: one value for every label. The camera icon (shown while you point at or edit the field) scans a barcode or QR code into it (needs HTTPS and camera permission).
 - **Date**: the box shows the date exactly as it will be printed, in the format set under Settings, General (the **change date format** link leads there). With **Today** ticked (default) the date follows the current date automatically, also when you print tomorrow. Untick it and click the box or the calendar icon to pick a fixed date.
 - **Counter**: increases with every label. Set the **Start** number, the number of **Digits** (zero padded) and an optional **Prefix** in the three boxes next to it (on phones below it); the row shows an example such as *#007, #008, …*. The counter placeholder (Sample #) gets this kind automatically.
 
@@ -147,7 +147,7 @@ Values are remembered per placeholder, so switching templates back and forth doe
 
 ### 3.4 Label Bundles
 
-A **bundle** is a set of labels that share the same content and differ in **one field** (the label type) plus a running number. Example: a bundle *Patient sample collection* with 3 serum, 2 plasma and 1 saliva label. You enter the patient ID, date and user once; the bundle produces 6 labels: Serum #1…#3, Plasma #1…#2, Saliva #1. The box **What is a label bundle?** at the top of the page shows this as a diagram of the three parts Bundle, Shared values and Labels in this bundle; click its title to fold it away.
+A **bundle** is a set of labels that share the same content and differ in **one field** (the label type) plus a running number. Example: a bundle *Patient sample collection* with 3 serum, 2 plasma and 1 saliva label. You enter the patient ID, date and user once; the bundle produces 6 labels: Serum #1…#3, Plasma #1…#2, Saliva #1. The box **What is a label bundle?** at the top of the page shows this as a diagram of the three parts Bundle, Shared values and Labels in this bundle; it is closed until you click its title.
 
 The left column has three parts, followed by the table of labels:
 
@@ -244,12 +244,23 @@ The audit log and the pasted data are stored in the browser's local storage for 
 
 Releases are published in the GitHub repository [FLUICS-com/print-studio](https://github.com/FLUICS-com/print-studio), each as a tag (`v1.0`, `v1.1`, …) with the app (`PRINTStudio.html`), this manual and an example configuration. The version is shown in the footer and is written into every exported configuration (`appVersion`) and into every audit entry. Newer versions read configurations exported from older versions; the settings are converted automatically on import. To update: export your configuration in the old version, open the new file, import the configuration. If both files are opened from the same folder in the same browser, they share the stored settings, so the new version picks them up without an import.
 
+**Version 1.4** (December 2026):
+
+- **One layout for all print modes**: Template bar on top, the mode's content on the left, the Print column (printer, rendered label, Print) on the right. Paste to Print, Batch Print and Label Bundles are grouped as *Print from data*; the Template bar lists the placeholders the template expects.
+- **Label designer**: boxes and lines (black, white or invert), several elements selected and moved together, **Duplicate**, pictures by click, paste or drag and drop from a folder, symbols in two groups (standard symbols and own symbols). ZPL from elsewhere is converted when you switch to **Design**, with a note on what was left out or changed and a way back to the original code. A hint offers a corrected name when the label size no longer fits the type in the template name.
+- **Paste to Print**: one label per row (no Copies column); the grid's # is the label number for the print range; the yellow line above the grid only appears when a placeholder has no column.
+- **Single Print**: up to 100 identical labels (above 10 sent as separate labels), a pointer to Batch Print from 20.
+- **Label Bundles** entered like Batch Print: fixed shared value rows, the label type placeholder chosen once, numbering on one line.
+- **Labels, ribbons and printers** from the FLUICS shop below the print view, with current prices, the labels for the selected template first, RAPID LABEL and FLUICS CONNECT.
+- New factory templates *Type 4 Labels (textblock, icons, image)* and *Type 1 Labels (text only)*.
+- **Safety**: imported audit logs are reduced to plain values; all outside libraries are pinned by hash; the styling is built into the file, so the app looks right offline.
+
 **Version 1.3** (November 2026):
 
 - **Label designer** in Single Print: text, text blocks, QR code, DataMatrix and Code 128 on a canvas, FLUICS label sizes and own sizes. What the canvas shows is printed, also before saving.
 - **ZPL code view** with a rendered preview next to the code, and **Paste ZPL** to print or save any label code.
 - **Save as new template**, and **Save and use in** Paste to Print, Batch Print or Label Bundles.
-- **Identical labels** in Single Print: 1 to 100 (up to 10 as `^PQ` copies, more as separate labels). Labels without placeholders can be printed there, too.
+- **Identical labels** in Single Print: 1 to 10 copies (`^PQ`). Labels without placeholders can be printed there, too.
 - New factory label templates (after **Reset** or on a fresh install): all four are designs now. The Type 1 QR code template prints *Name* and *Date* and encodes `${barcode}`. Long text in the circle of Type 12 is refused instead of cut off. Your own saved templates are not changed by the update.
 - **Fixed**: the QR code of the old factory template *Type 1 Labels (qr code)* left out the first three characters of the name. If you still use a saved copy, replace `^FD${NAME}` with `^FDLA,${NAME}` in its line with `^BQN`.
 - Questions and messages appear in the app instead of browser pop-ups.
