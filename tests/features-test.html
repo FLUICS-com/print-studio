@@ -216,6 +216,26 @@ const clickHandler = (name, nth = 0) => {
     w.dzAdd('line'); const shLine = d.elements.at(-1); w.dzSelectIds([shLine.id]); w.dzSet('dir', 'd');
     check('a diagonal line prints as ^GD', /\^GD200,80,4,B,L\^FS/.test(w.designZpl(d)));
     check('boxes and lines survive the import check', w.sanitizeDesign(JSON.parse(JSON.stringify(d))).elements.filter(e => e.type === 'box' || e.type === 'line').length === 2);
+    w.dzAdd('text'); const tx = d.elements.at(-1); w.dzSelectIds([tx.id]); w.renderDzProps(); w.dzPick('ink', 'X');
+    check('text colour Invert prints as ^FR before the font and survives the import check', new RegExp('\\^FO' + tx.x + ',' + tx.y + '\\^FR\\^A0N,').test(w.designZpl(d)) && w.sanitizeDesign(JSON.parse(JSON.stringify(d))).elements.at(-1).ink === 'X' && /Invert/.test(w.document.querySelector('[data-dz-pick="ink"]').textContent));
+    check('pasted ZPL with inverted text keeps it inverted', w.zplToDesign('^XA^PW400^FO10,10^FR^A0N,30^FDHi^FS^XZ').design.elements[0].ink === 'X');
+    { const key = Object.keys(w.dzSymbols()).find(k => w.dzSymbols()[k].svg), size = w.symbolSize(key), r = await w.symbolRaster(key, '', size);
+      const sd = { v: 1, w: 400, h: 200, margin: 20, samples: {}, elements: [{ id: 's1', type: 'img', x: 30, y: 30, rot: 'N', data: '', size, sw: r.sw, sh: r.sh, bits: r.bits, threshold: 128, sym: key, ink: 'W' }] };
+      const z = w.designZpl(sd), old = w.designZpl(sd, false, false, true);
+      check('a white symbol prints only white boxes, no black square', /\^GB\d+,\d+,\d+,W,0/.test(z) && !/,B,0\^FS/.test(z) && !z.includes('^FR'));
+      check('a white symbol saved on a black square (before) is still recognised', /,B,0\^FS/.test(old) && w.isDesignZpl(sd, old));
+      w.document.getElementById('dz-inline-text')?.blur(); w.getSelection().removeAllRanges(); }   // the text added above opened its inline editor during the await
+    w.dzSelectIds([shBox.id]);
+    const ids = () => d.elements.map(e => e.id).join();
+    w.dzLayer('front'); check('Bring to front moves the element to the end (printed on top)', d.elements.at(-1).id === shBox.id);
+    w.dzLayer('back'); check('Send to back moves it to the start', d.elements[0].id === shBox.id);
+    w.dzLayer('up'); check('Bring forward moves it one step up', d.elements[1].id === shBox.id);
+    const g = w.document.querySelector(`#dz-svg [data-dz-el="${tx.id}"] rect`);
+    g.dispatchEvent(new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 }));
+    const menu = $('dz-layer-menu');
+    check('right-click on an element selects it and opens the layer menu', !!menu && w.eval('dzSel') === tx.id && menu.querySelectorAll('button').length === 4 && menu.querySelector('button').disabled);
+    const before = ids(); menu.querySelectorAll('button')[3].click();
+    check('Send to back from the menu reorders and closes the menu', d.elements[0].id === tx.id && ids() !== before && !$('dz-layer-menu'));
     w.eval('tmplDirty = false'); w.leaveTemplateEditor(); }
   { const t4 = S().templates.find(t => /Type 4/.test(t.name));
     w.eval("shopData = SHOP_SNAPSHOT; shopKey = ''");   // the built-in data, so the checks do not depend on the live shop

@@ -101,10 +101,12 @@ t('designer: a hand-edited block (no ^FH_, double ^CI28) is printed without ^FB'
   const z = '^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH20,20\n^CI28\n^CI28\n^FO0,0^A0N,50^FB108,2,0,L^FD${NAME}^FS\n^FO164,0^BY2,3,10^BQN,2,4^FDLA,${barcode}^FS';
   assert.equal(subst(z, { NAME: 'ROLLLI', barcode: 'gggggg' }), '^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH20,20\n^CI28\n^CI28\n^FO0,0^A0N,50^FDROL^FS\n^FO0,50^A0N,50^FDLLI^FS\n^FO164,0^BY2,3,10^BQN,2,4^FDLA,gggggg^FS');
 });
-t('designer: other orders, font width, line spacing; ^FR is left alone', () => {
+t('designer: other orders, font width, line spacing; inverted (^FR) blocks keep ^FR on every line', () => {
   const p = '^FX PRINT Studio designer ^FS';
   assert.equal(subst(p + '\n^FB108,2,5^FO1,2\n^A0N,50,50^FH\\^FD${A}^FS', { A: 'ROLLLI' }), p + '\n^FO1,2^A0N,50,50^FDROL^FS\n^FO1,57^A0N,50,50^FDLLI^FS');
-  assert.ok(subst(p + '^FO1,2^FR^A0N,50^FB108,2^FD${A}^FS', { A: 'ROLLLI' }).includes('^FB108,2'));
+  const inv = subst(p + '\n^FO1,2^FR^A0N,50^FB108,2^FD${A}^FS', { A: 'ROLLLI' });
+  assert.ok(!inv.includes('^FB'));
+  assert.equal(inv.match(/\^FR\^A0N,50/g).length, 2);
 });
 const { stripZplWrapper, zplWarnings } = new Function(['stripZplWrapper', 'zplWarnings'].map(fn).join('\n') + '\nreturn { stripZplWrapper, zplWarnings };')();
 t('pasted ZPL: one ^XA ^XZ is removed, several labels are kept and reported', () => {

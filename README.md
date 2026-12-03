@@ -33,4 +33,4 @@ FLUICS GmbH, Fürstenstr. 15, 80333 München, Germany. support@fluics.com, https
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The software is provided as is and used under your own responsibility: check every label in the preview before printing.
+MIT, see [LICENSE](LICENSE). The software is provided as is, without warranty. Always make a test print and check the content of every printed label before you use it. You are responsible for the content of your labels; to the extent permitted by law, FLUICS GmbH accepts no liability for incorrect, incomplete or unreadable label content or for any damage resulting from it.
