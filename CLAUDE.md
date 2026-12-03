@@ -4,7 +4,7 @@
 - Never remove a `loadState()` migration step: customers import configs exported from old versions.
 - Default label templates (reset, fresh install, example config) come from an export: `python3 tools/set_default_templates.py <export.json>` (takes only the templates). Users' saved templates are never replaced on upgrade.
 - Tailwind is built into the file, not loaded from a CDN: after adding or changing Tailwind classes, run `python3 tools/build_css.py` (needs Node; pinned Tailwind 3.4.17, config in `tools/tailwind/tailwind.config.js`). It rewrites the `<style id="tailwind-css">` block at the end of `<head>`; never edit that block by hand. A class used only in new code has no style until the CSS is rebuilt.
-- Release: run `python3 tools/build_css.py`, bump `APP_VERSION`, add a changelog line in the header comment, update `docs/manual.md`, re-inject the manual into `#help-content` (`python3 tools/inject_help.py`), rebuild `docs/manual.pdf`, then tag `vX.Y`.
+- Release: run `python3 tools/build_css.py`, bump `APP_VERSION`, add a changelog line in the header comment, add the version's short notes to `WHATS_NEW` (shown once to existing users after the update), update `docs/manual.md`, re-inject the manual into `#help-content` (`python3 tools/inject_help.py`), rebuild `docs/manual.pdf`, then tag `vX.Y`.
 - Never commit an API key, printer names or audit logs. `examples/` configs have an empty `apiKey`.
 - UI and docs text: no em dashes or en dashes.
 - Questions and messages use the app dialog (`askConfirm`, `askText`, `showMessage`; all async), never the browser's `confirm`, `alert` or `prompt`. Tests replace `w.askConfirm` / `w.askText`.

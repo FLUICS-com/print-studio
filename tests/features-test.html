@@ -48,8 +48,23 @@ const clickHandler = (name, nth = 0) => {
 
 (async () => {
   localStorage.removeItem('lr_state');
+  localStorage.removeItem('lr_tour');
   await loadApp(); await wait(300);
   w.askConfirm = async () => true;
+  check('first visit: Single Print shows the label sizes on the page, no pop-up', !w.document.getElementById('label-gallery') && w.document.querySelectorAll('#print-editor .lg-tile').length > 0 && $('template-select').value === '');
+  // ── Guided tour: offered once, the first step waits, a mode shows its hint once ──
+  check('first visit: the guided tour is offered', !!w.document.querySelector('#tour-card.tour-center'));
+  w.tourStart(); await wait(400);
+  check('tour: step 1 asks to click Single Print and waits', w.document.getElementById('tour-title').textContent === 'Pick how you print' && w.document.getElementById('tour-ring').style.display !== 'none' && !w.document.querySelector('#tour-card .btn-primary'));
+  w.tourNext(); await wait(400);
+  check('tour: Start a label waits for the user (no Next button)', w.document.getElementById('tour-title').textContent === 'Start a label' && !w.document.querySelector('#tour-card .btn-primary'));
+  w.tourEnd(false); await wait(20);
+  check('tour: Skip removes it and it is not offered again', !w.document.getElementById('tour-card') && JSON.parse(localStorage.getItem('lr_tour')).seen === true);
+  w.setPrintMode('bundle'); await wait(50);
+  const hintShown = !!w.document.getElementById('tour-hint');
+  w.tourHintClose('bundle'); w.setPrintMode('batch'); await wait(30); w.tourHintClose('batch'); w.setPrintMode('bundle'); await wait(30);
+  check('mode hint: shown the first time only', hintShown && !w.document.getElementById('tour-hint'));
+  w.setPrintMode('single'); await wait(50);
 
   // ── Paste to Print: manual column choices survive reload and new data ──────
   w.setPrintMode('paste'); await wait(100);
@@ -263,7 +278,7 @@ const clickHandler = (name, nth = 0) => {
   w.closeSettings(); await wait(80); w.setPrintMode('single'); await wait(150);
   w.newPrintDraft('design'); await wait(150);
   $('m-tname2').value = 'Single A'; $('m-tname2').dispatchEvent(new w.Event('input', { bubbles: true }));
-  check('a new label says Save template', $('dz-save').textContent === 'Save template');
+  check('a new label says Save as new template', $('dz-save').textContent === 'Save as new template');
   clickHandler('saveTemplate'); await wait(150);
   const n0 = S().templates.length, idA = S().templates[0].id;
   check('there is no second save button', !document.querySelector('[data-onclick="saveAsNewTemplate"]') && $('dz-save').textContent === 'Update template');

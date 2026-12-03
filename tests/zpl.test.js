@@ -50,7 +50,7 @@ const checkQr = (src, templates) => t(`QR fields in ${src} have the LA, prefix`,
 checkQr('the default templates', [...html.matchAll(/^\s*"zpl": (".*"),$/gm)].map(m => ({ zpl: JSON.parse(m[1]) })));
 checkQr('the example config', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates);
 // Label designer: design → ZPL
-const { sanitizeDesign, designZpl } = new Function(['sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'designWidth', 'monoFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+const { sanitizeDesign, designZpl } = new Function(['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'designWidth', 'monoFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
 const design = (...elements) => sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements, samples: { NAME: 'x' } });
 const last = d => designZpl(d).split('\n').pop();
 t('designer: text', () => assert.equal(last(design({ type: 'text', x: 10, y: 20, data: 'a ${NAME}', size: 25 })), '^FO10,20^A0N,25^FDa ${NAME}^FS'));
