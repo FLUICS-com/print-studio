@@ -216,6 +216,14 @@ The gear icon opens the settings panel with five sections.
 
 API key and base URL of the FLUICS PRINT API; **Save and load printers** stores them and fetches the printer list. Below, give each printer a friendly name (for example Laboratory, Office). The name is used in the printer dropdown and in the audit log. While no API key is stored, the section is highlighted and the gear icon opens it directly.
 
+**USB printer on this computer (Preview).** Below the FLUICS PRINT API card, **Connect USB printer** lets PRINT Studio print straight to a label printer plugged into this computer by USB, without the FLUICS print server and without an API key. The browser asks once which device to allow and remembers it; the printer then appears in the printer dropdown under *USB on this computer* (with a FLUICS PRINT API key too, both groups are listed). If the printer is not offered, **Show all USB devices** lists every USB device. Give it a name like any other printer; **Forget** removes it again.
+
+- Works in Chrome and Edge on Mac, Linux, ChromeOS and Android (with a USB-OTG cable). Safari and Firefox cannot reach USB printers.
+- The printer must understand ZPL; printers with their own language need their ZPL emulation switched on.
+- Windows keeps USB printers for its own printer driver: printing then stops with a message that the printer is in use. It works only after the driver is replaced with WinUSB.
+- On a Mac the printer can also stay set up in System Settings; if it is printing a job from another program at that moment, wait until it has finished.
+- The printer does not report back: there is no status check before printing and no confirmation per label. Labels printed this way are only in this browser's audit log. Always check the printed labels.
+
 ### 4.2 General
 
 - **Date format**: how every date placeholder is printed, in all print modes (for example 2026-04-21, 21.04.2026, 21Apr26).

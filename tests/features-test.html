@@ -340,6 +340,32 @@ const clickHandler = (name, nth = 0) => {
   check('Copy adds an editable copy to the own templates', S().templates[0].name === 'Server label' && S().templates[0].zpl.includes('${SRV}') && !S().templates[0].server);
   w.fetch = realFetch;
 
+  // USB printer (WebUSB), with a fake device: no API key, printed straight from the browser.
+  { const sent = [], dev = { productName: 'RT230', manufacturerName: 'GODEX', serialNumber: 'T1', vendorId: 0x195f, productId: 1, opened: false, configuration: null,
+      open: async function () { this.opened = true; }, close: async function () { this.opened = false; },
+      selectConfiguration: async function () { this.configuration = { interfaces: [{ interfaceNumber: 0, claimed: false, alternates: [{ alternateSetting: 0, interfaceClass: 7, endpoints: [{ direction: 'in', type: 'bulk', endpointNumber: 1 }, { direction: 'out', type: 'bulk', endpointNumber: 2 }] }] }] }; },
+      claimInterface: async function () { this.configuration.interfaces[0].claimed = true; }, releaseInterface: async function () { this.configuration.interfaces[0].claimed = false; },
+      transferOut: async (ep, data) => { sent.push(ep + ':' + new TextDecoder().decode(data)); return { status: 'ok', bytesWritten: data.length }; }, forget: async () => {} };
+    let allowed = [];
+    Object.defineProperty(w.navigator, 'usb', { configurable: true, value: { getDevices: async () => allowed, requestDevice: async () => { allowed = [dev]; return dev; }, addEventListener() {} } });
+    S().settings.apiKey = ''; w.eval('printers = []');
+    w.openSettings('connect'); await wait(150); await w.usbRefresh();
+    check('USB card offers Connect USB printer', /Connect USB printer/.test($('usb-printers').textContent));
+    await w.usbConnect(false); await wait(100); w.closeSettings(); await wait(100);
+    const sel = $('printer-select');
+    check('a connected USB printer is listed and selected, also without an API key', sel.value === 'usb:T1' && /RT230/.test(sel.selectedOptions[0].textContent) && !$('printer-picker').classList.contains('hidden') && $('printer-connect-link').classList.contains('hidden'));
+    w.setPrintMode('batch'); await wait(150);
+    const n = w.buildLabels().length, audits = S().auditLog.length;
+    await w.printLabels(); await wait(200);
+    const data = sent.join('');
+    check('Print sends every label over USB as ^XA … ^XZ to the bulk OUT endpoint', sent.every(x => x.startsWith('2:')) && (data.match(/\^XA/g) || []).length === n && (data.match(/\^XZ/g) || []).length === n);
+    check('USB print reports success and writes the audit log', /sent by USB/.test($('print-status').textContent) && S().auditLog.length === audits + 1 && S().auditLog[0].printerId === 'usb:T1');
+    check('the printer is released after the job', !dev.opened);
+    dev.claimInterface = async () => { throw Object.assign(new Error('Unable to claim interface.'), { name: 'NetworkError' }); };
+    await w.printLabels(); await wait(200);
+    check('a printer held by the system driver gives a clear message', /in use by this computer's own printer driver/.test($('print-status').textContent) && /No label was printed/.test($('print-status').textContent));
+    delete w.navigator.usb; }
+
   localStorage.removeItem('lr_server_templates');
   localStorage.removeItem('lr_state');
   const failed = results.filter(r => !r).length;
