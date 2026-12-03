@@ -589,10 +589,6 @@
                           class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-500 transition-colors"><!-- icon injected by initApiKeyField() --></button>
                 </div>
               </div>
-              <div>
-                <label class="field-label">Base URL</label>
-                <input id="settings-base-url" type="text" class="field-input w-full font-mono" autocomplete="off" spellcheck="false">
-              </div>
             </div>
             <div class="flex items-center gap-3 mt-4">
               <button onclick="saveConnection()" class="btn-primary">Save and load printers</button>
@@ -702,7 +698,7 @@
 <p>First start:</p>
 <ol>
 <li>Open the HTML file. The book icon (top right) opens this manual, the gear icon opens the settings; the version number is in the footer. On the very first start a card offers a <strong>guided tour</strong>: <strong>Show me around</strong> walks through choosing Single Print, starting a label, choosing the label size (an empty Type 1 label), adding text, connecting a printer and checking the preview, about two minutes. A yellow ring shows where to look; most steps go on by themselves once you have done them (a short <em>Well done</em> first). In the printer step the tour follows you into the settings, to the API key, <strong>Skip tour</strong> ends it at any time, and nothing is printed. <strong>No thanks</strong> closes the card for good; the tour can be started again any time with <strong>Show me around</strong> at the top of this manual. Paste to Print, Batch Print and Label Bundles each show one short hint the first time they are opened (<strong>Got it</strong> closes it). <strong>Reset</strong> in the settings offers the tour again.</li>
-<li>As long as no API key is stored, the printer field in the Print column shows a link <em>No printer connected · Connect printer</em> that opens the right place: the gear icon, section <strong>Connect printer</strong> (the first one, highlighted while no key is stored). Enter your API key there; it is masked, the eye icon shows it. The field is deliberately not a browser password field, so no browser offers to save the key as a password. Leave the base URL unchanged unless FLUICS told you otherwise. Click <strong>Save and load printers</strong>. Under <strong>General</strong>, pick your date format and whether label sizes are shown in inches or millimetres.</li>
+<li>As long as no API key is stored, the printer field in the Print column shows a link <em>No printer connected · Connect printer</em> that opens the right place: the gear icon, section <strong>Connect printer</strong> (the first one, highlighted while no key is stored). Enter your API key there; it is masked, the eye icon shows it. The field is deliberately not a browser password field, so no browser offers to save the key as a password. Click <strong>Save and load printers</strong>. Under <strong>General</strong>, pick your date format and whether label sizes are shown in inches or millimetres.</li>
 <li>Check the <strong>Label templates</strong> section. A fresh installation already contains the FLUICS demo setup: the templates <em>Type 1 Labels (text only)</em>, <em>Type 1 Labels (qr code)</em>, <em>Type 4 Labels (textblock, icons, image)</em> and <em>Type 12 Labels (circle+rectangle)</em>, plus two example bundles. Matching labels and ribbons are at https://fluics.com/labels.</li>
 <li>If you received a configuration file (<code>fluics-print-studio-config-….json</code>), import it in the <strong>General</strong> section → Import. Templates, placeholders, bundles and printer names are restored; a shared file contains no API key, so enter your own under <strong>Connect printer</strong>.</li>
 </ol>
@@ -887,7 +883,7 @@
 <h3>4. Settings (gear icon)</h3>
 <p>The gear icon opens the settings panel with five sections.</p>
 <h3>4.1 Connect printer</h3>
-<p>API key and base URL of the FLUICS PRINT API; <strong>Save and load printers</strong> stores them and fetches the printer list. Below, give each printer a friendly name (for example Laboratory, Office). The name is used in the printer dropdown and in the audit log. While no API key is stored, the section is highlighted and the gear icon opens it directly.</p>
+<p>API key of the FLUICS PRINT API; <strong>Save and load printers</strong> stores it and fetches the printer list. Below, give each printer a friendly name (for example Laboratory, Office). The name is used in the printer dropdown and in the audit log. While no API key is stored, the section is highlighted and the gear icon opens it directly.</p>
 <p><strong>USB printer on this computer (Preview).</strong> Below the FLUICS PRINT API card, <strong>Connect USB printer</strong> lets PRINT Studio print straight to a label printer plugged into this computer by USB, without the FLUICS print server and without an API key. The browser asks once which device to allow and remembers it; the printer then appears in the printer dropdown under <em>USB on this computer</em> (with a FLUICS PRINT API key too, both groups are listed). If the printer is not offered, <strong>Show all USB devices</strong> lists every USB device. Give it a name like any other printer; <strong>Forget</strong> removes it again.</p>
 <ul>
 <li>Works in Chrome and Edge on Mac, Linux, ChromeOS and Android (with a USB-OTG cable). Safari and Firefox cannot reach USB printers.</li>
@@ -1287,7 +1283,7 @@
  * Layout:
  *   Top bar         : print modes: Paste to Print / Batch Print / Group Print
  *   Gear icon       : settings panel with sections:
- *     Connect printer: API key, base URL, printer names
+ *     Connect printer: API key, printer names (the base URL is not shown: it comes from DEFAULTS or an imported configuration)
  *     Label templates: ZPL templates with per-template label dimensions
  *     Configure      : variables (types/labels/presets), Labelary toggle,
  *                       config export/import, notes scratchpad
@@ -2885,7 +2881,6 @@ function saveNotes() {
  */
 function openSettings(section) {
   document.getElementById('settings-api-key').value            = S.settings.apiKey;
-  document.getElementById('settings-base-url').value           = S.settings.baseUrl;
   document.getElementById('settings-labelary-enabled').checked = labelaryOn();
   document.getElementById('connect-status').textContent = '';
   document.getElementById('settings-modal').classList.remove('hidden');
@@ -2900,10 +2895,10 @@ function closeSettings() {
   initPrintTab();
 }
 
-/** Save API key and base URL, then fetch the printer list. */
+/** Save the API key, then fetch the printer list (the base URL stays as stored). */
 async function saveConnection() {
   S.settings.apiKey  = document.getElementById('settings-api-key').value.trim();
-  S.settings.baseUrl = document.getElementById('settings-base-url').value.trim().replace(/\/$/, '') || DEFAULTS.settings.baseUrl;
+  if (!S.settings.baseUrl) S.settings.baseUrl = DEFAULTS.settings.baseUrl;
   save();
   const st = document.getElementById('connect-status');
   if (!S.settings.apiKey) {
@@ -7999,7 +7994,7 @@ const TOUR_STEPS = [
   { list: 'Connect a printer', title: 'Connect your printer', next: true,
     ctx: () => tourSettingsOpen() ? 'settings' : 'page',
     text: () => tourSettingsOpen()
-      ? 'Enter the API key you got from FLUICS, leave the base URL as it is and click <b>Save and load printers</b>. Then click <b>Next</b>, or close the settings first.'
+      ? 'Enter the API key you got from FLUICS and click <b>Save and load printers</b>. Then click <b>Next</b>, or close the settings first.'
       : S.settings.apiKey
       ? 'Your printers come from your FLUICS account. Choose the one for this label here; friendly names for them are set under Settings (gear icon), <b>Connect printer</b>.'
       : 'Click <b>Connect printer</b>, enter the API key you got from FLUICS and click <b>Save and load printers</b>. Your printers then show up here. No key yet? Ask at connect@fluics.com, or go on with <b>Next</b>.',
