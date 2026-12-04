@@ -1,6 +1,6 @@
 # PRINT Studio, conventions
 
-- Everything is in `PRINTStudio.html` (markup, style, script). Read the header comment of the `<script>` block first: module order, state shape, migration rules.
+- Everything is in `index.html` (markup, style, script). Read the header comment of the `<script>` block first: module order, state shape, migration rules.
 - Never remove a `loadState()` migration step: customers import configs exported from old versions.
 - Default label templates (reset, fresh install, example config) come from an export: `python3 tools/set_default_templates.py <export.json>` (takes only the templates). Users' saved templates are never replaced on upgrade.
 - Tailwind is built into the file, not loaded from a CDN: after adding or changing Tailwind classes, run `python3 tools/build_css.py` (needs Node; pinned Tailwind 3.4.17, config in `tools/tailwind/tailwind.config.js`). It rewrites the `<style id="tailwind-css">` block at the end of `<head>`; never edit that block by hand. A class used only in new code has no style until the CSS is rebuilt.

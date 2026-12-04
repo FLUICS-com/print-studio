@@ -33,7 +33,7 @@ function loadApp() {
   return new Promise(res => {
     const f = document.getElementById('app');
     f.onload = () => res(f.contentWindow);
-    f.src = '../PRINTStudio.html?t=' + Date.now();
+    f.src = '../index.html?t=' + Date.now();
   });
 }
 
@@ -194,6 +194,20 @@ function loadApp() {
   w.askConfirm = async () => true;
   await w.enableLabelary();
   check('agreeing switches it on', w.labelaryOn() === true);
+  // A PDF export while the preview is off asks every time and leaves the preview off.
+  S.settings.labelaryEnabled = false;
+  labels = [{ NAME: 'pdf', N: '1' }];
+  requests.length = 0;
+  let pdfAsked = '';
+  w.askConfirm = async m => { pdfAsked = m; return false; };
+  await w.saveLabelsPdf();
+  check('PDF export asks before sending, even after an earlier consent', /Only this PDF/.test(pdfAsked) && !requests.includes('LABELARY') && /Not exported/.test(status()), status());
+  pdfAsked = '';
+  w.askConfirm = async m => { pdfAsked = m; return true; };
+  await w.saveLabelsPdf();
+  check('agreeing sends only this PDF, the preview stays off', /Only this PDF/.test(pdfAsked) && requests.includes('LABELARY') && w.labelaryOn() === false, status());
+  S.settings.labelaryEnabled = true;
+  w.askConfirm = async () => true;
 
   // 9. Exports: shared without key and audit log, backup with both.
   const files = [];

@@ -3,7 +3,7 @@
 
 Usage: python3 tools/set_default_templates.py <exported-config.json>
 
-Replaces the `templates` of DEFAULTS in PRINTStudio.html (used after
+Replaces the `templates` of DEFAULTS in index.html (used after
 "Reset app to factory defaults" and on a fresh install) and of
 examples/print-studio-config-example.json. Only id, name, zpl, the label
 size and the design are taken; nothing else from the export (API key, pasted data, audit
@@ -20,8 +20,8 @@ templates = [{k: t[k] for k in keys if k in t} for t in src.get("templates", [])
 if not templates:
     sys.exit("no templates in " + sys.argv[1])
 
-# PRINTStudio.html: DEFAULTS is a JSON object literal ending at the first "\n};\n".
-path = os.path.join(root, "PRINTStudio.html")
+# index.html: DEFAULTS is a JSON object literal ending at the first "\n};\n".
+path = os.path.join(root, "index.html")
 s = open(path, encoding="utf-8").read()
 start = s.index("const DEFAULTS = {")
 end = s.index("\n};\n", start) + 2

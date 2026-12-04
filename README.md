@@ -4,7 +4,7 @@ Print labels on FLUICS online label printers from your browser: one label, a bat
 
 ## Use it
 
-1. Download `PRINTStudio.html` (or the release of your choice under Releases/Tags).
+1. Download `index.html` (or the release of your choice under Releases/Tags).
 2. Open it in a current browser, or upload it to any static web server to use it on phones and tablets.
 3. Click the gear icon, Connect printer, and enter your FLUICS PRINT API key. Request a key at connect@fluics.com.
 
@@ -22,6 +22,8 @@ Everything you configure (API key, templates, bundles, audit log) is stored only
 Built into the file: Tailwind CSS 3.4.17 (MIT; `python3 tools/build_css.py` generates the CSS, with its license notice, from `tools/tailwind/tailwind.config.js`). Loaded at runtime from CDNs under their own licenses, each pinned by an integrity hash: ZXing 0.19.1 (Apache-2.0, from jsDelivr), SheetJS 0.20.3 (Apache-2.0, from cdn.sheetjs.com), and only when used bwip-js 4.11.4 (MIT, barcodes in the label designer) and pdf-lib 1.17.1 (MIT, Save as PDF), both from jsDelivr. The optional label preview uses the Labelary online service (labelary.com); label content is sent there only while the preview is switched on.
 
 Label symbols in the designer: the ISO 7000 graphics 0624, 0626, 0632, 0659, 1051, 1641, 2492, 2493, 2497, 2498, 2607 and 3082, the ISO 15223-1 graphics 5.5.1, 5.7.7 and 5.7.10, and the PAO open jar are public domain vector drawings from Wikimedia Commons (for example [ISO 7000 - Ref-No 2607](https://commons.wikimedia.org/wiki/File:ISO_7000_-_Ref-No_2607.svg), [PAO-Symbol](https://commons.wikimedia.org/wiki/File:PAO-Symbol.svg); the other files follow the same naming), embedded with corner marks removed and cropped. The other symbols are own drawings.
+
+The Slack and Microsoft Teams logos on the share buttons come from Wikimedia Commons ([Slack](https://commons.wikimedia.org/wiki/File:Slack_Technologies_Logo.svg), [Teams](https://commons.wikimedia.org/wiki/File:Microsoft_Office_Teams_(2025%E2%80%93present).svg)); they are trademarks of Slack Technologies and Microsoft, used only to name the apps.
 
 ## Building the manual PDF
 

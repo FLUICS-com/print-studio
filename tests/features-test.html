@@ -33,7 +33,7 @@ function loadApp() {
   return new Promise(res => {
     const f = document.getElementById('app');
     f.onload = () => { w = f.contentWindow; res(w); };
-    f.src = '../PRINTStudio.html?t=' + Date.now();
+    f.src = '../index.html?t=' + Date.now();
   });
 }
 const S = () => w.eval('S');
@@ -241,16 +241,21 @@ const clickHandler = (name, nth = 0) => {
     w.eval("shopData = SHOP_SNAPSHOT; shopKey = ''");   // the built-in data, so the checks do not depend on the live shop
     $('template-select').value = t4.id; w.onTemplateSelect(); await wait(150); w.eval("shopKey = ''"); w.renderShop();
     const cards = [...w.document.querySelectorAll('#shop-section .shop-card')];
-    check('the shop section lists printers, labels and ribbons', cards.length === w.eval('SHOP_SNAPSHOT').products.length && cards.every(a => a.target === '_blank' && /^https:\/\/fluics\.com\//.test(a.href)));
+    check('the shop section lists printers, labels and ribbons', cards.length === w.eval('SHOP_SNAPSHOT').products.filter(p => !p.liveOnly).length && !cards.some(a => /Starter Kit/.test(a.textContent)) && cards.every(a => a.target === '_blank' && /^https:\/\/fluics\.com\//.test(a.href)));
     const groups = [...w.document.querySelectorAll('#shop-section .shop-group')];
     check('printer first, then one group per ribbon: its ribbon, then its labels', /Printer/i.test(groups[0].textContent) && groups.slice(1).every(g => /Print ribbon Type R2[01]/.test(g.querySelector('.shop-card').textContent)) && groups.length === 3);
     check('groups: Cryo-proof labels (R20) before Solvent resistant labels (R21)', /Cryo-proof labels/.test(groups[1].firstElementChild.textContent) && /R20/.test(groups[1].querySelector('.shop-card').textContent) && /Solvent resistant labels/.test(groups[2].firstElementChild.textContent));
     const g4 = groups[2].querySelectorAll('.shop-card');
-    check('labels for the selected template come first, in the group of their ribbon', /R21/.test(g4[0].textContent) && /Label Type 4/.test(g4[1].textContent) && /Fits this template/.test(g4[1].textContent) && /1 ribbon R21 per 2 rolls/.test(g4[1].textContent));
+    check('labels for the selected template come first, in the group of their ribbon', /R21/.test(g4[0].textContent) && /Label Type 4/.test(g4[1].textContent) && /Fits this design/.test(g4[1].textContent) && !/ribbon R21 per/.test(g4[1].textContent));
     const cc = $('shop-connect');
     check('FLUICS CONNECT comes last, after RAPID LABEL, with a demo invitation', !!cc && cc.previousElementSibling?.id === 'shop-rapid' && [...cc.querySelectorAll('a')].some(a => /Book an online demo/.test(a.textContent) && a.href === 'https://fluics.com/book-a-demo/'));
     const live = w.shopFromStore([{ id: 43080, name: 'Label &#8220;new&#8221; Type 1', description: '<p>1 ribbon roll Type R20 for 5 label rolls</p>', permalink: 'https://fluics.com/product/x/', prices: { price: '4650', currency_minor_unit: 2, currency_code: 'EUR' }, price_html: '<span class="uom">/1000 labels</span>', images: [{ thumbnail: 'https://fluics.com/i.png' }] }]);
     check('live shop data: current name (decoded), price, pack size and ribbon; products gone from the shop left out', live.products.length === 1 && live.products[0].name === 'Label \u201cnew\u201d Type 1' && live.products[0].price === '46.50' && live.products[0].unit === '1000 labels' && live.products[0].ribbon === 'R20' && live.products[0].perRibbon === 5 && live.products[0].labelType === 1 && !!live.connect);
+    w.__kit = w.shopFromStore([{ id: 45691, name: 'FLUICS PRINT Laboratory Cryo-Label Starter Kit', permalink: 'https://fluics.com/product/kit/', prices: { price: '187300', currency_minor_unit: 2, currency_code: 'EUR' } }, { id: 43083, name: 'Online Label Printer Type RT230', permalink: 'https://fluics.com/product/p/' }]);
+    w.eval("shopData = window.__kit; shopKey = ''"); w.renderShop();
+    { const kg = [...w.document.querySelectorAll('#shop-section .shop-group')];
+      check('the starter kit shows once the shop lists it, first, in one row with the printer', /Starter kit/i.test(kg[0]?.firstElementChild.textContent) && /Starter Kit/.test(kg[0].textContent) && kg[0].querySelector('a').href === 'https://fluics.com/product/kit/' && /Printer/i.test(kg[0].children[1]?.textContent) && kg[0].children[1].className.includes('sm:col-start-3')); }
+    w.eval("shopData = SHOP_SNAPSHOT; shopKey = ''"); w.renderShop();
     check('RAPID LABEL is always shown, right above CONNECT', !!$('shop-rapid') && $('shop-rapid').nextElementSibling?.id === 'shop-connect' && [...$('shop-rapid').querySelectorAll('a')].some(a => a.href === 'https://rapid.fluics.com/app'));
     check('CONNECT has a Learn more link', [...$('shop-connect').querySelectorAll('a')].some(a => /Learn more about FLUICS CONNECT/.test(a.textContent) && a.href === 'https://fluics.com/'));
     const bad = w.sanitizeShop({ products: [{ name: 'x', url: 'javascript:alert(1)' }, { name: 'ok', url: 'https://fluics.com/p/', image: 'http://x/y.png', price: '1<b>' }] });
@@ -271,8 +276,12 @@ const clickHandler = (name, nth = 0) => {
   w.openSettings('templates'); await wait(200);
   check('there is no pop-up editor any more', !$('modal'));
   check('the manager shows previews, no code fields', !w.document.querySelector('#templates-list textarea') && !!w.document.querySelector('#templates-list [id^="tpl-preview-"]'));
+  { await wait(300); const boxes = [...w.document.querySelectorAll('#templates-list [id^="tpl-preview-"]')];
+    check('saved labels are drawn in the browser, without Labelary', boxes.length > 0 && boxes.every(b => b.querySelector('svg')) && !/Switch on|Rendering/.test(boxes.map(b => b.textContent).join(' ')));
+    const r = w.localLabelSvg({ id: 'x', name: 'x', zpl: '^FO30,30^A0N,40,40^FDHi ${WHO}^FS^FO260,20^XGR:LOGO.GRF^FS', labelWidth: 1, labelHeight: 0.5, labelDpmm: 12 });
+    check('plain ZPL is drawn through the converter, placeholders as ${…}, what is not drawn named', /Hi \$\{WHO\}/.test(r.svg) && r.lost.some(l => /\^XG/.test(l)) && w.eval('dzFixedVars') === null); }
   check('each card shows its ZPL code read-only next to the preview', w.document.querySelector('#templates-list pre.tpl-code')?.textContent === S().templates[0].zpl.trim());
-  check('local templates have their own heading', /Local templates/.test($('templates-list').textContent));
+  check('local templates have their own heading', /Saved in this browser/.test($('templates-list').textContent));
   const firstId = S().templates[0].id;
   w.askText = async () => 'Renamed template';
   clickHandler('renameTemplate', 0); await wait(100);
@@ -298,12 +307,12 @@ const clickHandler = (name, nth = 0) => {
   w.closeSettings(); await wait(80); w.setPrintMode('single'); await wait(150);
   w.newPrintDraft('design'); await wait(150);
   $('m-tname2').value = 'Single A'; $('m-tname2').dispatchEvent(new w.Event('input', { bubbles: true }));
-  check('a new label says Save as new template', $('dz-save').textContent === 'Save as new template');
+  check('a new label says Save as new template', $('dz-save').textContent === 'Save as new design');
   clickHandler('saveTemplate'); await wait(150);
   const n0 = S().templates.length, idA = S().templates[0].id;
-  check('there is no second save button', !document.querySelector('[data-onclick="saveAsNewTemplate"]') && $('dz-save').textContent === 'Update template');
+  check('there is no second save button', !document.querySelector('[data-onclick="saveAsNewTemplate"]') && $('dz-save').textContent === 'Update design');
   $('m-tname2').value = 'Single B'; $('m-tname2').dispatchEvent(new w.Event('input', { bubbles: true }));
-  check('a changed name says Save as new template', $('dz-save').textContent === 'Save as new template');
+  check('a changed name says Save as new template', $('dz-save').textContent === 'Save as new design');
   clickHandler('saveTemplate'); await wait(150);
   check('the new name is added, the old template stays', S().templates.length === n0 + 1 && S().templates[0].name === 'Single B' && S().templates.find(x => x.id === idA)?.name === 'Single A');
 
@@ -316,28 +325,20 @@ const clickHandler = (name, nth = 0) => {
   check('unsaved edits survive a redraw of the template list', $('m-tzpl').value.includes('KEEPME'));
   w.tmplDirty = false; w.eval('tmplDirty = false');
 
-  // Print server templates: loaded with the printers, read-only, copyable.
-  const realFetch = w.fetch;
-  w.fetch = async url => new w.Response(JSON.stringify(/get_printers_list/.test(url)
-    ? [{ LID: 'P1', serviceName: 'Lab', templatesCommon: ['abc-1'], useOnlyCommonTemplates: true }]
-    : /get_templates/.test(url) ? [{ id: 'abc-1', comment: 'Server label', language: 'ZPL', dpmm: '12dpmm', width: 1, height: 0.5, template: '^XA^FO20,20^FD${SRV}^FS^XZ', keys: { SRV: 'Sample' } }, { id: 'g1', language: 'GEPL', template: 'x' }] : {}), { status: 200 });
+  // Print server templates are not loaded any more; a printer limited to them refuses own designs.
+  const realFetch = w.fetch, asked = [];
+  w.fetch = async url => { asked.push(String(url)); return new w.Response(JSON.stringify(/get_printers_list/.test(url)
+    ? [{ LID: 'P1', serviceName: 'Lab', templatesCommon: ['abc-1'], useOnlyCommonTemplates: true }] : {}), { status: 200 }); };
   S().settings.apiKey = 'TESTKEY0001';
   await w.loadPrinters(); await wait(200);
-  const srvOpt = $('template-select').querySelector('optgroup option');
-  check('server templates are listed read-only, GEPL left out', srvOpt?.value === 'srv-abc-1' && w.eval('serverTemplates').length === 1);
-  check('server templates are not stored in the configuration', !JSON.stringify(S()).includes('Server label'));
+  check('no designs are loaded from the print server', !asked.some(u => /get_templates/.test(u)) && !$('template-select').querySelector('optgroup') && w.eval('serverTemplates').length === 0);
   w.setPrintMode('single'); await wait(100);
-  $('template-select').value = 'srv-abc-1'; w.onTemplateSelect(); await wait(150);
-  check('Single Print shows it read-only with Copy', !$('m-tzpl') && /Copy to local templates/.test($('print-editor').textContent) && w.currentTemplate().zpl === '^FO20,20^FD${SRV}^FS');
   $('template-select').value = S().templates[0].id; w.onTemplateSelect(); await wait(150);
   $('printer-select').value = 'P1';
-  check('a printer limited to its templates refuses others', /only prints its print server templates/.test(w.printerTemplateBlock('P1', w.currentTemplate())));
+  check('a printer limited to its server designs refuses own designs', /only prints the label designs FLUICS stored for it/.test(w.printerTemplateBlock('P1', w.currentTemplate())));
   w.openSettings('templates'); await wait(150);
-  check('shared templates are listed apart, with Copy to local templates', /Shared templates/.test($('templates-list').textContent) && /Copy to local templates/.test($('templates-list').textContent) && !!w.document.querySelector('#tpl-preview-srv-abc-1'));
-  w.document.querySelector('#tpl-preview-srv-abc-1').click(); await wait(200);
-  check('a click on a shared card opens it read-only in Single Print', $('settings-modal').classList.contains('hidden') && $('template-select').value === 'srv-abc-1');
-  w.copyServerTemplate('srv-abc-1'); await wait(150);
-  check('Copy adds an editable copy to the own templates', S().templates[0].name === 'Server label' && S().templates[0].zpl.includes('${SRV}') && !S().templates[0].server);
+  check('the design manager has no print server section', !/Designs from FLUICS/.test($('templates-list').textContent));
+  w.closeSettings();
   w.fetch = realFetch;
 
   // USB printer (WebUSB), with a fake device: no API key, printed straight from the browser.
@@ -365,6 +366,98 @@ const clickHandler = (name, nth = 0) => {
     await w.printLabels(); await wait(200);
     check('a printer held by the system driver gives a clear message', /in use by this computer's own printer driver/.test($('print-status').textContent) && /No label was printed/.test($('print-status').textContent));
     delete w.navigator.usb; }
+
+  // Sharing templates: link, text line and picture carry the same packed design; no server.
+  { w.askConfirm = async () => true; w.closeSettings?.();
+    const src = S().templates.find(t => t.design) || S().templates[0], n0 = S().templates.length;
+    const packed = await w.packTemplate(src);
+    check('share text starts with PRINTSTUDIO1: and holds no API key', packed.startsWith('PRINTSTUDIO1:') && !/apiKey/.test(await w.shareInflate(w.b64uDecode(packed.slice(13)))));
+    const back = await w.unpackTemplate(w.shareLink(packed));
+    check('the share link gives back the same template', back.name === src.name && back.zpl === src.zpl && JSON.stringify(back.design || null) === JSON.stringify(w.sanitizeDesign(src.design)) && back.labelWidth === src.labelWidth);
+    const pic = await w.sharePicture(src, packed);
+    check('the share picture shows the label without Labelary (drawn in the browser)', !w.labelaryOn() && pic.label === true);
+    const png = new Uint8Array(await pic.blob.arrayBuffer());
+    check('the share picture is a PNG with the template inside', png[1] === 80 && w.pngText(png, 'fluics-print-studio-template') === packed);
+    check('cut-off text gives a clear message, other text none', /damaged or incomplete/.test(await w.unpackTemplate(packed.slice(0, 40)).catch(e => e.message)) && (await w.unpackTemplate('just a note')) === null);
+    const evil = 'PRINTSTUDIO1:' + w.b64uEncode(await w.shareDeflate(new TextEncoder().encode(JSON.stringify({ v: 1, name: '<img src=x onerror=alert(1)>\n', zpl: '^FDx^FS', w: 999, h: -3, dpmm: 99, design: { v: 1, w: 300, h: 150, elements: [{ type: 'script' }, { type: 'text', data: 'ok', x: 'NaN' }] } }))));
+    const e = await w.unpackTemplate(evil);
+    check('a shared template is checked like an import (size, dpi, design elements)', e.labelWidth === 40 && e.labelHeight === 0.1 && e.labelDpmm === 12 && e.design.elements.length === 1 && !/\n/.test(e.name));
+    const dt = new w.DataTransfer(); dt.setData('text/plain', 'see ' + packed);
+    w.document.body.dispatchEvent(new w.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); await wait(400);
+    check('pasting a share text outside a field adds the template and opens it', S().templates.length === n0 + 1 && S().templates[0].name === src.name + ' (2)' && w.eval('tmplEditId') === S().templates[0].id);
+    await w.importSharedPicture(new w.File([png], 'a.png', { type: 'image/png' })); await wait(300);
+    check('a share picture adds the template too', S().templates.length === n0 + 2 && S().templates[0].name === src.name + ' (3)');
+    await w.openShareTemplate(S().templates[0].id); const f = $('share-base');
+    f.value = 'javascript:alert(1)'; f.dispatchEvent(new w.Event('change'));
+    const refused = S().settings.shareBase === '' && /must start with https/.test($('share-status').textContent);
+    f.value = 'https://lab.example.org/PRINTStudio.html'; f.dispatchEvent(new w.Event('change'));
+    check('an own link address is used, anything but http(s) refused', refused && w.shareLink(packed).startsWith('https://lab.example.org/PRINTStudio.html#t='));
+    $('share-dialog').querySelector('button[title="Back to the automatic address"]').click();
+    check('Reset goes back to this page', S().settings.shareBase === '' && w.shareLink(packed).startsWith(w.location.origin));
+    { let copied = null; const opened = []; const nav = w.navigator, A = w.HTMLAnchorElement.prototype, click = A.click;
+      Object.defineProperty(nav, 'clipboard', { configurable: true, value: { write: async items => { copied = await items[0].getType('image/png'); } } });
+      A.click = function () { opened.push(this.href); };
+      await w.shareTo('slack');
+      const before = opened.length;
+      $('share-status').querySelector('button')?.click();
+      A.click = click; delete nav.clipboard;
+      check('Slack copies the picture first, says how to paste, and opens the app only on Open Slack', copied?.type === 'image/png' && before === 0 && opened[0] === 'slack://open' && /Picture copied\. In Slack, click into a chat and press (Cmd|Ctrl)\+V/.test($('share-status').textContent)); }
+    { const rf = w.fetch; w.fetch = async () => new w.Response('ERROR: Requested 1st label but ZPL generated no labels', { status: 404 });
+      const keep = [S().settings.labelaryConsent, S().settings.labelaryEnabled]; S().settings.labelaryConsent = true; S().settings.labelaryEnabled = true;
+      const err = await w.labelaryFetch('https://api.labelary.com/x', '^XA^PW300^XZ').catch(e => e);
+      [S().settings.labelaryConsent, S().settings.labelaryEnabled] = keep; w.fetch = rf;
+      check('a label without content says it is empty instead of a Labelary error', err.empty === true && /Empty label/.test(err.message)); }
+    $('share-dialog').close();
+    // Template folder (a synced cloud folder), with an in-memory folder in place of the browser's.
+    { const files = new Map();
+      const dir = { kind: 'directory', name: 'Lab templates',
+        async *entries() { for (const [n, b] of files) yield [n, { kind: 'file', getFile: async () => new w.File([b], n, { type: 'image/png' }) }]; },
+        async getFileHandle(n, o = {}) { if (!files.has(n) && !o.create) throw new w.DOMException('missing', 'NotFoundError'); return { kind: 'file', createWritable: async () => { let d; return { write: async b => { d = b; }, close: async () => { files.set(n, d); } }; } }; },
+        queryPermission: async () => 'granted', requestPermission: async () => 'granted' };
+      w.showDirectoryPicker = async () => dir;
+      w.openSettings('templates'); await wait(150);
+      check('Template folder offers Choose folder', /Choose folder/.test($('tf-card').textContent));
+      check('every design card has Save to folder, also before a folder is chosen', [...$('templates-list').querySelectorAll('button')].filter(b => b.textContent === 'Save to folder').length === S().templates.length);
+      await w.tfSaveDesign(S().templates[0].id);   // no folder yet: the Design folder box is highlighted
+      check('Save to folder without a folder highlights the Design folder box', files.size === 0 && $('tf-card').classList.contains('ring-2'));
+      await w.tfChoose();   // then the design is saved
+      check('Save to folder saves once the folder is chosen, the picture with the design into the folder', files.size === 1 && w.pngText(new Uint8Array(await [...files.values()][0].arrayBuffer()), 'fluics-print-studio-template').startsWith('PRINTSTUDIO1:') && /In your designs/.test($('tf-card').textContent));
+      $('share-dialog').close();
+      const other = { ...S().templates[1], name: 'Folder colleague label' };
+      files.set('colleague.png', (await w.sharePicture(other, await w.packTemplate(other))).blob); files.set('photo.png', new w.Blob(['x']));
+      await w.tfRefresh();
+      check('the folder lists its templates, skips other pictures and marks the ones already here', w.eval('tfEntries').length === 2 && /In your designs/.test($('tf-card').textContent) && /Folder colleague label/.test($('tf-card').textContent));
+      const n = S().templates.length; w.tfAdd('colleague.png');
+      check('Add copies a folder template into the local templates', S().templates.length === n + 1 && S().templates[0].name === 'Folder colleague label');
+      await w.tfForget();
+      check('Forget stops using the folder, the files stay', /Choose folder/.test($('tf-card').textContent) && files.size === 3);
+      // Audit log in the design folder: one file per browser, new entries added to its end.
+      { const af = new Map(); let perm = 'granted';
+        const sub = { kind: 'directory', name: 'Audit log', async getFileHandle(n, o = {}) {
+          if (!af.has(n)) { if (!o.create) throw new w.DOMException('missing', 'NotFoundError'); af.set(n, ''); }
+          return { getFile: async () => new w.File([af.get(n)], n), createWritable: async (opt = {}) => { let d = opt.keepExistingData ? af.get(n) : '', pos = 0;
+            return { seek: async q => { pos = q; }, write: async t => { d = d.slice(0, pos) + t; pos = d.length; }, close: async () => { af.set(n, d); } }; } }; } };
+        const team = { kind: 'directory', name: 'Team', getDirectoryHandle: async () => sub, queryPermission: async () => perm, async *entries() {} };
+        w.eval('tfDir = null'); w.localStorage.removeItem('lr_audit_written:Team');
+        const keepLog = S().auditLog; S().auditLog = [];
+        w.addAuditEntry({ status: 'success', count: 1, lid: 'PDF', tmplName: 'Old print', zpl: ['^FDold^FS'] });
+        w.__team = team; w.eval('tfDir = window.__team');
+        await w.auditToFolder();
+        const file = () => af.get(w.auditDeviceName() + '.csv') || '';
+        check('a chosen folder gets the prints made before, in Audit log/<browser>.csv', /^Timestamp,Printer/.test(file()) && /Old print/.test(file()) && /^(Mac|Windows|Linux|Android|iOS|Device)-\w+-\w{4}$/.test(w.auditDeviceName()));
+        await new Promise(r => setTimeout(r, 5));
+        w.addAuditEntry({ status: 'success', count: 2, lid: 'PDF', tmplName: 'New print', zpl: ['^FDa^FS', '^FDb^FS'] }); await w.auditToFolder();
+        check('every new print is added to the end of the file, the header once', file().split('Timestamp,Printer').length === 2 && file().indexOf('Old print') < file().indexOf('New print'));
+        S().auditLog = []; perm = 'prompt'; await new Promise(r => setTimeout(r, 5));
+        w.addAuditEntry({ status: 'error', count: 1, lid: 'PDF', tmplName: 'Offline print', zpl: ['^FDc^FS'] }); await w.auditToFolder();
+        check('without access nothing is written, the Audit Log says so', !/Offline print/.test(file()) && /not yet in the folder/.test(w.eval('auditFolderNote')));
+        perm = 'granted'; await w.auditToFolder();
+        check('Clear in the app keeps the file; waiting prints are added once access is back', /Old print/.test(file()) && /Offline print/.test(file()) && w.eval('auditFolderNote') === '');
+        S().auditLog = keepLog; w.eval('tfDir = null'); }
+      w.closeSettings(); }
+    w.openSettings('templates'); await wait(150);
+    check('every local template has a Share button', [...$('templates-list').querySelectorAll('button')].filter(b => b.textContent === 'Share').length === S().templates.length && /Add a shared design/.test($('templates-list').textContent));
+    w.closeSettings(); }
 
   localStorage.removeItem('lr_server_templates');
   localStorage.removeItem('lr_state');

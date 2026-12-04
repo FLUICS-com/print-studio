@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Tailwind CSS of PRINTStudio.html and write it into the file.
+"""Build the Tailwind CSS of index.html and write it into the file.
 
 Usage: python3 tools/build_css.py
 
@@ -8,7 +8,7 @@ is styled offline and runs no outside code. Run this after adding or changing
 Tailwind classes, and before every release. It needs Node (npx downloads the
 pinned Tailwind version once).
 
-The classes are read from a copy of PRINTStudio.html without the built CSS, so
+The classes are read from a copy of index.html without the built CSS, so
 classes that are no longer used drop out instead of keeping themselves alive.
 """
 import os
@@ -18,13 +18,13 @@ import sys
 
 TAILWIND = "tailwindcss@3.4.17"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-html_path = os.path.join(root, "PRINTStudio.html")
+html_path = os.path.join(root, "index.html")
 scan_path = os.path.join(root, "tools", "tailwind", ".scan.html")
 block = re.compile(r'(<style id="tailwind-css">)(.*?)(</style>)', re.S)
 
 html = open(html_path, encoding="utf-8").read()
 if not block.search(html):
-    sys.exit('PRINTStudio.html has no <style id="tailwind-css"> block')
+    sys.exit('index.html has no <style id="tailwind-css"> block')
 open(scan_path, "w", encoding="utf-8").write(block.sub(r"\1\3", html))
 try:
     css = subprocess.run(

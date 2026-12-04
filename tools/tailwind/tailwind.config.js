@@ -1,9 +1,9 @@
 // Tailwind for PRINT Studio: tools/build_css.py builds the CSS from the classes used in
-// PRINTStudio.html and writes it into its <style id="tailwind-css"> block.
+// index.html and writes it into its <style id="tailwind-css"> block.
 // FLUICS look: warm greys, FLUICS Yellow as the accent, FLUICS Blue only for links, Hind,
 // soft corners like the labels. The "blue" utility classes are mapped to these colours.
 module.exports = {
-  content: ['./tools/tailwind/.scan.html'],   // PRINTStudio.html without the built CSS (written by build_css.py)
+  content: ['./tools/tailwind/.scan.html'],   // index.html without the built CSS (written by build_css.py)
   theme: { extend: {
     fontFamily: { sans: ['Hind', 'system-ui', 'Helvetica', 'Arial', 'sans-serif'] },
     colors: {
