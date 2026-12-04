@@ -225,6 +225,12 @@ const clickHandler = (name, nth = 0) => {
       check('a white symbol prints only white boxes, no black square', /\^GB\d+,\d+,\d+,W,0/.test(z) && !/,B,0\^FS/.test(z) && !z.includes('^FR'));
       check('a white symbol saved on a black square (before) is still recognised', /,B,0\^FS/.test(old) && w.isDesignZpl(sd, old));
       w.document.getElementById('dz-inline-text')?.blur(); w.getSelection().removeAllRanges(); }   // the text added above opened its inline editor during the await
+    { const esc = el => el?.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));   // blur does not fire while the test window has no focus
+      esc(w.document.getElementById('dz-inline-text'));
+      const t1 = d.elements.find(e => e.type === 'text'); w.dzSelectIds([t1.id]); w.renderDzCanvas(); w.dzEditText();
+      const ta = w.document.getElementById('dz-inline-text'); w.dispatchEvent(new w.Event('scroll')); await wait(20);
+      check('the inline text field stays open and on its text when the page scrolls or shifts', !!ta && ta.isConnected && w.eval('dzEditing')?.id === t1.id && Math.abs(ta.getBoundingClientRect().left - w.document.querySelector(`#dz-svg [data-dz-el="${t1.id}"]`).getBoundingClientRect().left) < 2);
+      esc(ta); w.getSelection().removeAllRanges(); }
     w.dzSelectIds([shBox.id]);
     const ids = () => d.elements.map(e => e.id).join();
     w.dzLayer('front'); check('Bring to front moves the element to the end (printed on top)', d.elements.at(-1).id === shBox.id);

@@ -8085,8 +8085,16 @@ function dzEditText() {
   ta.id = 'dz-inline-text'; ta.value = e.data; ta.rows = e.block ? Math.max(1, e.lines) : 1;
   ta.setAttribute('aria-label', 'Text of the element');
   const px = Math.max(12, Math.round((turned ? 20 : e.size) * k));
+  // Kept over the element when the page scrolls or its layout shifts (closing on scroll lost edits:
+  // selecting another text redraws the settings below and can shift the page right after the field opens).
+  const place = () => {
+    const m = svg.isConnected && svg.getScreenCTM();
+    if (!m) { ta.blur(); return; }
+    ta.style.left = (m.e + e.x * m.a + scrollX) + 'px'; ta.style.top = (m.f + e.y * m.a + scrollY) + 'px';
+  };
+  ta._place = place;
   Object.assign(ta.style, {
-    position: 'absolute', zIndex: 55, left: (ctm.e + e.x * k + scrollX) + 'px', top: (ctm.f + e.y * k + scrollY) + 'px',
+    position: 'absolute', zIndex: 55,
     minWidth: Math.max(80, (turned ? 0 : b.w) * k + 24) + 'px', fontSize: px + 'px', lineHeight: 1.15, padding: '0 4px',
     fontFamily: e.font === 'mono' ? 'ui-monospace, Menlo, monospace' : 'Arial, Helvetica, sans-serif',
     border: '2px solid #00a4ce', borderRadius: '4px', background: '#fff', color: '#000', resize: 'none', overflow: 'hidden', whiteSpace: e.block ? 'pre-wrap' : 'pre',
@@ -8116,7 +8124,7 @@ function dzEditText() {
   });
   ta.addEventListener('blur', () => finish(true));
   document.body.appendChild(ta);
-  fit(); ta.focus(); ta.select();
+  place(); fit(); ta.focus({ preventScroll: true }); ta.select();
 }
 document.addEventListener('dblclick', ev => {
   const id = ev.target.closest?.('#dz-svg [data-dz-el]')?.getAttribute('data-dz-el');
@@ -8124,8 +8132,8 @@ document.addEventListener('dblclick', ev => {
   if (dzSel !== id || dzMulti.size) { dzSelectIds([id]); renderDzCanvas(); renderDzProps(); }
   if (dzSelected()?.strokes) dzDrawEdit(); else dzEditText();
 });
-// The label moves under the field when the page scrolls or resizes: the text is kept and the field closes.
-['scroll', 'resize'].forEach(n => addEventListener(n, () => document.getElementById('dz-inline-text')?.blur(), true));
+// The label moves when the page scrolls, resizes or shifts: the text field moves with it and stays open.
+['scroll', 'resize'].forEach(n => addEventListener(n, () => document.getElementById('dz-inline-text')?._place?.(), true));
 
 function dzPoint(ev) {
   const svg = document.getElementById('dz-svg'), p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
