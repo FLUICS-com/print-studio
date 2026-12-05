@@ -54,10 +54,18 @@ const clickHandler = (name, nth = 0) => {
   check('first visit: Single Print shows the label sizes on the page, no pop-up', !w.document.getElementById('label-gallery') && w.document.querySelectorAll('#print-editor .lg-tile').length > 0 && $('template-select').value === '');
   // ── Guided tour: offered once, the first step waits, a mode shows its hint once ──
   check('first visit: the guided tour is offered', !!w.document.querySelector('#tour-card.tour-center'));
-  w.tourStart(); await wait(400);
+  check('the header has a yellow Tour button while the tour is not finished', /Tour/.test(w.document.getElementById('tour-btn')?.textContent) && w.document.getElementById('tour-btn').classList.contains('bg-[#fffbe0]'));
+  w.document.getElementById('tour-btn').click(); await wait(400);
+  check('tour: step 1 rings all four modes and says what each is for', w.eval('TOUR_STEPS')[0].el() === w.document.querySelector('nav[aria-label="Print mode"]') && ['Paste to Print', 'Batch Print', 'Label Bundles'].every(m => w.document.getElementById('tour-card').textContent.includes(m)));
   check('tour: step 1 asks to click Single Print and waits', w.document.getElementById('tour-title').textContent === 'Pick how you print' && w.document.getElementById('tour-ring').style.display !== 'none' && !w.document.querySelector('#tour-card .btn-primary'));
   w.tourNext(); await wait(400);
   check('tour: Start a label waits for the user (no Next button)', w.document.getElementById('tour-title').textContent === 'Start a label' && !w.document.querySelector('#tour-card .btn-primary'));
+  { const k = w.eval('TOUR_STEPS').findIndex(t => t.list === 'Share with your team');
+    w.tourGo(k); await wait(1500);   // the ring glides to the box
+    const ring = w.document.getElementById('tour-ring').getBoundingClientRect(), box = w.document.getElementById('tf-general').getBoundingClientRect();
+    check('tour: the optional team folder step opens Settings, General and rings the Team folder box', k === 6 && !w.document.getElementById('settings-modal').classList.contains('hidden') && !w.document.getElementById('section-general').classList.contains('hidden') && /Share with your team/.test(w.document.getElementById('tour-title').textContent) && Math.abs(ring.top + 6 - box.top) < 40 && !!w.document.querySelector('#tour-card .btn-primary'));
+    w.tourGo(k + 1); await wait(400);
+    check('tour: the next step closes the settings again', w.document.getElementById('settings-modal').classList.contains('hidden')); }
   w.tourEnd(false); await wait(20);
   check('tour: Skip removes it and it is not offered again', !w.document.getElementById('tour-card') && JSON.parse(localStorage.getItem('lr_tour')).seen === true);
   w.setPrintMode('bundle'); await wait(50);
@@ -230,7 +238,28 @@ const clickHandler = (name, nth = 0) => {
       const t1 = d.elements.find(e => e.type === 'text'); w.dzSelectIds([t1.id]); w.renderDzCanvas(); w.dzEditText();
       const ta = w.document.getElementById('dz-inline-text'); w.dispatchEvent(new w.Event('scroll')); await wait(20);
       check('the inline text field stays open and on its text when the page scrolls or shifts', !!ta && ta.isConnected && w.eval('dzEditing')?.id === t1.id && Math.abs(ta.getBoundingClientRect().left - w.document.querySelector(`#dz-svg [data-dz-el="${t1.id}"]`).getBoundingClientRect().left) < 2);
-      esc(ta); w.getSelection().removeAllRanges(); }
+      ta.value = 'Mirror me'; ta.dispatchEvent(new w.Event('input'));
+      check('typing on the label also shows in the text field below', w.document.getElementById('dz-p-data')?.value === 'Mirror me');
+      esc(ta); w.getSelection().removeAllRanges();
+      w.dzSelectIds([t1.id]); w.renderDzCanvas(); w.renderDzProps(); w.dzEditText();
+      const ta2 = w.document.getElementById('dz-inline-text'); ta2.value = 'Typed on label'; ta2.dispatchEvent(new w.Event('input'));
+      w.tourStart(); w.tourGo(4); await wait(50);
+      const f = w.document.getElementById('dz-p-data');
+      check('tour step Write what prints: the on-label editor closes keeping the text, typing goes on in the ringed field', !w.document.getElementById('dz-inline-text') && t1.data === 'Typed on label' && w.document.activeElement === f && f.value === 'Typed on label');
+      w.tourEnd(false); localStorage.setItem('lr_tour', JSON.stringify({ seen: true })); }
+    { const base = { rot: 'N', height: 50, block: 0, lines: 2, align: 'L', type: 'text', size: 25 };
+      const cur = () => w.eval('dz'), keep = d.elements;   // undo replaces the design object
+      d.elements = [{ ...base, id: 'a0', x: 40, y: 30, data: 'A' }, { ...base, id: 'a1', x: 120, y: 70, data: 'Longer' }, { ...base, id: 'a2', x: 200, y: 100, data: 'B' }];
+      w.dzSelectIds(['a0', 'a1', 'a2']); w.renderDzCanvas(); w.renderDzProps();
+      check('three selected elements show six align buttons and two for equal gaps', w.document.querySelectorAll('#dz-align [data-dz-align]').length === 8);
+      w.dzAlign('left'); check('Align left lines up the left edges', cur().elements.every(e => e.x === 40));
+      w.dzUndo(); check('undo takes the alignment back', cur().elements.map(e => e.x).join() === '40,120,200');
+      w.dzAlign('spreadH'); const ed = cur().elements.map(e => w.dzEdges(e)), g1 = ed[1][0] - ed[0][2], g2 = ed[2][0] - ed[1][2];
+      check('equal gaps keep the outer elements and spread the middle one', cur().elements[0].x === 40 && Math.abs(ed[2][2] - w.dzEdges({ ...base, x: 200, y: 100, data: 'B' })[2]) < 1 && Math.abs(g1 - g2) <= 1);
+      w.dzSelectIds(['a1']); w.renderDzProps(); w.dzAlign('right'); w.dzAlign('bottom');
+      const e1 = w.dzEdges(cur().elements[1]);
+      check('one element aligns to the printable area inside the margin', w.document.querySelectorAll('#dz-align [data-dz-align]').length === 6 && Math.abs(e1[2] - (d.w - d.margin)) <= 1 && Math.abs(e1[3] - (d.h - d.margin)) <= 1);
+      w.__d = d; d.elements = keep; w.eval('dz = window.__d'); w.dzSelectIds([]); w.renderDz(); }
     w.dzSelectIds([shBox.id]);
     const ids = () => d.elements.map(e => e.id).join();
     w.dzLayer('front'); check('Bring to front moves the element to the end (printed on top)', d.elements.at(-1).id === shBox.id);
@@ -286,7 +315,20 @@ const clickHandler = (name, nth = 0) => {
     check('saved labels are drawn in the browser, without Labelary', boxes.length > 0 && boxes.every(b => b.querySelector('svg')) && !/Switch on|Rendering/.test(boxes.map(b => b.textContent).join(' ')));
     const r = w.localLabelSvg({ id: 'x', name: 'x', zpl: '^FO30,30^A0N,40,40^FDHi ${WHO}^FS^FO260,20^XGR:LOGO.GRF^FS', labelWidth: 1, labelHeight: 0.5, labelDpmm: 12 });
     check('plain ZPL is drawn through the converter, placeholders as ${…}, what is not drawn named', /Hi \$\{WHO\}/.test(r.svg) && r.lost.some(l => /\^XG/.test(l)) && w.eval('dzFixedVars') === null); }
-  check('each card shows its ZPL code read-only next to the preview', w.document.querySelector('#templates-list pre.tpl-code')?.textContent === S().templates[0].zpl.trim());
+  check('designs from before the save time was kept say Saved before YYYY-MM-DD (date only), and the date stays the same after a reload', S().templates.every(t => t.savedAt) && $('templates-list').textContent.includes('Saved before ' + w.timeStamp(S().templates[0].savedAt).slice(0, 10)) && !$('templates-list').textContent.includes('Saved before ' + w.timeStamp(S().templates[0].savedAt)) && JSON.parse(w.localStorage.getItem('lr_state')).templates[0].savedAt === S().templates[0].savedAt);
+  check('cards show the label drawing full width, no ZPL code', !w.document.querySelector('#templates-list pre') && !!w.document.querySelector(`#tpl-preview-${S().templates[0].id} svg`));
+  { const ids = S().templates.map(t => t.id), grip = id => w.document.querySelector(`[data-tpl-drag="${id}"]`);
+    const P = (type, el, x, y) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientX: x, clientY: y }));
+    check('cards have a drag grip and no up/down arrows', !!grip(ids[0]) && !w.document.querySelector('#templates-list [title="Move up"], #templates-list [title="Move down"]'));
+    w.document.querySelector(`[data-tpl-card="${ids[0]}"]`).scrollIntoView({ block: 'start' });
+    const g = grip(ids[0]).getBoundingClientRect(), to = w.document.querySelector(`[data-tpl-card="${ids[1]}"]`).getBoundingClientRect();
+    P('pointerdown', grip(ids[0]), g.x + 3, g.y + 3);
+    P('pointermove', w.document, g.x + 20, g.y + 20);
+    P('pointermove', w.document, to.x + to.width / 2, to.y + to.height / 2);
+    P('pointerup', w.document, to.x + to.width / 2, to.y + to.height / 2);
+    check('dragging a card onto the next one swaps them and saves the order', S().templates[0].id === ids[1] && S().templates[1].id === ids[0] && JSON.parse(w.localStorage.getItem('lr_state')).templates[0].id === ids[1]);
+    grip(ids[0]).dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    check('arrow keys on the grip move the design too, the grip keeps the focus', S().templates[0].id === ids[0] && w.document.activeElement === grip(ids[0])); }
   check('local templates have their own heading', /Saved in this browser/.test($('templates-list').textContent));
   const firstId = S().templates[0].id;
   w.askText = async () => 'Renamed template';
@@ -296,14 +338,15 @@ const clickHandler = (name, nth = 0) => {
   clickHandler('cloneTemplate', 0); await wait(150);
   const clone = S().templates[1];
   check('Clone adds a copy right below the original', S().templates.length === before + 1 && clone.name === 'Renamed template (copy)' && clone.zpl === S().templates[0].zpl && clone.id !== firstId);
+  check('a clone gets its own save time, shown on its card as Saved YYYY-MM-DD hh:mm', Date.now() - clone.savedAt < 5000 && w.document.querySelector(`#tpl-preview-${clone.id}`).closest('.rounded-lg').textContent.includes('Saved ' + w.timeStamp(clone.savedAt)) && /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(w.timeStamp(clone.savedAt)));
   check('the copy is not opened in an editor in Settings', !$('settings-modal').classList.contains('hidden') && !w.document.querySelector('#templates-list #tmpl-editor'));
   clickHandler('editInSinglePrint', 0); await wait(200);
   check('Edit opens the template in Single Print & Designer', $('settings-modal').classList.contains('hidden') && w.eval('printMode') === 'single' && w.eval('tmplEditId') === firstId && !!$('tmpl-editor'));
   w.openSettings('templates'); await wait(150);
   check('opening the manager keeps the open design', w.eval('tmplEditId') === firstId);
   const cloneId = S().templates[1].id;
-  w.document.querySelector(`#tpl-preview-${cloneId}`).parentElement.querySelector('pre').click(); await wait(200);
-  check('a click on the code opens that template in Single Print', $('settings-modal').classList.contains('hidden') && w.eval('tmplEditId') === cloneId);
+  w.document.querySelector(`#tpl-preview-${cloneId}`).click(); await wait(200);
+  check('a click on the label opens that template in Single Print', $('settings-modal').classList.contains('hidden') && w.eval('tmplEditId') === cloneId);
   w.openSettings('templates'); await wait(150);
   w.openAddTemplate(); await wait(200);
   check('+ Add Template starts a new label design in Single Print', $('settings-modal').classList.contains('hidden') && w.eval('tmplEditId') === 'new' && !!$('dz-svg'));
@@ -316,10 +359,13 @@ const clickHandler = (name, nth = 0) => {
   check('a new label says Save as new template', $('dz-save').textContent === 'Save as new design');
   clickHandler('saveTemplate'); await wait(150);
   const n0 = S().templates.length, idA = S().templates[0].id;
+  check('right after saving, the same line under the button says it in green, no second line', /^(Design updated|Saved as new design ".+") in this browser\. Available in all print modes\.$/.test($('dz-saved-note').textContent) && !$('dz-saved-note').classList.contains('hidden') && !$('tmpl-editor-msg').textContent);
   check('there is no second save button', !document.querySelector('[data-onclick="saveAsNewTemplate"]') && $('dz-save').textContent === 'Update design');
   $('m-tname2').value = 'Single B'; $('m-tname2').dispatchEvent(new w.Event('input', { bubbles: true }));
   check('a changed name says Save as new template', $('dz-save').textContent === 'Save as new design');
+  check('Saved in this browser hides as soon as something changes', $('dz-saved-note').classList.contains('hidden'));
   clickHandler('saveTemplate'); await wait(150);
+  check('saving records the time of the last save', Date.now() - S().templates[0].savedAt < 5000);
   check('the new name is added, the old template stays', S().templates.length === n0 + 1 && S().templates[0].name === 'Single B' && S().templates.find(x => x.id === idA)?.name === 'Single A');
 
   // Unsaved edits in Single Print survive a redraw of the template list (printers loaded, Settings opened).
@@ -393,21 +439,25 @@ const clickHandler = (name, nth = 0) => {
     check('pasting a share text outside a field adds the template and opens it', S().templates.length === n0 + 1 && S().templates[0].name === src.name + ' (2)' && w.eval('tmplEditId') === S().templates[0].id);
     await w.importSharedPicture(new w.File([png], 'a.png', { type: 'image/png' })); await wait(300);
     check('a share picture adds the template too', S().templates.length === n0 + 2 && S().templates[0].name === src.name + ' (3)');
-    await w.openShareTemplate(S().templates[0].id); const f = $('share-base');
-    f.value = 'javascript:alert(1)'; f.dispatchEvent(new w.Event('change'));
-    const refused = S().settings.shareBase === '' && /must start with https/.test($('share-status').textContent);
-    f.value = 'https://lab.example.org/PRINTStudio.html'; f.dispatchEvent(new w.Event('change'));
-    check('an own link address is used, anything but http(s) refused', refused && w.shareLink(packed).startsWith('https://lab.example.org/PRINTStudio.html#t='));
-    $('share-dialog').querySelector('button[title="Back to the automatic address"]').click();
-    check('Reset goes back to this page', S().settings.shareBase === '' && w.shareLink(packed).startsWith(w.location.origin));
+    await w.openShareTemplate(S().templates[0].id);
+    check('the share dialog has no own link address any more, links open this page', !$('share-base') && w.shareLink(packed).startsWith(w.location.origin));
+    check('the share dialog has one copy button and no Slack, Teams or text-only options', $('share-copy').textContent === 'Copy link and picture' && !$('share-textonly') && !/Slack|Teams/.test($('share-dialog').querySelector('form > div').textContent));
     { let copied = null; const opened = []; const nav = w.navigator, A = w.HTMLAnchorElement.prototype, click = A.click;
-      Object.defineProperty(nav, 'clipboard', { configurable: true, value: { write: async items => { copied = await items[0].getType('image/png'); } } });
+      Object.defineProperty(nav, 'clipboard', { configurable: true, value: { write: async items => { copied = await items[0].getType('image/png'); w.__txt = items[0].types.includes('text/plain') ? await (await items[0].getType('text/plain')).text() : ''; } } });
       A.click = function () { opened.push(this.href); };
-      await w.shareTo('slack');
-      const before = opened.length;
-      $('share-status').querySelector('button')?.click();
+      await w.shareCopy();
+      const before = opened.length, btns = [...$('share-status').querySelectorAll('button')];
+      btns[0]?.click(); btns[1]?.click();
       A.click = click; delete nav.clipboard;
-      check('Slack copies the picture first, says how to paste, and opens the app only on Open Slack', copied?.type === 'image/png' && before === 0 && opened[0] === 'slack://open' && /Picture copied\. In Slack, click into a chat and press (Cmd|Ctrl)\+V/.test($('share-status').textContent)); }
+      check('Copy link and picture copies the picture, says how to paste, and offers Open in Slack and Teams', copied?.type === 'image/png' && before === 0 && opened[0] === 'slack://open' && opened[1] === 'msteams:' && /Link and picture copied\. Paste it into a chat or email/.test($('share-status').textContent)); }
+      check('one paste brings picture and link: the clipboard entry holds both', w.__txt.includes(w.shareLink(w.eval('shareOpen').packed)));
+    { let shared = null; const nav = w.navigator, sheet = w.shareUseSheet;
+      w.shareUseSheet = () => true;
+      Object.defineProperty(nav, 'canShare', { configurable: true, value: () => true });
+      Object.defineProperty(nav, 'share', { configurable: true, value: async d => { shared = d; } });
+      await w.shareCopy();
+      w.shareUseSheet = sheet; delete nav.canShare; delete nav.share;
+      check('phones: Copy link and picture opens the share menu with the picture file (date and time in the name) and the link', shared?.files?.[0]?.type === 'image/png' && /_\d{4}-\d\d-\d\d_\d\d-\d\d\.print-studio\.png$/.test(shared.files[0].name) && shared.text.includes(w.shareLink(w.eval('shareOpen').packed))); }
     { const rf = w.fetch; w.fetch = async () => new w.Response('ERROR: Requested 1st label but ZPL generated no labels', { status: 404 });
       const keep = [S().settings.labelaryConsent, S().settings.labelaryEnabled]; S().settings.labelaryConsent = true; S().settings.labelaryEnabled = true;
       const err = await w.labelaryFetch('https://api.labelary.com/x', '^XA^PW300^XZ').catch(e => e);
@@ -422,21 +472,37 @@ const clickHandler = (name, nth = 0) => {
         queryPermission: async () => 'granted', requestPermission: async () => 'granted' };
       w.showDirectoryPicker = async () => dir;
       w.openSettings('templates'); await wait(150);
-      check('Template folder offers Choose folder', /Choose folder/.test($('tf-card').textContent));
+      check('Team folder: General offers Choose folder, My label designs points there', /Choose folder/.test($('tf-general').textContent) && /Set up team folder/.test($('tf-card').textContent) && $('tf-card').classList.contains('bg-[#fffbe0]') && $('tf-opt-tfDesigns').checked && $('tf-opt-tfAudit').checked);
       check('every design card has Save to folder, also before a folder is chosen', [...$('templates-list').querySelectorAll('button')].filter(b => b.textContent === 'Save to folder').length === S().templates.length);
-      await w.tfSaveDesign(S().templates[0].id);   // no folder yet: the Design folder box is highlighted
-      check('Save to folder without a folder highlights the Design folder box', files.size === 0 && $('tf-card').classList.contains('ring-2'));
-      await w.tfChoose();   // then the design is saved
+      $('tf-card').querySelector('button').click(); await wait(100);
+      check('Set up team folder opens General with the Team folder box highlighted', !$('section-general').classList.contains('hidden') && $('tf-general').classList.contains('ring-2'));
+      w.showSection('templates');
+      const ask = w.askConfirm; let asked = '';
+      w.askConfirm = async (text, o) => { asked = o.ok; return false; };
+      await w.tfSaveDesign(S().templates[0].id);   // no folder yet: a dialog asks, Cancel does nothing
+      check('Save to folder without a folder asks first and stays on the page; Cancel saves nothing', asked === 'Choose folder' && files.size === 0 && !w.eval('tfDir') && !$('section-templates').classList.contains('hidden'));
+      w.askConfirm = async () => true;
+      await w.tfSaveDesign(S().templates[0].id);   // Choose folder: the picker opens, then the design is saved
+      w.askConfirm = ask;
       check('Save to folder saves once the folder is chosen, the picture with the design into the folder', files.size === 1 && w.pngText(new Uint8Array(await [...files.values()][0].arrayBuffer()), 'fluics-print-studio-template').startsWith('PRINTSTUDIO1:') && /In your designs/.test($('tf-card').textContent));
       $('share-dialog').close();
       const other = { ...S().templates[1], name: 'Folder colleague label' };
       files.set('colleague.png', (await w.sharePicture(other, await w.packTemplate(other))).blob); files.set('photo.png', new w.Blob(['x']));
       await w.tfRefresh();
       check('the folder lists its templates, skips other pictures and marks the ones already here', w.eval('tfEntries').length === 2 && /In your designs/.test($('tf-card').textContent) && /Folder colleague label/.test($('tf-card').textContent));
+      { const t = $('tf-list-shown'); t.checked = false; t.dispatchEvent(new w.Event('change', { bubbles: true })); }
+      check('Show designs off hides the folder list and keeps the count, remembered in the settings', !$('tf-card').querySelector('ul') && /Show designs \(2\)/.test($('tf-card').textContent) && S().settings.tfListHidden === true);
+      { const t = $('tf-list-shown'); t.checked = true; t.dispatchEvent(new w.Event('change', { bubbles: true })); }
+      check('Show designs on brings the list back', !!$('tf-card').querySelector('ul') && S().settings.tfListHidden === false);
       const n = S().templates.length; w.tfAdd('colleague.png');
       check('Add copies a folder template into the local templates', S().templates.length === n + 1 && S().templates[0].name === 'Folder colleague label');
       await w.tfForget();
-      check('Forget stops using the folder, the files stay', /Choose folder/.test($('tf-card').textContent) && files.size === 3);
+      check('Forget stops using the folder, the files stay', /Choose folder/.test($('tf-general').textContent) && files.size === 3);
+      check('Audit Log without a folder: yellow box with Set up team folder', $('audit-folder').classList.contains('bg-[#fffbe0]') && /Set up team folder/.test($('audit-folder').textContent));
+      check('Notes is the last settings section', [...w.document.querySelectorAll('.settings-nav .snav-btn')].pop().id === 'snav-notes');
+      w.tfSetOption('tfDesigns', false);
+      check('Share label designs off: no folder box and no Save to folder on the cards', $('tf-card').classList.contains('hidden') && ![...$('templates-list').querySelectorAll('button')].some(b => b.textContent === 'Save to folder'));
+      w.tfSetOption('tfDesigns', true);
       // Audit log in the design folder: one file per browser, new entries added to its end.
       { const af = new Map(); let perm = 'granted';
         const sub = { kind: 'directory', name: 'Audit log', async getFileHandle(n, o = {}) {
@@ -459,6 +525,16 @@ const clickHandler = (name, nth = 0) => {
         check('without access nothing is written, the Audit Log says so', !/Offline print/.test(file()) && /not yet in the folder/.test(w.eval('auditFolderNote')));
         perm = 'granted'; await w.auditToFolder();
         check('Clear in the app keeps the file; waiting prints are added once access is back', /Old print/.test(file()) && /Offline print/.test(file()) && w.eval('auditFolderNote') === '');
+        w.renderAuditFolderNote();
+        check('with the copy on, the Audit Log names both places and when, without the local-only warning', /Kept in this browser and copied to the team folder Team after every print/.test($('audit-folder').textContent) && $('audit-local-warn').classList.contains('hidden'));
+        w.tfSetOption('tfAudit', false); await new Promise(r => setTimeout(r, 5));
+        w.addAuditEntry({ status: 'success', count: 1, lid: 'PDF', tmplName: 'Private print', zpl: ['^FDp^FS'] }); await w.auditToFolder();
+        check('Copy the audit log off: prints are not added, the Audit Log says so and warns again', !/Private print/.test(file()) && /switched off/.test($('audit-folder').textContent) && !$('audit-local-warn').classList.contains('hidden'));
+        w.tfSetOption('tfAudit', true); await w.auditToFolder();
+        check('switched on again, prints made while it was off are not copied', !/Private print/.test(file()));
+        await new Promise(r => setTimeout(r, 5));
+        w.addAuditEntry({ status: 'success', count: 1, lid: 'PDF', tmplName: 'Later print', zpl: ['^FDl^FS'] }); await w.auditToFolder();
+        check('switched on again, new prints are copied', /Later print/.test(file()));
         S().auditLog = keepLog; w.eval('tfDir = null'); }
       w.closeSettings(); }
     w.openSettings('templates'); await wait(150);

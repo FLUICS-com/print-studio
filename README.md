@@ -1,5 +1,7 @@
 # FLUICS PRINT Studio
 
+**Live app:** https://link.fluics.com/printstudio
+
 Print labels on FLUICS online label printers from your browser: one label, a batch with counters and dates, label bundles, or one label per row pasted from Excel or uploaded as .xlsx/.csv. PRINT Studio is a single HTML file with no build step and no server-side code.
 
 ## Use it
@@ -11,6 +13,13 @@ Print labels on FLUICS online label printers from your browser: one label, a bat
 Optional: import `examples/print-studio-config-example.json` (gear icon, General, Configuration file) for example templates and bundles.
 
 Everything you configure (API key, templates, bundles, audit log) is stored only in this browser on this device. Export the configuration to back it up or move it to another computer. Exports contain the API key: keep them private.
+
+## Supported browsers
+
+Current versions of Chrome, Edge, Firefox and Safari, on computers, phones and tablets. Two features need Chrome or Edge:
+
+- USB printing (Mac, Linux, ChromeOS, Android with a USB-OTG cable)
+- the team folder for sharing designs
 
 ## Documentation
 
@@ -32,6 +41,15 @@ The Slack and Microsoft Teams logos on the share buttons come from Wikimedia Com
 ## Support
 
 FLUICS GmbH, Fürstenstr. 15, 80333 München, Germany. support@fluics.com, https://fluics.com
+
+## Trademarks
+
+FLUICS® is a trademark of FLUICS GmbH. The MIT license covers the code only and grants no right to use this name or the FLUICS logo, except as reasonably needed to describe where the software comes from. If you publish a modified version, give it a different name and remove the FLUICS logo.
+
+## Security and conduct
+
+- Report security issues privately, see [SECURITY.md](SECURITY.md).
+- This project follows a [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
