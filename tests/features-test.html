@@ -219,6 +219,7 @@ const clickHandler = (name, nth = 0) => {
     check('Duplicate copies every selected element and selects the copies', d.elements.length === n + 2 && w.dzSelectedAll().every(e => e.id !== a.id && e.id !== b.id) && d.elements.at(-1).type === b.type);
     w.dzDelete();
     check('Delete removes all selected elements', d.elements.length === n);
+    check('text: invisible characters dropped, spaces at the end of right-aligned lines removed', w.designField({ type: 'text', data: 'abc <>\u00a0\u200b  ', align: 'R', block: 429, lines: 4 }) === '^FH_^FDabc <>^FS' && w.designField({ type: 'text', data: 'a\u00a0b  ', align: 'L', block: 429, lines: 4 }) === '^FH_^FDa b  ^FS');
     w.dzAdd('box'); const shBox = d.elements.at(-1); w.dzSelectIds([shBox.id]); w.dzSet('ink', 'X'); w.dzSet('fill', '1');
     check('a filled inverting box prints as ^FR^GB', new RegExp('\\^FO' + shBox.x + ',' + shBox.y + '\\^FR\\^GB150,80,80,B,0\\^FS').test(w.designZpl(d)));
     w.dzAdd('line'); const shLine = d.elements.at(-1); w.dzSelectIds([shLine.id]); w.dzSet('dir', 'd');
@@ -463,17 +464,37 @@ const clickHandler = (name, nth = 0) => {
       const err = await w.labelaryFetch('https://api.labelary.com/x', '^XA^PW300^XZ').catch(e => e);
       [S().settings.labelaryConsent, S().settings.labelaryEnabled] = keep; w.fetch = rf;
       check('a label without content says it is empty instead of a Labelary error', err.empty === true && /Empty label/.test(err.message)); }
+    { w.setPrintMode('batch'); await wait(150);
+      const box = $('labelary-container'), credit = () => $('labelary-credit').textContent;
+      const keep = [S().settings.labelaryConsent, S().settings.labelaryEnabled]; S().settings.labelaryConsent = false; S().settings.labelaryEnabled = false;
+      w.renderLabelaryPreview(); await wait(50);
+      check('Labelary off: the Print column draws the label in the browser, with Check with Labelary', !!box.querySelector('svg') && /Drawn in the browser/.test(credit()) && /Check with Labelary/.test(credit()));
+      const rf = w.fetch, ask = w.askConfirm; let calls = 0, asked = 0;
+      const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
+      w.fetch = async (url) => { if (/labelary/.test(url)) calls++; return new w.Response(new w.Blob([png], { type: 'image/png' })); };
+      w.askConfirm = async () => { asked++; return false; };
+      await w.checkWithLabelary(); await wait(50);
+      check('Check with Labelary asks first; Cancel sends nothing', asked === 1 && calls === 0 && !!box.querySelector('svg'));
+      w.askConfirm = async () => { asked++; return true; };
+      await w.checkWithLabelary(); await wait(150);
+      check('after the OK, only this label is sent; the automatic preview stays off', calls === 1 && !!box.querySelector('img') && /Back to the drawing/.test(credit()) && !w.labelaryOn() && S().settings.labelaryConsent === true);
+      await w.checkWithLabelary(); await wait(50);
+      check('a second Check does not ask again', asked === 2);
+      w.labelaryNav(1); await wait(50);
+      check('another label (or changed content) goes back to the drawing', !!box.querySelector('svg') && /Check with Labelary/.test(credit()));
+      w.fetch = rf; w.askConfirm = ask; [S().settings.labelaryConsent, S().settings.labelaryEnabled] = keep; w.labelaryNav(-1); }
     $('share-dialog').close();
     // Template folder (a synced cloud folder), with an in-memory folder in place of the browser's.
     { const files = new Map();
       const dir = { kind: 'directory', name: 'Lab templates',
         async *entries() { for (const [n, b] of files) yield [n, { kind: 'file', getFile: async () => new w.File([b], n, { type: 'image/png' }) }]; },
-        async getFileHandle(n, o = {}) { if (!files.has(n) && !o.create) throw new w.DOMException('missing', 'NotFoundError'); return { kind: 'file', createWritable: async () => { let d; return { write: async b => { d = b; }, close: async () => { files.set(n, d); } }; } }; },
+        async *values() { for (const [n, b] of files) yield { kind: 'file', name: n }; },
+        async getFileHandle(n, o = {}) { if (!files.has(n) && !o.create) throw new w.DOMException('missing', 'NotFoundError'); return { kind: 'file', getFile: async () => new w.File([files.get(n) || ''], n), createWritable: async () => { let d; return { write: async b => { d = b; }, close: async () => { files.set(n, d); } }; } }; },
         queryPermission: async () => 'granted', requestPermission: async () => 'granted' };
       w.showDirectoryPicker = async () => dir;
       w.openSettings('templates'); await wait(150);
       check('Team folder: General offers Choose folder, My label designs points there', /Choose folder/.test($('tf-general').textContent) && /Set up team folder/.test($('tf-card').textContent) && $('tf-card').classList.contains('bg-[#fffbe0]') && $('tf-opt-tfDesigns').checked && $('tf-opt-tfAudit').checked);
-      check('every design card has Save to folder, also before a folder is chosen', [...$('templates-list').querySelectorAll('button')].filter(b => b.textContent === 'Save to folder').length === S().templates.length);
+      check('every design card has Save to folder, also before a folder is chosen', [...$('templates-list').querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Save to folder').length === S().templates.length);
       $('tf-card').querySelector('button').click(); await wait(100);
       check('Set up team folder opens General with the Team folder box highlighted', !$('section-general').classList.contains('hidden') && $('tf-general').classList.contains('ring-2'));
       w.showSection('templates');
@@ -484,24 +505,53 @@ const clickHandler = (name, nth = 0) => {
       w.askConfirm = async () => true;
       await w.tfSaveDesign(S().templates[0].id);   // Choose folder: the picker opens, then the design is saved
       w.askConfirm = ask;
-      check('Save to folder saves once the folder is chosen, the picture with the design into the folder', files.size === 1 && w.pngText(new Uint8Array(await [...files.values()][0].arrayBuffer()), 'fluics-print-studio-template').startsWith('PRINTSTUDIO1:') && /In your designs/.test($('tf-card').textContent));
+      await wait(150);   // the folder is read again after saving
+      check('Save to folder saves once the folder is chosen, the picture with the design into the folder', files.size === 1 && w.pngText(new Uint8Array(await [...files.values()][0].arrayBuffer()), 'fluics-print-studio-template').startsWith('PRINTSTUDIO1:') && /Already in your designs/.test($("tf-card").innerHTML));
       $('share-dialog').close();
       const other = { ...S().templates[1], name: 'Folder colleague label' };
       files.set('colleague.png', (await w.sharePicture(other, await w.packTemplate(other))).blob); files.set('photo.png', new w.Blob(['x']));
       await w.tfRefresh();
-      check('the folder lists its templates, skips other pictures and marks the ones already here', w.eval('tfEntries').length === 2 && /In your designs/.test($('tf-card').textContent) && /Folder colleague label/.test($('tf-card').textContent));
+      check('the folder lists its templates, skips other pictures and marks the ones already here', w.eval('tfEntries').length === 2 && /Already in your designs/.test($("tf-card").innerHTML) && /Folder colleague label/.test($('tf-card').textContent));
       { const t = $('tf-list-shown'); t.checked = false; t.dispatchEvent(new w.Event('change', { bubbles: true })); }
       check('Show designs off hides the folder list and keeps the count, remembered in the settings', !$('tf-card').querySelector('ul') && /Show designs \(2\)/.test($('tf-card').textContent) && S().settings.tfListHidden === true);
       { const t = $('tf-list-shown'); t.checked = true; t.dispatchEvent(new w.Event('change', { bubbles: true })); }
       check('Show designs on brings the list back', !!$('tf-card').querySelector('ul') && S().settings.tfListHidden === false);
       const n = S().templates.length; w.tfAdd('colleague.png');
       check('Add copies a folder template into the local templates', S().templates.length === n + 1 && S().templates[0].name === 'Folder colleague label');
+      check('Add also puts it into the design dropdown at once', [...$('template-select').options].some(o => o.textContent === 'Folder colleague label'));
+      { w.renderTemplates();
+        const same = S().templates.find(t => w.tfSync(t) === 'same'), behind = S().templates.filter(t => ['missing', 'changed'].includes(w.tfSync(t)));
+        const card = id => $('templates-list').querySelector(`[data-tpl-card="${id}"]`);
+        check('cards show which designs are in the team folder and mark the others', !!same && /In the team folder/.test(card(same.id).textContent) && behind.length > 0 && /Not in the team folder yet/.test(card(behind[0].id).textContent) && /not in the team folder yet/.test($('tf-card').textContent));
+        const zpl = same.zpl; same.zpl += '^FX changed^FS'; w.renderTemplates();
+        check('a design changed after saving it to the folder says so and offers Update in folder', w.tfSync(same) === 'changed' && !!card(same.id).querySelector('[aria-label="Update in folder"]'));
+        same.zpl = zpl; w.renderTemplates(); }
+      w.eval("tfState = 'prompt'"); w.tfRender(); w.renderAuditFolderNote();
+      check('folder not connected: says so above the designs, in General and in the Audit Log, with Reconnect', /is not connected/.test($('tf-card').textContent) && /Reconnect/.test($('tf-general').textContent) && /is not connected/.test($('audit-folder').textContent) && !$('audit-local-warn').classList.contains('hidden'));
+      { const v = dir.values; dir.values = () => ({ next: async () => { throw new w.DOMException('gone', 'NotFoundError'); } });
+        dir.queryPermission = async () => 'granted'; await w.tfCheck(); dir.values = v;
+        check('folder moved or deleted: cannot be opened, with Try again and Choose folder', w.eval('tfState') === 'error' && /cannot be opened/.test($('tf-card').textContent) && /Choose folder/.test($('tf-card').textContent)); }
+      await w.tfReconnect();
+      check('Reconnect reads the folder again and the list is back at once', w.eval('tfState') === 'ready' && !!$('tf-card').querySelector('ul'));
+      { const inp = w.document.createElement('input'); inp.id = 'scan-test'; w.document.body.appendChild(inp); let got = '';
+        const on = e => { if (e.target === inp) got = inp.value; }; w.document.addEventListener('input', on);
+        w.eval("scannerTargetId = 'scan-test'"); w.scannerFill('ABC-123');
+        w.document.removeEventListener('input', on); inp.remove();
+        check('a scanned value reaches the page handlers (bubbling input event), as typing does', got === 'ABC-123'); }
+      { w.showSection('general');
+        let opts = null; const pic = [...files.values()][0];
+        w.showOpenFilePicker = async o => { opts = o; return [{ getFile: async () => new w.File([pic], 'a.png', { type: 'image/png' }) }]; };
+        const ask = w.askConfirm; w.askConfirm = async () => true; const n = S().templates.length;
+        [...$('tf-general').querySelectorAll('button')].find(b => /Connected folder/.test(b.textContent)).click(); await wait(300);
+        w.askConfirm = ask; delete w.showOpenFilePicker;
+        check('clicking the connected folder line opens the file dialog inside the folder; a picked design picture is added', opts && opts.startIn === dir && S().templates.length === n + 1);
+        w.openSettings('general'); await wait(50); }
       await w.tfForget();
       check('Forget stops using the folder, the files stay', /Choose folder/.test($('tf-general').textContent) && files.size === 3);
       check('Audit Log without a folder: yellow box with Set up team folder', $('audit-folder').classList.contains('bg-[#fffbe0]') && /Set up team folder/.test($('audit-folder').textContent));
       check('Notes is the last settings section', [...w.document.querySelectorAll('.settings-nav .snav-btn')].pop().id === 'snav-notes');
       w.tfSetOption('tfDesigns', false);
-      check('Share label designs off: no folder box and no Save to folder on the cards', $('tf-card').classList.contains('hidden') && ![...$('templates-list').querySelectorAll('button')].some(b => b.textContent === 'Save to folder'));
+      check('Share label designs off: no folder box and no Save to folder on the cards', $('tf-card').classList.contains('hidden') && ![...$('templates-list').querySelectorAll('button')].some(b => b.getAttribute('aria-label') === 'Save to folder'));
       w.tfSetOption('tfDesigns', true);
       // Audit log in the design folder: one file per browser, new entries added to its end.
       { const af = new Map(); let perm = 'granted';
@@ -513,7 +563,7 @@ const clickHandler = (name, nth = 0) => {
         w.eval('tfDir = null'); w.localStorage.removeItem('lr_audit_written:Team');
         const keepLog = S().auditLog; S().auditLog = [];
         w.addAuditEntry({ status: 'success', count: 1, lid: 'PDF', tmplName: 'Old print', zpl: ['^FDold^FS'] });
-        w.__team = team; w.eval('tfDir = window.__team');
+        w.__team = team; w.eval("tfDir = window.__team; tfState = 'ready'");
         await w.auditToFolder();
         const file = () => af.get(w.auditDeviceName() + '.csv') || '';
         check('a chosen folder gets the prints made before, in Audit log/<browser>.csv', /^Timestamp,Printer/.test(file()) && /Old print/.test(file()) && /^(Mac|Windows|Linux|Android|iOS|Device)-\w+-\w{4}$/.test(w.auditDeviceName()));
@@ -538,7 +588,7 @@ const clickHandler = (name, nth = 0) => {
         S().auditLog = keepLog; w.eval('tfDir = null'); }
       w.closeSettings(); }
     w.openSettings('templates'); await wait(150);
-    check('every local template has a Share button', [...$('templates-list').querySelectorAll('button')].filter(b => b.textContent === 'Share').length === S().templates.length && /Add a shared design/.test($('templates-list').textContent));
+    check('every local template has a Share button', [...$('templates-list').querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Share as link or picture').length === S().templates.length && /Add a shared design/.test($('templates-list').textContent));
     w.closeSettings(); }
 
   localStorage.removeItem('lr_server_templates');

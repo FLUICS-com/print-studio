@@ -194,18 +194,27 @@ function loadApp() {
   w.askConfirm = async () => true;
   await w.enableLabelary();
   check('agreeing switches it on', w.labelaryOn() === true);
-  // A PDF export while the preview is off asks every time and leaves the preview off.
+  // A PDF is made in the browser: nothing is asked and nothing is sent to Labelary.
   S.settings.labelaryEnabled = false;
   labels = [{ NAME: 'pdf', N: '1' }];
   requests.length = 0;
-  let pdfAsked = '';
+  let pdfAsked = '', pdfFile = null;
+  const keepClick = w.HTMLAnchorElement.prototype.click;
+  w.HTMLAnchorElement.prototype.click = function () { pdfFile = this.download; };
   w.askConfirm = async m => { pdfAsked = m; return false; };
   await w.saveLabelsPdf();
-  check('PDF export asks before sending, even after an earlier consent', /Only this PDF/.test(pdfAsked) && !requests.includes('LABELARY') && /Not exported/.test(status()), status());
-  pdfAsked = '';
+  check('PDF export is made in the browser: no question, nothing sent to Labelary', !pdfAsked && !requests.includes('LABELARY') && /\.pdf$/.test(pdfFile || '') && /PDF with 1 label exported/.test(status()), status());
+  // ZPL the drawing cannot show completely: asks before Labelary makes the PDF.
+  const keepZpl = S.templates.find(t => t.id === 'tpl-test').zpl;
+  S.templates.find(t => t.id === 'tpl-test').zpl = '^FO10,10^BEN,50,Y,N^FD400638133393^FS';
+  pdfFile = null;
+  await w.saveLabelsPdf();
+  check('a part the drawing cannot show: asks first, Cancel makes no PDF and sends nothing', /cannot draw everything/.test(pdfAsked) && /\^BE/.test(pdfAsked) && !requests.includes('LABELARY') && !pdfFile && /No PDF made/.test(status()), status());
   w.askConfirm = async m => { pdfAsked = m; return true; };
   await w.saveLabelsPdf();
-  check('agreeing sends only this PDF, the preview stays off', /Only this PDF/.test(pdfAsked) && requests.includes('LABELARY') && w.labelaryOn() === false, status());
+  check('agreeing lets Labelary make this PDF, the preview stays off', requests.includes('LABELARY') && w.labelaryOn() === false, status());
+  S.templates.find(t => t.id === 'tpl-test').zpl = keepZpl;
+  w.HTMLAnchorElement.prototype.click = keepClick;
   S.settings.labelaryEnabled = true;
   w.askConfirm = async () => true;
 

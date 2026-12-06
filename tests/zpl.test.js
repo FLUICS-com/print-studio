@@ -5,10 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const fn = name => { const i = html.indexOf(`function ${name}(`); return html.slice(i, html.indexOf('\n}\n', i) + 3); };
-const { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date } = new Function(
+const { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date, designWidth } = new Function(
   'const PQ_MAX_PER_LABEL = 10, COPIES_PER_REQUEST = 100;\n' +
   ['designWidth', 'monoAdv', 'designWrap', 'designBlock', 'gs1Parse', 'gs1Check', 'gs1CheckOk', 'gs1Date', 'gs1Encode', 'subst', 'labelCopies', 'withCopies', 'apiCopies', 'printChunks', 'labelRanges'].map(fn).join('\n') +
-  '\nreturn { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date };')();
+  '\nreturn { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date, designWidth };')();
 const t = (name, f) => { try { f(); console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
 t('plain value unchanged', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'abc' }), '^FO1,1^FDabc^FS'));
 t('caret in field gets ^FH\\ and hex', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'a^b~c\\d' }), '^FO1,1^FH\\^FDa\\5Eb\\7Ec\\5Cd^FS'));
@@ -86,6 +86,12 @@ t('designer: too many lines are reported', () => {
   assert.equal(issues.length, 1); assert.match(issues[0], /lines/);
 });
 t('only designer templates are wrapped', () => assert.equal(subst('^FO0,0^A0N,71^FB154,2,0,L^FH_^FD${NAME}^FS', { NAME: 'ROLLLI' }), '^FO0,0^A0N,71^FB154,2,0,L^FH_^FDROLLLI^FS'));
+t('designer: characters beyond ASCII have their measured ^A0 widths (right-aligned lines end at the edge)', () => {
+  assert.equal(designWidth('\u00b5', 100), 59);   // µ
+  assert.equal(designWidth('\u00b0\u00bf\u20ac', 100), 48 + 44.3 + 48);   // ° ¿ €
+  assert.equal(designWidth('\u010d', 100), designWidth('c', 100));   // č counts as c
+  assert.equal(designWidth('a\u00adb', 100), designWidth('ab', 100));   // soft hyphen is not printed
+});
 t('designer: wide lines leave room (hyphens and digits are wide in ^A0)', () => {
   const lines = printed(blockDesign('${NAME}', { size: 24, block: 130, lines: 9 }), { NAME: 'Wide-WWWWW_mmm/iiiilll.0123456789' }).split('|');
   assert.ok(lines.length >= 4, lines.join('|'));
