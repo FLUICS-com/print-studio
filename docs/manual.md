@@ -292,7 +292,7 @@ The audit log and the pasted data are stored in the browser's local storage for 
 
 Releases are published in the GitHub repository [FLUICS-com/print-studio](https://github.com/FLUICS-com/print-studio), each as a tag (`v1.0`, `v1.1`, …) with the app (`index.html`), this manual and an example configuration. The version is shown in the footer and is written into every exported configuration (`appVersion`) and into every audit entry. Newer versions read configurations exported from older versions; the settings are converted automatically on import. To update: export your configuration in the old version, open the new file, import the configuration. If both files are opened from the same folder in the same browser, they share the stored settings, so the new version picks them up without an import. After an update, the app shows once a short note on what changed since the version you used last.
 
-**Version 2.0** (December 2026):
+**Version 1.20** (December 2026):
 
 - **GHS labels**: the **GHS** element prints up to four hazard pictograms from a placeholder such as `${GHS}`, on the GHS label sizes Type 6 (65 × 35 mm) and Type 7 (100 × 54 mm). The printed red diamonds show behind the design; the GHS tiles in New label start with a ready design. Pasted GHS ZPL opens turned.
 - Turned labels are shown the way they read. Portrait labels can be shown turned: a question when the size is chosen, and the **View** button.

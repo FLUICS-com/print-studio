@@ -962,7 +962,7 @@
 <p>The audit log and the pasted data are stored in the browser's local storage for this file location. Opening the same HTML file from a different folder or in a different browser starts with an empty configuration: use export and import to carry it over.</p>
 <h3>6. Versions and updates</h3>
 <p>Releases are published in the GitHub repository <a target="_blank" class="text-blue-600 underline" href="https://github.com/FLUICS-com/print-studio">FLUICS-com/print-studio</a>, each as a tag (<code>v1.0</code>, <code>v1.1</code>, …) with the app (<code>index.html</code>), this manual and an example configuration. The version is shown in the footer and is written into every exported configuration (<code>appVersion</code>) and into every audit entry. Newer versions read configurations exported from older versions; the settings are converted automatically on import. To update: export your configuration in the old version, open the new file, import the configuration. If both files are opened from the same folder in the same browser, they share the stored settings, so the new version picks them up without an import. After an update, the app shows once a short note on what changed since the version you used last.</p>
-<p><strong>Version 2.0</strong> (December 2026):</p>
+<p><strong>Version 1.20</strong> (December 2026):</p>
 <ul>
 <li><strong>GHS labels</strong>: the <strong>GHS</strong> element prints up to four hazard pictograms from a placeholder such as <code>${GHS}</code>, on the GHS label sizes Type 6 (65 × 35 mm) and Type 7 (100 × 54 mm). The printed red diamonds show behind the design; the GHS tiles in New label start with a ready design. Pasted GHS ZPL opens turned.</li>
 <li>Turned labels are shown the way they read. Portrait labels can be shown turned: a question when the size is chosen, and the <strong>View</strong> button.</li>
@@ -1241,7 +1241,7 @@
  *     migration step: customers import configs exported from old versions.
  *
  * Changelog:
- *   v20  Version 2.0: GHS labels: GHS element with pictograms from placeholders,
+ *   v120 Version 1.20: GHS labels: GHS element with pictograms from placeholders,
  *        printed red diamonds shown behind, Type 6 and Type 7 sizes and default
  *        designs, pasted GHS ZPL opens turned; turned canvas views (GHS always,
  *        portrait labels on request, View button); elements keep their reading
@@ -1469,7 +1469,7 @@
 // ── State ──────────────────────────────────────────────────────────────────────
 
 /** App version. Bump together with the release tag (vX.Y). */
-const APP_VERSION = '2.0';
+const APP_VERSION = '1.20';
 
 /**
  * What changed, shown once to existing users when they open a newer version
@@ -1477,7 +1477,7 @@ const APP_VERSION = '2.0';
  * Add the entry of a new version before releasing it.
  */
 const WHATS_NEW = {
-  '2.0': [
+  '1.20': [
     'GHS labels: a GHS element prints up to four pictograms from a placeholder, on the Type 6 and Type 7 GHS labels, with ready designs.',
     'Turned labels are shown the way they read; portrait labels can be shown turned (View button).',
     'Empty placeholders show in grey on the label; new User symbol.',
