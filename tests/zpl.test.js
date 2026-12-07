@@ -136,7 +136,7 @@ t('default templates with a design match their ZPL, in app and example config', 
   const defs = JSON.parse(html.slice(i, html.indexOf('\n};\n', i) + 2)).templates;
   const ex = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates;
   assert.deepEqual(defs, ex);
-  assert.equal(defs.filter(x => x.design).length, 4);
+  assert.equal(defs.filter(x => x.design).length, 6);
   defs.filter(x => x.design).forEach(x => assert.equal(designZpl(sanitizeDesign(x.design)), x.zpl));
 });
 t('identical labels: ^PQ is set once and counted like the API does', () => {
@@ -281,7 +281,7 @@ t('Tailwind CSS is built in, no CDN', () => {
 t('every class used in the markup has CSS (run tools/build_css.py after adding classes)', () => {
   const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
   // Markers the code uses to find elements (no styling), and 'uom', a class of the shop's price HTML that is parsed.
-  const own = new Set(['bundle-item-range', 'counter-example', 'labelary-on-link', 'settings-section', 'shop-card', 'shop-group', 'stale-hint', 'group', 'uom']);
+  const own = new Set(['bundle-item-range', 'counter-example', 'labelary-on-link', 'settings-section', 'shop-card', 'shop-group', 'stale-hint', 'group', 'uom', 'dz-ghs-frame', 'dz-ghs-bg']);
   const esc = c => c.replace(/,/g, '\\2c ').replace(/[^a-zA-Z0-9_\\ -]/g, ch => '\\' + ch);   // as Tailwind escapes selectors
   const missing = new Set();
   // Inside \${…} only the quoted strings are class names; the rest is code.

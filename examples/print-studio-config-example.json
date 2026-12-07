@@ -487,6 +487,224 @@
         ],
         "samples": {}
       }
+    },
+    {
+      "id": "47b6c3a3-d830-4465-a762-20ebd65cc8d6",
+      "name": "Type 6 GHS Labels (4 pictograms)",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW420\n^LH0,0\n^CI28\n^FO12,496^FXGHS,168,B,1,${GHS}^FS\n^FO104,588^FXGHS,168,B,2,${GHS}^FS\n^FO104,404^FXGHS,168,B,3,${GHS}^FS\n^FO196,496^FXGHS,168,B,4,${GHS}^FS\n^FO16,12^A0B,44^FB376,2,0,L^FH_^FD${NAME}^FS\n^FO118,12^A0B,40^FB376,1,0,L^FH_^FD${SIGNAL_WORD}^FS\n^FO168,12^A0B,24^FB376,9,0,L^FH_^FD${HAZARD_STATEMENTS}^FS",
+      "labelWidth": 1.4,
+      "labelHeight": 2.56,
+      "labelDpmm": 12,
+      "design": {
+        "v": 1,
+        "w": 420,
+        "h": 768,
+        "margin": 12,
+        "elements": [
+          {
+            "id": "e0",
+            "type": "ghs",
+            "x": 12,
+            "y": 496,
+            "rot": "B",
+            "data": "${GHS}",
+            "size": 168,
+            "slot": 1
+          },
+          {
+            "id": "e1",
+            "type": "ghs",
+            "x": 104,
+            "y": 588,
+            "rot": "B",
+            "data": "${GHS}",
+            "size": 168,
+            "slot": 2
+          },
+          {
+            "id": "e2",
+            "type": "ghs",
+            "x": 104,
+            "y": 404,
+            "rot": "B",
+            "data": "${GHS}",
+            "size": 168,
+            "slot": 3
+          },
+          {
+            "id": "e3",
+            "type": "ghs",
+            "x": 196,
+            "y": 496,
+            "rot": "B",
+            "data": "${GHS}",
+            "size": 168,
+            "slot": 4
+          },
+          {
+            "id": "e4",
+            "type": "text",
+            "x": 16,
+            "y": 12,
+            "rot": "B",
+            "data": "${NAME}",
+            "size": 44,
+            "height": 50,
+            "block": 376,
+            "lines": 2,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e5",
+            "type": "text",
+            "x": 118,
+            "y": 12,
+            "rot": "B",
+            "data": "${SIGNAL_WORD}",
+            "size": 40,
+            "height": 50,
+            "block": 376,
+            "lines": 1,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e6",
+            "type": "text",
+            "x": 168,
+            "y": 12,
+            "rot": "B",
+            "data": "${HAZARD_STATEMENTS}",
+            "size": 24,
+            "height": 50,
+            "block": 376,
+            "lines": 9,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          }
+        ],
+        "samples": {
+          "NAME": "Acetone",
+          "SIGNAL_WORD": "Danger",
+          "HAZARD_STATEMENTS": "H225 Highly flammable liquid and vapour. H319 Causes serious eye irritation. H336 May cause drowsiness or dizziness.",
+          "GHS": "GHS02, GHS07"
+        },
+        "turn": "1",
+        "ghs": "6"
+      }
+    },
+    {
+      "id": "1c2a210b-531b-4549-99a1-e3a8116b7967",
+      "name": "Type 7 GHS Labels (4 pictograms)",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW638\n^LH0,0\n^CI28\n^FO20,759^FXGHS,262,B,1,${GHS}^FS\n^FO160,899^FXGHS,262,B,2,${GHS}^FS\n^FO160,619^FXGHS,262,B,3,${GHS}^FS\n^FO300,759^FXGHS,262,B,4,${GHS}^FS\n^FO22,12^A0B,64^FB589,2,0,L^FH_^FD${NAME}^FS\n^FO165,12^A0B,56^FB589,1,0,L^FH_^FD${SIGNAL_WORD}^FS\n^FO240,12^A0B,32^FB589,12,0,L^FH_^FD${HAZARD_STATEMENTS}^FS",
+      "labelWidth": 2.1266666666666665,
+      "labelHeight": 3.9366666666666665,
+      "labelDpmm": 12,
+      "design": {
+        "v": 1,
+        "w": 638,
+        "h": 1181,
+        "margin": 12,
+        "elements": [
+          {
+            "id": "e0",
+            "type": "ghs",
+            "x": 20,
+            "y": 759,
+            "rot": "B",
+            "data": "${GHS}",
+            "size": 262,
+            "slot": 1
+          },
+          {
+            "id": "e1",
+            "type": "ghs",
+            "x": 160,
+            "y": 899,
+            "rot": "B",
+            "data": "${GHS}",
+            "size": 262,
+            "slot": 2
+          },
+          {
+            "id": "e2",
+            "type": "ghs",
+            "x": 160,
+            "y": 619,
+            "rot": "B",
+            "data": "${GHS}",
+            "size": 262,
+            "slot": 3
+          },
+          {
+            "id": "e3",
+            "type": "ghs",
+            "x": 300,
+            "y": 759,
+            "rot": "B",
+            "data": "${GHS}",
+            "size": 262,
+            "slot": 4
+          },
+          {
+            "id": "e4",
+            "type": "text",
+            "x": 22,
+            "y": 12,
+            "rot": "B",
+            "data": "${NAME}",
+            "size": 64,
+            "height": 50,
+            "block": 589,
+            "lines": 2,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e5",
+            "type": "text",
+            "x": 165,
+            "y": 12,
+            "rot": "B",
+            "data": "${SIGNAL_WORD}",
+            "size": 56,
+            "height": 50,
+            "block": 589,
+            "lines": 1,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e6",
+            "type": "text",
+            "x": 240,
+            "y": 12,
+            "rot": "B",
+            "data": "${HAZARD_STATEMENTS}",
+            "size": 32,
+            "height": 50,
+            "block": 589,
+            "lines": 12,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          }
+        ],
+        "samples": {
+          "NAME": "Acetone",
+          "SIGNAL_WORD": "Danger",
+          "HAZARD_STATEMENTS": "H225 Highly flammable liquid and vapour. H319 Causes serious eye irritation. H336 May cause drowsiness or dizziness.",
+          "GHS": "GHS02, GHS07"
+        },
+        "turn": "1",
+        "ghs": "7"
+      }
     }
   ],
   "lastUsed": {
