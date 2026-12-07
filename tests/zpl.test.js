@@ -169,6 +169,13 @@ t('designer: monospace text uses bitmap fonts D / F, snapped heights, wrapped by
   assert.match(printedZpl(blockDesign('ABCDEFGHIJKL', { size: 26, block: 100, lines: 3, font: 'mono' }), {}), /\^AFN,26,13\^FDABCDEF/);
   assert.equal(design({ type: 'text', data: 'a', size: 30 }).elements[0].font, '0');   // proportional stays the default
 });
+t('designer: Fira Mono prints the font file E:F.TTF with the printer monospace font as fallback', () => {
+  const consts = html.match(/const FIRA_ADV = [^;]+;/)[0];
+  const f = new Function([consts, ...['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'designWidth', 'monoFont', 'isBitmapFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn)].join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+  const d = f.sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements: [{ type: 'text', x: 10, y: 10, data: 'AB12', size: 20, font: 'fira', wd: 30 }] });
+  assert.equal(d.elements[0].font, 'fira'); assert.equal(d.elements[0].wd, undefined);
+  assert.equal(f.designZpl(d).split('\n').pop(), '^FO10,10^CFD,18,10^A@N,20,,E:F.TTF^FDAB12^FS');
+});
 t('designer: icons are drawn with ZPL graphics only, unknown icons fall back', () => {
   const d = design({ type: 'icon', x: 20, y: 30, data: 'clock', size: 48 }, { type: 'icon', x: 0, y: 0, data: 'hourglass', size: 5 });
   assert.deepEqual([d.elements[1].data, d.elements[1].size], ['calendar', 12]);   // the hourglass is a library symbol now
