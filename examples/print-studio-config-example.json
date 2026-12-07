@@ -33,7 +33,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e1",
@@ -46,7 +48,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e2",
@@ -59,7 +63,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e3",
@@ -72,7 +78,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e4",
@@ -85,7 +93,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e5",
@@ -98,7 +108,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           }
         ],
         "samples": {}
@@ -128,7 +140,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e1",
@@ -141,7 +155,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e2",
@@ -154,7 +170,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           }
         ],
         "samples": {}
@@ -162,7 +180,7 @@
     },
     {
       "id": "bef76de0-371d-42e5-a9fc-7d56c7d6e220",
-      "name": "Type 4 Labels (textblock, icons, image)",
+      "name": "Type 4 Labels (image, text, icons, code)",
       "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW600\n^LH0,0\n^CI28\n^FO221,35^A0N,33^FB343,4,0,R^FH_^FDText block with automatic line breaks !?°µ@*#¿=<>^FS\n^FO357,214^GFA,350,350,7,,K03F,J07IF8,I01JFE,I07KF8,H01HFH03FE,H03F8I07F,H07EJ01F8,H0F8K07C,01FL03E,03EL01F,07CM0F8,078I04I078,0FI0HFCH03C,0FH03IFH03C,1EH0JFC01E,1E01FE1FE01E,3C03FH07FH0F,3C07EH01F80F,3C0F8I07C0F,380FJ03C07,380EJ01C07,78O078,::::7801FH03EH078,3803F807FH07,:3C03F807FH0F,::1E01FH03E01E,1EN01E,0FN03C,:078M078,07CM0F8,03EL01F,01FL03E,H0F8K07C,H07EJ01F8,H03F8I07F,H01HFH03FE,I07KF8,I01JFE,J07IF8,K03F,,^FS\n^FO481,217^GFA,176,176,4,MF,:EK07,::::::::::::FK0F,7CI01E,3EI07C,1F801F,07E07E,01E0F8,H0F0E,H070F,01F078,07E07E,0F801F8,3EI07C,78I03E,FK0F,EK07,MF,:::::::::::::^FS\n^FO136,147^GFA,315,315,7,,::H07FJ03F8,H0HF8I07FC,03HFEH01IF,07C1FH03E0F8,07H07H038038,0E3E38071F1C,1E7F3C0F3F9E,1CHF9C0E7FCE,1CHF9HFE7FCE,1CNFCE,:1CIF807HFCE,1E7FEH01HF9E,0E3F8I07F1C,070FJ03C38,07DEJ01EF8,03FCK0HF,H0FCK0FC,H078K078,H038180607,38703C0F0383,3F707E1F83BF,3HF07E1F83HF,07F03C0F03F,H07019E6038,H07H01EH038,01FH03FH03F,7HFH01EH03HF,3HF80DEC07HF8,H0380HFC07,H03C0HFC0F,H0FC07F80FC,03FEJ01HF8,1FCFJ03DFE,1E078I0783E,1803EH01FH06,I01F807E,J0JFC,J03IF,K07F8,,:^FS\n^FO308,218^GFA,205,205,5,K038,K078,K0784,K079E,K073E,J01C3E,I0C3C1C,H03C3C18,H03C3C706,H03C19F0E,H03841F1E,I07FHE0E,H03IFC0E,H0KF,03KF8,0LFC,1LFE,1MF,3MF8,7MFC,NFC,NFE,F1C7FC71E,J0E,:::::::::::::H038E,H01FC,:I0F,^FS\n^FO420,217^GFA,264,264,6,J03CF8,J0FEFE,I01FC7F,I03F03F8,I07EH0FC,I0FCH07E,H01F8H03E,H01FI01F,H03FI01F,H03EJ0F8,::H03E07E1F8,H03F3HFDF8,H03F7HFDF8,H03FBHFBF8,H03F901BF8,H03FEH07FC,01IF01IF8,07IFEJFC,0OFE,1PF,3JFEKF87FCHFC7FCHF87E01FC7E01FCFC1C7C3CF07CF81E3EF8F03EF81E1FE0F03EF01E1HF0F01EFH0F0HF1F01EFH0F0FE3EH0EEH07CFE3CH0EEH07EFEFC01EFH03EFEF801EFH01DHF7H01E6I0DHFJ0EJ03HF8,1CH07HFCH07,3EH0IFEH0F,1FC3JF83F,0JFEJFE,07IFC7IFC,03IF83IF,H0HFCH0HFC,^FS\n^FO424,146^GFA,329,329,7,O0IF8,N01IFC,::::::::::::::H0801H021IFC,018038071IFC,03C078071IFC,03E07C0F9IFC,07E0FC0FDIFC,07F0FE1FDIFC,0HF1HF3KFC,1HF9HF3KFC,1HFBNFC,3QFC,:7QFC,:RFC,::::::::::::::::7QF8,^FS\n^FO480,145^GFA,200,200,4,MFE::EL0E:E1EJ0EE1FJ0E::E1JF0E:::E1FJ0E:::EL0EEH0HFH0EE03HF80EE07HFC0EE0IFE0EE1IFE0EE1F01F0E::E1F83F0EE0JF0EE0IFE0EE07HFC0EE03HF80EE01FEH0EEL0EEI01F0E:::::E1JF0E:::E0IFE0EEL0E::MFE::^FS\n^FO516,154^GFA,224,224,7,RFC,:CQ0C,::::C1E0F1HF01E0C,C1E0F9HFE1F0C,C1E0F9IF1F0C,:C1E0F9IF9F0C,C1E0F9F0F9F0C,:C1E0F9F07DF0C,:::C1E0F9F0FDF0C,C1F0F9F0F9F0C,C1F9F9IF9F0C,C1IF1IF9F0C,C0IF1IF1F0C,C0HFE1HFC1F0C,C03F81FE01E0C,CQ0C,::::RFC,:^FS\n^FO191,147^GFA,360,360,8,K0HFDHF8,J03KFE,J0MF8,CH03FC0F81HFH018KFH07H07JF8JFCH07H01JF8IFEI07I07IF8EFEJ07J07FB8EL07L038:EL07I0FH038EL07H01F8038EL07H03FC038::::EL07H01F8038EL07I06H038EL0701HFC038EL0703HFC038:EL0701HFC038EL07H07FC038:::::::EL07H07FE038EL0703IF838:EL0701IF838EL07L038:EJ03HF7EJ038EI01KFCI038EI07LFI038EI0MFCH038FH07F807H0HF8038JFEK03JF8JF8K01JF87HFCM03HFE,^FS\n^FO522,210^GFA,342,342,6,O0F8,N03F8,N0HF8,M03FDC,M0HF0C,L03FE0C,L0HF81C,K01HF078,K07FC0F,J01HF83E,J07FE078,J0HF81F,I03HF07C,I0HFC0F,H01HF03E,H07FC078,H0HF81F,03FE07C,0HF81F,1FE03C,7F80F8,FE03E,F80F8,E01E,C07C,C1F,E7C,7F,7C,2I03JF,H01MFC,H0OFC03HFK0HFE07EM03E07HFCJ0HFE07OFE061MF8206O02:060183E38702060387E3CF0206078E73CF02060D8073CF0206018063CF02060180E3HF02060181C37B02060183837B02060187037B02060187F37B0206018HFI30206O02:078N0603FM03E03HFCJ0HFEH0OF,I0MF8,^FS\n^FO369,149^GFA,287,287,7,,:H0EM0C,01FL03E,01F8K07E,01FCK0FE,1EFEJ01FDE,3F7FJ03FBF,3FBF8I07F7F,1FDFCI0FEFE,0FEFEH01FDFC,07F7FH03FBF8,03FBF807F7F,01FDFC0FEFE,H0FEFE1FDFC,H07F7E3FBF8,H03F3F3F3F,H01F9F3E7E,I0F9F3E7C,I071F3E38,J01F3E,::::::::::::::::::K0F3E,K0C18,^FS\n^FO26,25^GFA,1794,1794,13,,:Q0IF,P07JF,O07LF8,O0MFC,N03MFE,N0OF8,M01OFC,M07PF,M0QFC,:L01RF,L03RF,L0IFDOF8,K01HF8H01MFE,K03FCJ03LFE,K07EL0MF,K07CL03LF,K0F8L01LF8,J01FM01LFC,J01EN0LFC,J03CN07KFE,J038N07KFE,J078N03LF,J0F8N01LF,J0FO01LF,J0FO01LF8,I03FP0LF8,I07FP0LFC,:I0HFP0LFE,:H01HFP07KFE,H01FEP07KFE,H03FEP07KFE,H03FEP03KFE,H07FEP07LF,:H07FCP0MF,:H07FEK03F801MF,H0IF0FI07HFENF8,H0KFEH0RF8,H0JF0F81FE0OF8,H0LF81RF8,H0LF81FEPF8,H0JF7F81F87OF8,H0HFE63F81E03HF3LFC,H0HFEJ01CH03C1LFC,H0HFEJ01CH0781LFC,H0HFEK0CH0701LFC,01HFEP01LFC,::03HFEP01LFC,03HFEP03LFC,03IFP03LFC,07IFP03LFC,07IFP07LFC,07IFK08J07LFC,07IFJ01CJ0MFE,07IF8J06I01MFE,07IF8I01FI03NF,07IF8I07FI03NF,03IFCH01HFI03NF8,03IFCH03HFI07NF,03IFEH03FEI0OF,03IFEI0FCI0OF,03IFEI0F81C1OF,03IFEI03HFC1OF,03IFE07C3HF81OF,03JF07JF83OF8,03JF8H0HFC03OF8,03JF8I07H03OF8,03JFCI07H03OF8,01JFE01HFH0QF,01KF01HFH0QF,01KF803403QF,01KFCJ0RF,01KFEI01RF,:01LFI03RF,01LF8H07RF,H0LFEH0SF,H0MF03SF,H0gHF,H07gGF,::::H01gGF,::I0gGF,I0MFBSF,061MF8SF,1FBMF83RF,7OF81RF,PF807QF,PF801QF,PFCH03PF,OF8CH03PF,NFE04I027NF,NFCM02MF,NFO03LF,MFCO01LF,MFP01LF,LFEP01LF,LF8P01LF,LFQ01LF,KFCQ01LF,KF8R0LF,KFS0LF,JFES0LF,JFCS0LF,JF8S0LF,IFET0LF,::IFCT0LF,IF8T0LF,:IFU0LF,:IFT01LF,:::IFU0KF9,IF8S01IF87F,IF8S01IF1HF,IFCS01HF87HF,IFET0FC3IF,IFES03F9JF,JFS07F7JF,JFCQ01MF,^FS\n^FO155,35^BY2,3,10^BQN,2,4^FDLA,${barcode}^FS\n^FO26,202^BY2^BCN,33,Y,N,N,D^FD(01)${barcode}^FS\n^FO280,96^FR^GB287,41,41,B,0^FS\n^FO258,147^GFA,322,322,7,,I078I03C,H07HFH03HF8,01IFC0IFE,03IFE1JF,07JF3JF8,0KF7JFC,1PFC,1PFE,:3QF,::::::::1QF,1PFE,:0PFE,0PFC,07OF8,:03OF,01OF,01NFE,H0NFC,H07MF8,H03MF,H01LFE,I0LFC,I07KF8,I03KF,I01JFE,J0JFC,J07IF8,J03IF,J01HFE,K07F8,K03F,K01E,L08,,^FS\n^FO313,146^GFA,329,329,7,,L0C,:K01C,K01E,:K03E,K03F,:K07F,K07F8,:K0HF8,K0HFC,:J01HFC,J01HFE,J07IF8,7QF,3QF,1PFE,0PF8,03OF,01NFE,H0NF8,H03MF,H01LFE,I0LF8,I03KF,I01JFE,I03JFE,I03KF,::I07KF8,::I0IF3HF8,I0HFC0HFC,I0HF807FC,H01FEH03FC,H01FCI0FE,H01FJ07E,H03EJ01E,H03CK0F,H03L03,,^FS",
       "labelWidth": 2,
       "labelHeight": 1,
@@ -456,7 +474,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e1",
@@ -469,7 +489,9 @@
             "height": 50,
             "block": 0,
             "lines": 2,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           },
           {
             "id": "e2",
@@ -482,7 +504,9 @@
             "height": 50,
             "block": 90,
             "lines": 3,
-            "align": "L"
+            "align": "L",
+            "font": "0",
+            "gs1": ""
           }
         ],
         "samples": {}
@@ -490,10 +514,10 @@
     },
     {
       "id": "47b6c3a3-d830-4465-a762-20ebd65cc8d6",
-      "name": "Type 6 GHS Labels (4 pictograms)",
-      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW420\n^LH0,0\n^CI28\n^FO12,496^FXGHS,168,B,1,${GHS}^FS\n^FO104,588^FXGHS,168,B,2,${GHS}^FS\n^FO104,404^FXGHS,168,B,3,${GHS}^FS\n^FO196,496^FXGHS,168,B,4,${GHS}^FS\n^FO16,12^A0B,44^FB376,2,0,L^FH_^FD${NAME}^FS\n^FO118,12^A0B,40^FB376,1,0,L^FH_^FD${SIGNAL_WORD}^FS\n^FO168,12^A0B,24^FB376,9,0,L^FH_^FD${HAZARD_STATEMENTS}^FS",
-      "labelWidth": 1.4,
-      "labelHeight": 2.56,
+      "name": "GHS Label Type 6",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW420\n^LH0,0\n^CI28\n^FO12,496^FXGHS,168,B,1,${GHS}^FS\n^FO104,588^FXGHS,168,B,2,${GHS}^FS\n^FO104,404^FXGHS,168,B,3,${GHS}^FS\n^FO196,496^FXGHS,168,B,4,${GHS}^FS\n^FO368,415^A0B,40^FB332,2,0,C^FH_^FD${SIGNALWORD}^FS\n^FO14,13^A0B,55^FB380,4,0,L^FH_^FD${NAME}^FS\n^FO271,51^A0B,36^FB280,2,0,L^FH_^FD${USER}^FS\n^FO317,51^A0B,36^FB280,2,0,L^FH_^FD${DATE}^FS\n^FO313,355^GFA,140,140,4,!:CL03:::::KF803:I01FH03I07CH03I0F8H03I0FI03I0F8H03I07EH03I01FH03J0FH03I01FH03I07CH03I0F8H03I0FI03I0F8H03I07EH03I01FH03J0FH03I01FH03I03EH03I0F8H03H01EI03I0F8H03I07EH03I01F803J0!J03!^FS\n^FO361,361^GFA,120,120,5,IFCH0IFCIFE01IFCCH0F03BHFCCH0707BHFCCH03873HFCCH01CF3HFCCH01CE3HFCCI0FC3HFC:CI0783HFCCK03HFC:::CI0783HFCCI0FC3HFC:CH01CE3HFCCH03CE3HFCCH03873HFCCH0783BHFCCH0703IFCIFE01IFCIFCH0IFC^FS\n^FO362,51^A0B,36^FB280,2,0,L^FH_^FD${EXPIRATION}^FS\n^FO271,358^GFA,150,150,5,M0FC,L03FC,L0HFC,K01HFC,K03HFC,K07HFC,07F80IFC,1HFC0IFC,3IF1IFC,7IF1IFC,JFBIFC,:NFC,::::::7IF9IFC,7IF1IFC,3IF1IFC,1HFC0IFC,07FH0IFC,K07HFC,K03HFC,K01HFC,L0HFC,L07FC,L01FC,^FS",
+      "labelWidth": 1.402,
+      "labelHeight": 2.559,
       "labelDpmm": 12,
       "design": {
         "v": 1,
@@ -544,29 +568,29 @@
           {
             "id": "e4",
             "type": "text",
-            "x": 16,
-            "y": 12,
+            "x": 368,
+            "y": 415,
             "rot": "B",
-            "data": "${NAME}",
-            "size": 44,
+            "data": "${SIGNALWORD}",
+            "size": 40,
             "height": 50,
-            "block": 376,
+            "block": 332,
             "lines": 2,
-            "align": "L",
+            "align": "C",
             "font": "0",
             "gs1": ""
           },
           {
             "id": "e5",
             "type": "text",
-            "x": 118,
-            "y": 12,
+            "x": 14,
+            "y": 13,
             "rot": "B",
-            "data": "${SIGNAL_WORD}",
-            "size": 40,
+            "data": "${NAME}",
+            "size": 55,
             "height": 50,
-            "block": 376,
-            "lines": 1,
+            "block": 380,
+            "lines": 4,
             "align": "L",
             "font": "0",
             "gs1": ""
@@ -574,35 +598,102 @@
           {
             "id": "e6",
             "type": "text",
-            "x": 168,
-            "y": 12,
+            "x": 271,
+            "y": 51,
             "rot": "B",
-            "data": "${HAZARD_STATEMENTS}",
-            "size": 24,
+            "data": "${USER}",
+            "size": 36,
             "height": 50,
-            "block": 376,
-            "lines": 9,
+            "block": 280,
+            "lines": 2,
             "align": "L",
             "font": "0",
             "gs1": ""
+          },
+          {
+            "id": "e7",
+            "type": "text",
+            "x": 317,
+            "y": 51,
+            "rot": "B",
+            "data": "${DATE}",
+            "size": 36,
+            "height": 50,
+            "block": 280,
+            "lines": 2,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e8",
+            "type": "img",
+            "x": 313,
+            "y": 355,
+            "rot": "B",
+            "data": "",
+            "size": 35,
+            "sw": 800,
+            "sh": 740,
+            "threshold": 128,
+            "bits": "0000007FE00000007FE000000060600000006060000000606000000060600000006060000000606000000060600000006060000000606004000060600E0E0E60601E1F1F60601F1F1F60603BBFBFE0607BFBFBE06071F1F1E060F1F0F0E060E0E0E0E060E000006060C000000060C000000060C000000060C000000060C000000060C000000060C000000060C000000060C000000060FFFFFFFFE0FFFFFFFFE0",
+            "sym": "iso2497"
+          },
+          {
+            "id": "e9",
+            "type": "img",
+            "x": 361,
+            "y": 361,
+            "rot": "B",
+            "data": "",
+            "size": 24,
+            "sw": 512,
+            "sh": 800,
+            "threshold": 128,
+            "bits": "FFFFFFFFFFFFC00003C00003C00003C00003C00003C00003C00003C00003C00003C00003C00007F0000F7C001E3E007C1F81F007C3E001C38001C38007C3E00F81F83E007C78003EF0000FE00003FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+            "sym": "hourglass"
+          },
+          {
+            "id": "e10",
+            "type": "text",
+            "x": 362,
+            "y": 51,
+            "rot": "B",
+            "data": "${EXPIRATION}",
+            "size": 36,
+            "height": 50,
+            "block": 280,
+            "lines": 2,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e11",
+            "type": "img",
+            "x": 271,
+            "y": 358,
+            "rot": "B",
+            "data": "",
+            "size": 30,
+            "sw": 716,
+            "sh": 800,
+            "threshold": 128,
+            "bits": "001FF000007FF80000FFFC0001FFFE0001FFFE0003FFFF0003FFFF0003FFFF0003FFFF0003FFFF0003FFFF0003FFFF0001FFFF0001FFFE0000FFFC0000FFFC00003FF000001FC000001FF00000FFFC0003FFFF0007FFFF800FFFFFC01FFFFFE03FFFFFF07FFFFFF07FFFFFF8FFFFFFF8FFFFFFFCFFFFFFFCFFFFFFFCFFFFFFFCFFFFFFFCFFFFFFFC",
+            "sym": "user"
           }
         ],
-        "samples": {
-          "NAME": "Acetone",
-          "SIGNAL_WORD": "Danger",
-          "HAZARD_STATEMENTS": "H225 Highly flammable liquid and vapour. H319 Causes serious eye irritation. H336 May cause drowsiness or dizziness.",
-          "GHS": "GHS02, GHS07"
-        },
+        "samples": {},
         "turn": "1",
         "ghs": "6"
       }
     },
     {
       "id": "1c2a210b-531b-4549-99a1-e3a8116b7967",
-      "name": "Type 7 GHS Labels (4 pictograms)",
-      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW638\n^LH0,0\n^CI28\n^FO20,759^FXGHS,262,B,1,${GHS}^FS\n^FO160,899^FXGHS,262,B,2,${GHS}^FS\n^FO160,619^FXGHS,262,B,3,${GHS}^FS\n^FO300,759^FXGHS,262,B,4,${GHS}^FS\n^FO22,12^A0B,64^FB589,2,0,L^FH_^FD${NAME}^FS\n^FO165,12^A0B,56^FB589,1,0,L^FH_^FD${SIGNAL_WORD}^FS\n^FO240,12^A0B,32^FB589,12,0,L^FH_^FD${HAZARD_STATEMENTS}^FS",
-      "labelWidth": 2.1266666666666665,
-      "labelHeight": 3.9366666666666665,
+      "name": "GHS Label Type 7",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW638\n^LH0,0\n^CI28\n^FO20,759^FXGHS,262,B,1,${GHS}^FS\n^FO160,899^FXGHS,262,B,2,${GHS}^FS\n^FO160,619^FXGHS,262,B,3,${GHS}^FS\n^FO300,759^FXGHS,262,B,4,${GHS}^FS\n^FO403,563^GFA,350,350,7,R0!Q07!P01!P03!P0!O01!O03!O07!O0!N01!H01FCI03!H0IF8H03!03IFEH07!07JFH0!0KF80!1KFC0!3KFE1!7KFE1!7LF1!MF3!MFB!::::!MFB!:::7LF9!7LF1!3LF1!3KFE0!1KFC0!0KF80!07JFH07!03IFEH07!H0IF8H03!H03FCI03!N01!O0!O07!O03!O01!P0!P07!P01!Q07!Q01!^FS\n^FO548,569^GFA,304,304,8,7JFK0JFC,KFCI07JFE,KFEI0KFE,EJ0EH01E7IFE,EJ07H01C7IFE,EJ03803C7IFE,EJ0380387IFE,EJ01C0707IFE,EJ01C0F07IFE,EK0E0E07IFE,EK061E07IFE,EK071C07IFE,EK03BC07IFE,EK03F807IFE,EK01FH07IFE,EL0CH07IFE,EO07IFE,:::::EL06H07IFE,EK01FH07IFE,EK03F807IFE,EK07B807IFE,EK071C07IFE,EK0F0C07IFE,EK0E0E07IFE,EJ01E0707IFE,EJ01C0707IFE,EJ0380387IFE,EJ0780387IFE,EJ07H01C7IFE,EJ0FI0E7IFE,KFEI0KFE,KFCI07JFE,7IFEJ01JFC,^FS\n^FO482,563^GFA,300,300,6,QFC::EO01C:::::::MF8H01CMFCH01C:L0F8H01CK03EI01CK0F8I01CJ01FJ01CJ07CJ01CJ078J01CJ03EJ01CJ01F8I01CK07CI01CK03FI01CL0F8H01C:K01FI01CK07CI01CJ01FJ01CJ03EJ01CJ078J01CJ07CJ01CJ03FJ01CK0FCI01CK03EI01CK01FI01CL078H01CL0F8H01CK03EI01CK0F8I01CJ03EJ01CJ07CJ01C:J03EJ01CJ01F8I01CK07EI01CK01FI01CL0KFCL03JFCM0JFC^FS\n^FO567,640^A0B,60^FB510,2,0,C^FH_^FD${SIGNALWORD}^FS\n^FO14,13^A0B,80^FB600,4,0,L^FH_^FD${NAME}^FS\n^FO409,47^A0B,50^FB480,2,0,L^FH_^FD${USER}^FS\n^FO483,47^A0B,50^FB480,2,0,L^FH_^FD${DATE}^FS\n^FO557,47^A0B,50^FB480,2,0,L^FH_^FD${EXPIRATION}^FS",
+      "labelWidth": 2.126,
+      "labelHeight": 3.937,
       "labelDpmm": 12,
       "design": {
         "v": 1,
@@ -652,56 +743,123 @@
           },
           {
             "id": "e4",
+            "type": "img",
+            "x": 403,
+            "y": 563,
+            "rot": "B",
+            "data": "",
+            "size": 50,
+            "sw": 716,
+            "sh": 800,
+            "threshold": 128,
+            "bits": "00000FFE00000000003FFF8000000000FFFFC000000001FFFFE000000003FFFFF000000007FFFFF80000000FFFFFFC0000000FFFFFFC0000001FFFFFFE0000001FFFFFFE0000003FFFFFFE0000003FFFFFFF0000003FFFFFFF0000003FFFFFFF0000003FFFFFFF0000003FFFFFFF0000003FFFFFFF0000003FFFFFFF0000001FFFFFFE0000001FFFFFFE0000001FFFFFFE0000000FFFFFFC0000000FFFFFFC00000007FFFFF800000003FFFFF000000001FFFFE000000000FFFFC0000000007FFF00000000001FFC0000000000008000000000000FFE00000000007FFFC000000003FFFFF80000000FFFFFFC0000003FFFFFFF0000007FFFFFFF800000FFFFFFFFC00001FFFFFFFFE00003FFFFFFFFF00007FFFFFFFFF8000FFFFFFFFFFC001FFFFFFFFFFC001FFFFFFFFFFE003FFFFFFFFFFF003FFFFFFFFFFF007FFFFFFFFFFF807FFFFFFFFFFF80FFFFFFFFFFFF80FFFFFFFFFFFFC0FFFFFFFFFFFFC0FFFFFFFFFFFFC0FFFFFFFFFFFFC0FFFFFFFFFFFFC0FFFFFFFFFFFFC0FFFFFFFFFFFFC0FFFFFFFFFFFFC0",
+            "sym": "user"
+          },
+          {
+            "id": "e5",
+            "type": "img",
+            "x": 548,
+            "y": 569,
+            "rot": "B",
+            "data": "",
+            "size": 38,
+            "sw": 512,
+            "sh": 800,
+            "threshold": 128,
+            "bits": "7FFFFFFFF8FFFFFFFFFCFFFFFFFFFCE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001CE00000001C600000001C70000000387C000000783E000001F01F800007C007E0000F8001F8003E0000FC00F800003E01E000000E03C0000007038000000F01C000001E01F000007C00FC0001F0007E0007C0001F800F800007E03E000001F078000000F87000000038E000000018E00000001CFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFCFFFFFFFFFC7FFFFFFFF8",
+            "sym": "hourglass"
+          },
+          {
+            "id": "e6",
+            "type": "img",
+            "x": 482,
+            "y": 563,
+            "rot": "B",
+            "data": "",
+            "size": 50,
+            "sw": 800,
+            "sh": 740,
+            "threshold": 128,
+            "bits": "000000000FFFC0000000000FFFC0000000000FFFC0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0000000000E01C0018030030E01C003C078070E01C007C07C0F8E01C007E0FC0FCE01C00FE0EE1DCE01C00E71CE3CEE01C01C33C738EE01C03C3B83F87E01C0381F83F03E01C0781F01E03E01C0700E01E01E01C0E00C00C01E01C0E00000000C01C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0E00000000001C0FFFFFFFFFFFFC0FFFFFFFFFFFFC0FFFFFFFFFFFFC0",
+            "sym": "iso2497"
+          },
+          {
+            "id": "e7",
             "type": "text",
-            "x": 22,
-            "y": 12,
+            "x": 567,
+            "y": 640,
+            "rot": "B",
+            "data": "${SIGNALWORD}",
+            "size": 60,
+            "height": 50,
+            "block": 510,
+            "lines": 2,
+            "align": "C",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e8",
+            "type": "text",
+            "x": 14,
+            "y": 13,
             "rot": "B",
             "data": "${NAME}",
-            "size": 64,
+            "size": 80,
             "height": 50,
-            "block": 589,
+            "block": 600,
+            "lines": 4,
+            "align": "L",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e9",
+            "type": "text",
+            "x": 409,
+            "y": 47,
+            "rot": "B",
+            "data": "${USER}",
+            "size": 50,
+            "height": 50,
+            "block": 480,
             "lines": 2,
             "align": "L",
             "font": "0",
             "gs1": ""
           },
           {
-            "id": "e5",
+            "id": "e10",
             "type": "text",
-            "x": 165,
-            "y": 12,
+            "x": 483,
+            "y": 47,
             "rot": "B",
-            "data": "${SIGNAL_WORD}",
-            "size": 56,
+            "data": "${DATE}",
+            "size": 50,
             "height": 50,
-            "block": 589,
-            "lines": 1,
+            "block": 480,
+            "lines": 2,
             "align": "L",
             "font": "0",
             "gs1": ""
           },
           {
-            "id": "e6",
+            "id": "e11",
             "type": "text",
-            "x": 240,
-            "y": 12,
+            "x": 557,
+            "y": 47,
             "rot": "B",
-            "data": "${HAZARD_STATEMENTS}",
-            "size": 32,
+            "data": "${EXPIRATION}",
+            "size": 50,
             "height": 50,
-            "block": 589,
-            "lines": 12,
+            "block": 480,
+            "lines": 2,
             "align": "L",
             "font": "0",
             "gs1": ""
           }
         ],
-        "samples": {
-          "NAME": "Acetone",
-          "SIGNAL_WORD": "Danger",
-          "HAZARD_STATEMENTS": "H225 Highly flammable liquid and vapour. H319 Causes serious eye irritation. H336 May cause drowsiness or dizziness.",
-          "GHS": "GHS02, GHS07"
-        },
+        "samples": {},
         "turn": "1",
         "ghs": "7"
       }

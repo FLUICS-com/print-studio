@@ -65,7 +65,7 @@ const clickHandler = (name, nth = 0) => {
     const ring = w.document.getElementById('tour-ring').getBoundingClientRect(), box = w.document.getElementById('tf-general').getBoundingClientRect();
     check('tour: the optional team folder step opens Settings, General and rings the Team folder box', k === 6 && !w.document.getElementById('settings-modal').classList.contains('hidden') && !w.document.getElementById('section-general').classList.contains('hidden') && /Share with your team/.test(w.document.getElementById('tour-title').textContent) && Math.abs(ring.top + 6 - box.top) < 40 && !!w.document.querySelector('#tour-card .btn-primary'));
     w.tourGo(k + 1); await wait(400);
-    check('tour: the next step closes the settings again', w.document.getElementById('settings-modal').classList.contains('hidden')); }
+    check('tour: the team folder step is the last one, Done closes the settings and ends the tour', k === w.eval('TOUR_STEPS').length - 1 && w.document.getElementById('settings-modal').classList.contains('hidden') && !w.document.getElementById('tour-card')); }
   w.tourEnd(false); await wait(20);
   check('tour: Skip removes it and it is not offered again', !w.document.getElementById('tour-card') && JSON.parse(localStorage.getItem('lr_tour')).seen === true);
   w.setPrintMode('bundle'); await wait(50);
