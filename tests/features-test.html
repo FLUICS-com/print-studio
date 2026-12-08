@@ -63,6 +63,16 @@ const clickHandler = (name, nth = 0) => {
     check('tr() fills placeholders, picks plural forms and shows the key when the text is missing',
       w.tr('share.longLink', { k: 5 }) === 'Long link (5 k characters): Slack gets the picture only.' && w.tr('test.n', { n: 1 }) === '1 label' && w.tr('test.n', { n: 3 }) === '3 labels' && w.tr('no.such.key') === 'no.such.key');
     delete en['test.n'];
+    const ph = v => JSON.stringify((typeof v === 'object' ? Object.values(v).join(' ') : v).match(/\{\w+\}/g)?.sort() || []);
+    const bad = Object.entries(w.eval('I18N')).filter(([l]) => l !== 'en').flatMap(([l, tb]) => Object.keys(en).filter(k => !(k in tb) || ph(tb[k]) !== ph(en[k])).map(k => l + ':' + k)
+      .concat(Object.keys(tb).filter(k => !(k in en)).map(k => l + ' extra:' + k)));
+    check('every language table has the English keys with the same {placeholders}, and no others', !bad.length, bad.join(', '));
+    check('a browser language joins only when complete: German stays off by the browser setting', !w.eval('LANGS_COMPLETE').includes('de'));
+    { const f = w.document.createElement('iframe'); document.body.appendChild(f);
+      await new Promise(r => { f.onload = r; f.src = '../index.html?lang=de&t=' + Date.now(); }); await wait(300);
+      const d = f.contentWindow.document;
+      check('?lang=de shows the German texts (share dialog, page language)', d.getElementById('share-title').textContent === 'Etikettendesign teilen' && d.getElementById('share-copy').textContent === 'Link kopieren' && d.getElementById('share-slack').getAttribute('aria-label') === 'In Slack teilen' && d.documentElement.lang === 'de' && f.contentWindow.tr('share.longLink', { k: 4 }) === 'Langer Link (4 k Zeichen): Slack bekommt nur das Bild.');
+      f.remove(); }
     check('the page language is set from the UI language', w.document.documentElement.lang === w.eval('LANG') && w.eval('LANG') === 'en'); }
   // ── Guided tour: offered once, the first step waits, a mode shows its hint once ──
   check('first visit: the guided tour is offered', !!w.document.querySelector('#tour-card.tour-center'));

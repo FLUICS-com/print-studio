@@ -1557,6 +1557,7 @@ const I18N = {
     'dialog.ok': 'OK',
     'dialog.cancel': 'Cancel',
     'dialog.close': 'Close',
+    'keys.paste': 'Ctrl+V',
     'share.title': 'Share label design',
     'share.copyLink': 'Copy link',
     'share.inSlack': 'Share in Slack',
@@ -1588,12 +1589,58 @@ const I18N = {
     'share.noDesignInText': 'No PRINT Studio label design found in this text.',
     'share.noDesignInPicture': 'This picture holds no PRINT Studio label design. Share pictures carry one, also when pasted; screenshots, photos and JPEG copies lose it.',
   },
+  de: {
+    'dialog.note': 'Hinweis',
+    'dialog.confirm': 'Bitte bestätigen',
+    'dialog.enterValue': 'Wert eingeben',
+    'dialog.ok': 'OK',
+    'dialog.cancel': 'Abbrechen',
+    'dialog.close': 'Schließen',
+    'keys.paste': 'Strg+V',
+    'share.title': 'Etikettendesign teilen',
+    'share.copyLink': 'Link kopieren',
+    'share.inSlack': 'In Slack teilen',
+    'share.inTeams': 'In Teams teilen',
+    'share.howTo': 'Slack und Teams: Auf dem Smartphone öffnet sich das Teilen-Menü; am Computer wird das Bild kopiert, dann einfügen.',
+    'share.keyNeverShared': 'Geteilt wird nur das Design, nie der Zugangsschlüssel.',
+    'share.making': 'Bild wird erstellt…',
+    'share.pictureAlt': 'Teilen-Bild von {name}',
+    'share.notDrawn': 'Dieses Etikett ließ sich nicht zeichnen; das Bild zeigt nur Name und Größe.',
+    'share.pictureFailed': 'Das Bild konnte nicht erstellt werden ({error}).',
+    'share.saveFirstDirty': 'Speichern Sie das Design zuerst, dann teilen. Geteilt wird die gespeicherte Fassung.',
+    'share.saveFirst': 'Speichern Sie das Design zuerst, dann teilen.',
+    'share.packFailed': 'Das Design konnte nicht zum Teilen verpackt werden ({error}).',
+    'share.longLink': 'Langer Link ({k} k Zeichen): Slack bekommt nur das Bild.',
+    'share.copyBlocked': 'Kopieren ist in diesem Browser gesperrt.',
+    'share.linkCopied': 'Link mit Designnamen kopiert. In einen Chat oder eine E-Mail einfügen ({keys}).',
+    'share.copiedPictureLink': 'Bild und Link kopiert',
+    'share.copiedPicture': 'Bild kopiert',
+    'share.copiedLinkOnly': 'Link kopiert (dieser Browser kann keine Bilder kopieren)',
+    'share.copiedNameOnly': 'Designname kopiert (dieser Browser kann keine Bilder kopieren)',
+    'share.pasteIn': '{what}. In {app} einfügen ({keys}).',
+    'share.tooLongForSlack': 'Der Link ist zu lang für Slack: Das Design steckt im Bild selbst.',
+    'share.addTitle': 'Geteiltes Etikettendesign',
+    'share.addAsk': 'Das geteilte Etikettendesign "{name}" ({size}) zu Ihren Designs hinzufügen?\n\nEs stammt von jemand anderem: Machen Sie einen Testdruck und prüfen Sie das Etikett vor der Verwendung.',
+    'share.addOk': 'Design hinzufügen',
+    'share.pasteLinkAsk': 'Fügen Sie den geteilten Link ein. Ein geteiltes Bild kann irgendwo auf die Seite gezogen oder mit "Bild öffnen" geöffnet werden.',
+    'share.pasteLinkTitle': 'Geteiltes Design hinzufügen',
+    'share.pasteLinkOk': 'Hinzufügen',
+    'share.noDesignInText': 'In diesem Text ist kein PRINT Studio Etikettendesign.',
+    'share.noDesignInPicture': 'Dieses Bild enthält kein PRINT Studio Etikettendesign. Teilen-Bilder tragen eines, auch eingefügt; Screenshots, Fotos und JPEG-Kopien verlieren es.',
+  },
 };
 
-/** UI language: the saved choice, else the first browser language with a table, else English. */
+/**
+ * Languages the browser setting may pick. A table joins only once all UI text goes through tr();
+ * before that it would mix languages on screen. Others open on purpose: ?lang=de or settings.lang.
+ */
+const LANGS_COMPLETE = ['en'];
+/** UI language: ?lang= in the address, else the saved choice, else the first complete browser language, else English. */
 const LANG = (() => {
-  const want = [savedLang(), ...(navigator.languages || [navigator.language || ''])];
-  for (const l of want) { const b = String(l || '').toLowerCase().split('-')[0]; if (I18N[b]) return b; }
+  const pick = l => { const b = String(l || '').toLowerCase().split('-')[0]; return I18N[b] ? b : ''; };
+  const asked = pick(new URLSearchParams(location.search).get('lang')) || pick(savedLang());
+  if (asked) return asked;
+  for (const l of navigator.languages || [navigator.language]) { const b = pick(l); if (LANGS_COMPLETE.includes(b)) return b; }
   return 'en';
 })();
 /** The language saved in the settings (read before the state loads; empty = follow the browser). */
@@ -1620,7 +1667,7 @@ function applyI18n(root = document) {
 }
 
 /** Paste shortcut as written on this platform. */
-function pasteKeys() { return /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V'; }
+function pasteKeys() { return /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+V' : tr('keys.paste'); }
 
 /**
  * Public links shown in the footer and the manual. Fill in before release;
