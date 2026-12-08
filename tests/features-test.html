@@ -443,25 +443,31 @@ const clickHandler = (name, nth = 0) => {
     check('pasting a share text outside a field adds the template and opens it', S().templates.length === n0 + 1 && S().templates[0].name === src.name + ' (2)' && w.eval('tmplEditId') === S().templates[0].id);
     await w.importSharedPicture(new w.File([png], 'a.png', { type: 'image/png' })); await wait(300);
     check('a share picture adds the template too', S().templates.length === n0 + 2 && S().templates[0].name === src.name + ' (3)');
+    { const bmp = await w.createImageBitmap(pic.blob), c = w.document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
+      const re = await new Promise(r => c.toBlob(r, 'image/png')), jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+      const reText = w.pngText(new Uint8Array(await re.arrayBuffer()), 'fluics-print-studio-template');
+      check('a pasted (re-encoded) share picture still carries the design in its pixel strip; a JPEG copy is rejected', reText === '' && await w.stripText(new w.File([re], 'p.png', { type: 'image/png' })) === packed && await w.stripText(new w.File([jpg], 'p.jpg', { type: 'image/jpeg' })) === ''); }
     await w.openShareTemplate(S().templates[0].id);
     check('the share dialog has no own link address any more, links open this page', !$('share-base') && w.shareLink(packed).startsWith(w.location.origin));
-    check('the share dialog has one copy button and no Slack, Teams or text-only options', $('share-copy').textContent === 'Copy link and picture' && !$('share-textonly') && !/Slack|Teams/.test($('share-dialog').querySelector('form > div').textContent));
-    { let copied = null; const opened = []; const nav = w.navigator, A = w.HTMLAnchorElement.prototype, click = A.click;
-      Object.defineProperty(nav, 'clipboard', { configurable: true, value: { write: async items => { copied = await items[0].getType('image/png'); w.__txt = items[0].types.includes('text/plain') ? await (await items[0].getType('text/plain')).text() : ''; } } });
+    check('the share dialog has Copy link, Slack and Teams, and no Save as picture', $('share-copy').textContent.trim() === 'Copy link' && !!$('share-slack').querySelector('svg') && /Teams/.test($('share-teams').textContent) && !/Save as picture/.test($('share-dialog').textContent));
+    { const mine = w.eval('shareOpen'), link = w.shareLink(mine.packed), max = w.eval('SLACK_LINK_MAX');
+      let copied = null, txt = null; const opened = []; const nav = w.navigator, A = w.HTMLAnchorElement.prototype, click = A.click;
+      Object.defineProperty(nav, 'clipboard', { configurable: true, value: { writeText: async x => { txt = x; }, write: async items => { copied = await items[0].getType('image/png'); txt = await (await items[0].getType('text/plain')).text(); } } });
       A.click = function () { opened.push(this.href); };
       await w.shareCopy();
-      const before = opened.length, btns = [...$('share-status').querySelectorAll('button')];
-      btns[0]?.click(); btns[1]?.click();
-      A.click = click; delete nav.clipboard;
-      check('Copy link and picture copies the picture, says how to paste, and offers Open in Slack and Teams', copied?.type === 'image/png' && before === 0 && opened[0] === 'slack://open' && opened[1] === 'msteams:' && /Link and picture copied\. Paste it into a chat or email/.test($('share-status').textContent)); }
-      check('one paste brings picture and link: the clipboard entry holds both', w.__txt.includes(w.shareLink(w.eval('shareOpen').packed)));
+      check('Copy link copies the design name followed by the link', txt === `${mine.t.name}: ${link}` && copied === null && opened.length === 0 && /Link copied with the design name/.test($('share-status').textContent));
+      await w.shareTo('teams');
+      check('Teams on a computer: picture and link in one clipboard entry, then Teams opens', copied?.type === 'image/png' && txt === `${mine.t.name}: ${link}` && opened[0] === 'msteams:' && /Picture and link copied\. Paste it in Teams/.test($('share-status').textContent));
+      await w.shareTo('slack');
+      check('Slack on a computer: picture, the link only when Slack takes it, then Slack opens', opened[1] === 'slack://open' && (link.length <= max ? txt.includes(link) : txt === mine.t.name && /too long for Slack/.test($('share-status').textContent)));
+      A.click = click; delete nav.clipboard; }
     { let shared = null; const nav = w.navigator, sheet = w.shareUseSheet;
       w.shareUseSheet = () => true;
       Object.defineProperty(nav, 'canShare', { configurable: true, value: () => true });
       Object.defineProperty(nav, 'share', { configurable: true, value: async d => { shared = d; } });
-      await w.shareCopy();
+      await w.shareTo('teams');
       w.shareUseSheet = sheet; delete nav.canShare; delete nav.share;
-      check('phones: Copy link and picture opens the share menu with the picture file (date and time in the name) and the link', shared?.files?.[0]?.type === 'image/png' && /_\d{4}-\d\d-\d\d_\d\d-\d\d\.print-studio\.png$/.test(shared.files[0].name) && shared.text.includes(w.shareLink(w.eval('shareOpen').packed))); }
+      check('phones: Slack and Teams open the share menu with the picture file (date and time in the name) and the text', shared?.files?.[0]?.type === 'image/png' && /_\d{4}-\d\d-\d\d_\d\d-\d\d\.print-studio\.png$/.test(shared.files[0].name) && shared.text.includes(w.shareLink(w.eval('shareOpen').packed))); }
     { const rf = w.fetch; w.fetch = async () => new w.Response('ERROR: Requested 1st label but ZPL generated no labels', { status: 404 });
       const keep = [S().settings.labelaryConsent, S().settings.labelaryEnabled]; S().settings.labelaryConsent = true; S().settings.labelaryEnabled = true;
       const err = await w.labelaryFetch('https://api.labelary.com/x', '^XA^PW300^XZ').catch(e => e);

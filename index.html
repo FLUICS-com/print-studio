@@ -506,17 +506,20 @@
   <!-- Share a template: link, text line, picture (openShareTemplate) -->
   <dialog id="share-dialog" aria-labelledby="share-title">
     <form method="dialog">
-      <h2 id="share-title">Share label design as pictures with the design inside.</h2>
+      <h2 id="share-title">Share label design</h2>
       <p><strong id="share-name"></strong></p>
       <div id="share-preview" class="mt-2 text-sm"></div>
       <div class="flex flex-col gap-2 mt-3">
-        <button type="button" id="share-copy" onclick="shareCopy()" class="btn-primary text-sm">Copy link and picture</button>
-        <button type="button" onclick="shareSavePicture()" class="btn-secondary text-sm">Save as picture</button>
-        <p class="text-xs text-gray-500">Copy link and picture for chats and emails. Save as picture to send a file.</p>
+        <button type="button" id="share-copy" onclick="shareCopy()" class="btn-primary text-sm">Copy link</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="share-slack" onclick="shareTo('slack')" class="btn-secondary text-sm inline-flex items-center justify-center gap-2" aria-label="Share in Slack"></button>
+          <button type="button" id="share-teams" onclick="shareTo('teams')" class="btn-secondary text-sm inline-flex items-center justify-center gap-2" aria-label="Share in Teams"></button>
+        </div>
+        <p class="text-xs text-gray-500">Slack and Teams: on a phone the share menu opens; on a computer the picture is copied, then paste.</p>
       </div>
       <p id="share-status" class="text-gray-600 mt-2" aria-live="polite"></p>
       <p id="share-size" class="text-amber-800 hidden"></p>
-      <p class="text-gray-500 mt-2">Only the design is shared, no Cloud Print Access Key or print data.</p>
+      <p class="text-gray-500 mt-2">Only the design is shared, never the access key.</p>
       <div class="flex justify-end mt-4"><button type="submit" class="btn-ghost text-sm">Close</button></div>
     </form>
   </dialog>
@@ -951,11 +954,12 @@
 <p>The section lists the designs <strong>Saved in this browser</strong>; label designs stored on the FLUICS print server are not loaded. If FLUICS set a printer to print only the designs stored for it on the server, PRINT Studio refuses to print on that printer with a message. Every card shows the label drawing and when the design was last saved (YYYY-MM-DD hh:mm; designs saved before PRINT Studio kept this show <em>Saved before</em> and the date it first noted them, until their next save); the ZPL code is in Single Print &amp; Designer, under <strong>Code</strong>. Designs are edited in <strong>Single Print &amp; Designer</strong>: a click on the label, or <strong>Edit</strong>, closes the settings and opens the design there, in the Visual or the Code view. The buttons on a card are icons (hold the pointer over one to see its name): <strong>Edit</strong>, <strong>Rename</strong>, <strong>Clone</strong>, <strong>Share</strong>, <strong>Save to folder</strong> or <strong>Update in folder</strong> (only with a team folder), and <strong>Delete</strong>. <strong>Rename</strong> gives a design a new name in place. <strong>Clone</strong> makes a copy right below the original, named <em>… (copy)</em>; edit it with <strong>Edit</strong>. <strong>+ New design</strong> starts a new label design in Single Print &amp; Designer. In Single Print &amp; Designer, <strong>Manage saved designs</strong> below the Save button opens this manager; an open design stays as it is.</p>
 <p><strong>Sharing label designs.</strong> <strong>Share</strong> on a design card (or <strong>Share</strong> next to Save in Single Print &amp; Designer) passes a saved design on in several ways, all without a server and without an account:</p>
 <ul>
-<li><strong>Copy link and picture</strong>: copies the share picture and a link to the design in one go. Paste it into a chat or email with Cmd+V (Windows: Ctrl+V). After copying, <strong>Open in</strong> Slack or Teams opens the app. The link opens PRINT Studio and offers the design on any device; the design sits after <code>#t=</code> in the link, a part browsers do not send to the web server. A pasted picture shows the label but loses the design inside the file (browsers re-encode copied pictures), so the link is what passes the design on. On phones and tablets the button opens the share menu instead, with the picture file and the link.</li>
-<li><strong>Save as picture</strong>: a PNG of the label, with name, label size and when the picture was made as YYYY-MM-DD hh:mm, local time (shown in the dialog; the label is rendered by Labelary while the Labelary preview is on, otherwise drawn in the browser like the design cards) that carries the design inside the file. The file name has the same date and time, for example <em>Type-1-Labels_2026-12-05_14-30.print-studio.png</em>. Send it as a file (attachment, upload); only the file itself carries the design.</li>
+<li><strong>Copy link</strong>: copies the design name and a link to the design. Paste it into a chat or email with Cmd+V (Windows: Ctrl+V). The link opens PRINT Studio and offers the design on any device; the design sits after <code>#t=</code> in the link, a part browsers do not send to the web server. Designs with pictures make long links: Slack refuses links over a few thousand characters, Teams and email take them.</li>
+<li><strong>Slack</strong> and <strong>Teams</strong>: on a phone or tablet the share menu opens with the share picture and the text; the picture file carries the design inside. On a computer the picture and the text are copied and the app opens: paste with Cmd+V (Windows: Ctrl+V). Slack gets the link only when it is short enough; for longer ones Slack gets the picture with the design name, and the picture carries the design.</li>
 </ul>
+<p>The share picture is a PNG of the label with name, label size and when the picture was made (YYYY-MM-DD hh:mm, local time; the label is rendered by Labelary while the Labelary preview is on, otherwise drawn in the browser like the design cards). A thin strip of coloured pixels along its bottom edge holds the design as well, so a copied and pasted picture (or one saved from Slack or Teams) still adds the design when you drop or paste it into PRINT Studio; screenshots, photos of the screen and JPEG copies do not. Its file name has the same date and time, for example <em>Type-1-Labels_2026-12-05_14-30.print-studio.png</em>. To keep a design as a file, use the team folder.</p>
 <p>To add a shared design, open the link (or paste it anywhere on the page outside a text field), or drop the picture file anywhere on the page (also onto the designer). <strong>Add a shared design</strong> and <strong>Open picture</strong> above your own designs do the same. PRINT Studio asks before adding it, gives it a free name and opens it in Single Print &amp; Designer. Only the design is shared: name, label size, ZPL code and the designer layout; never the Cloud Print Access Key, printers, placeholder values or the audit log. Shared designs are checked like an imported configuration, but they come from someone else: make a test print and check the label before using it. Designs with pictures make long links (some chat apps cut them); the picture always works. Links open this page; a copy opened from a file on disk links to the public app at studio.fluics.com, because a file path cannot be opened by others (the public app reads share links from version 1.7 on).</p>
-<p><strong>Team folder designs.</strong> Until a team folder is set up, a yellow box above your designs offers <strong>Set up team folder</strong>, which takes you to the Team folder box in General. With a team folder chosen in General (see 4.2) and <strong>Share label designs here</strong> switched on, <strong>Save to folder</strong> on a design card saves the design there as a picture with the design inside (the same picture as <em>Save as picture</em>; a file with the same name is replaced after asking). Without a folder yet, a short dialog offers <strong>Choose folder</strong>; the design is saved once you choose it. The sync app of your cloud drive uploads it, and everyone who has the folder sees it in the <strong>Team folder</strong> list above their own designs, as small tiles with the label drawing, name and size: <strong>+ Add</strong> copies a design into your designs, a green ✓ marks the ones you already have, <strong>↻ Refresh</strong> reads the folder again. <strong>Show designs</strong> hides or shows the list (hidden, it shows how many designs the folder has). Designs from the folder may come from colleagues: make a test print and check the label before using one. Each of your design cards shows whether the team folder has it: <em>✓ In the team folder</em>, or, in orange with an upload arrow, <em>Not in the team folder yet</em> or <em>Changed, not yet in the team folder</em>; for these the folder icon (<strong>Save to folder</strong> or <strong>Update in folder</strong>) is highlighted. A line above the team folder list counts them. After <strong>Save</strong> or <strong>Update</strong> in Single Print, the confirmation offers to save the design to the team folder as well. While saving, the button says <em>Saving…</em>, then <em>✓ Saved</em>.</p>
+<p><strong>Team folder designs.</strong> Until a team folder is set up, a yellow box above your designs offers <strong>Set up team folder</strong>, which takes you to the Team folder box in General. With a team folder chosen in General (see 4.2) and <strong>Share label designs here</strong> switched on, <strong>Save to folder</strong> on a design card saves the design there as a picture with the design inside (the share picture; a file with the same name is replaced after asking). Without a folder yet, a short dialog offers <strong>Choose folder</strong>; the design is saved once you choose it. The sync app of your cloud drive uploads it, and everyone who has the folder sees it in the <strong>Team folder</strong> list above their own designs, as small tiles with the label drawing, name and size: <strong>+ Add</strong> copies a design into your designs, a green ✓ marks the ones you already have, <strong>↻ Refresh</strong> reads the folder again. <strong>Show designs</strong> hides or shows the list (hidden, it shows how many designs the folder has). Designs from the folder may come from colleagues: make a test print and check the label before using one. Each of your design cards shows whether the team folder has it: <em>✓ In the team folder</em>, or, in orange with an upload arrow, <em>Not in the team folder yet</em> or <em>Changed, not yet in the team folder</em>; for these the folder icon (<strong>Save to folder</strong> or <strong>Update in folder</strong>) is highlighted. A line above the team folder list counts them. After <strong>Save</strong> or <strong>Update</strong> in Single Print, the confirmation offers to save the design to the team folder as well. While saving, the button says <em>Saving…</em>, then <em>✓ Saved</em>.</p>
 <p><strong>Team folder not connected.</strong> If the browser no longer allows access (for example after a restart), a box says <em>Team folder … is not connected</em> above the designs, in General and in the Audit Log; <strong>Reconnect</strong> gives the access back. If the folder was moved, renamed or deleted, or the cloud drive is offline, the box says it <em>cannot be opened</em>, with <strong>Try again</strong> and <strong>Choose folder</strong>. Until then, the folder's designs are not shown and prints stay in this browser; they are copied once the folder works again.</p>
 <h3>4.4 Audit Log</h3>
 <p>Every print attempt is recorded with timestamp (local time with UTC offset), printer, design, mode (Batch, Bundle or Paste), bundle name or data source (file name, Clipboard or Manual entry), number of labels, result (<em>OK</em>, <em>Partly</em> or <em>Error</em>), error text, app version and the full ZPL of every label. <strong>Export CSV</strong> downloads the log, <strong>Clear</strong> deletes it after confirmation. The log keeps the most recent 500 entries. It is stored <strong>only in this browser on this device, not on the print server</strong>: other devices and browsers keep their own log, and clearing the browser data deletes it. Export it regularly if you need it for documentation. Browsers limit the storage per site (typically about 5 MB); when it is full, the label details (ZPL) of the oldest entries are removed first and a note tells you so.</p>
@@ -992,7 +996,7 @@
 <ul>
 <li><strong>Team folder</strong> in Settings, General: two switches choose whether label designs are shared there and whether the audit log is copied there. <strong>Show designs</strong> hides the folder's designs in My label designs.</li>
 <li>Design cards show the label picture and the date it was saved. Drag a card by its grip to change the order.</li>
-<li><strong>Share</strong>: <strong>Copy link and picture</strong> or <strong>Save as picture</strong>. Picture file names carry the date and time.</li>
+<li><strong>Share</strong>: <strong>Copy link</strong>, <strong>Slack</strong> or <strong>Teams</strong>. Picture file names carry the date and time.</li>
 <li>The tour shows all four print modes and the team folder. <strong>Tour</strong> in the header starts it again.</li>
 <li><strong>Notes</strong> is the last settings tab. The demo design <em>Type 4 Labels</em> has a new layout.</li>
 </ul>
@@ -3825,6 +3829,47 @@ async function localLabelBitmap(t) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+/*
+ * Pixel strip: the share picture also carries the design in a strip of coloured pixels near its bottom edge
+ * (3 bytes per pixel: "PSD1", length, CRC-32, then the deflated design). Copying and pasting a picture, or
+ * Slack, drop the tEXt chunk but keep PNG pixels exactly, so the strip still holds the design. JPEG or a
+ * scaled copy breaks it; the checksum then rejects it.
+ */
+const STRIP_MAGIC = [80, 83, 68, 49], STRIP_X = 20, STRIP_GAP = 5;   // "PSD1", left and right margin, distance from the bottom
+function stripBytes(packed) {
+  const data = b64uDecode(packed.slice(SHARE_PREFIX.length)), out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer);
+  out.set(STRIP_MAGIC); dv.setUint32(4, data.length); dv.setUint32(8, crc32(data)); out.set(data, 12);
+  return out;
+}
+/** Rows the strip needs on a picture W wide. */
+function stripRows(n, W) { return Math.ceil(Math.ceil(n / 3) / (W - 2 * STRIP_X)); }
+/** Draws the strip so that it ends STRIP_GAP rows above the bottom edge H. */
+function drawStrip(g, bytes, W, H) {
+  const width = W - 2 * STRIP_X, rows = stripRows(bytes.length, W), img = g.createImageData(width, rows), d = img.data;
+  d.fill(255);
+  for (let i = 0; i < bytes.length; i++) d[Math.floor(i / 3) * 4 + i % 3] = bytes[i];
+  g.putImageData(img, STRIP_X, H - STRIP_GAP - rows);
+}
+/** @returns {Promise<string>} the share text from the pixel strip of a picture, or '' */
+async function stripText(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch { return ''; }
+  const w = bmp.width, h = bmp.height, width = w - 2 * STRIP_X;
+  if (width < 2 || h < 10 || w * h > 40e6) return '';
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0);
+  const px = g.getImageData(0, 0, w, h).data;
+  for (let y = h - STRIP_GAP - 1; y >= Math.max(0, h - 600); y--) {
+    const at = k => { const p = Math.floor(k / 3), row = y + Math.floor(p / width); return row < h ? px[(row * w + STRIP_X + p % width) * 4 + k % 3] : -1; };
+    if (STRIP_MAGIC.some((b, i) => at(i) !== b)) continue;
+    const head = Uint8Array.from({ length: 12 }, (_, i) => at(i)), dv = new DataView(head.buffer), len = dv.getUint32(4);
+    if (len < 1 || Math.ceil((12 + len) / 3) > width * (h - y)) continue;
+    const data = Uint8Array.from({ length: len }, (_, i) => at(12 + i));
+    if (crc32(data) === dv.getUint32(8)) return SHARE_PREFIX + b64uEncode(data);
+  }
+  return '';
+}
+
 /**
  * The share picture: the label (rendered by Labelary when the preview is on, otherwise drawn in the browser) on a
  * white card with name and size. The share text is inside the file (tEXt chunk).
@@ -3856,7 +3901,8 @@ async function sharePicture(t, packed) {
   const area = W - 2 * pad, lw = Math.min(area, lw0);
   const lh = label ? label.height * lw / label.width : 0;
   const top = pad + 36 + 34 + 30 + 26;   // below the tear-off strip, name and size
-  const H = top + (label ? lh + 30 : 0) + 60 + pad;
+  const strip = packed && packed.startsWith(SHARE_PREFIX) ? stripBytes(packed) : null, stripH = strip ? stripRows(strip.length, W) + STRIP_GAP + 2 : 0;
+  const H = top + (label ? lh + 30 : 0) + 60 + pad + stripH;
   c.width = W; c.height = H;
   // Drawn like a label off the roll: rounded corners, a thin edge and a tear-off line with notches at the top.
   g.beginPath(); g.roundRect(0, 0, W, H, 16); g.clip();   // round corners, transparent outside
@@ -3898,10 +3944,11 @@ async function sharePicture(t, packed) {
     if (rendered) { g.strokeStyle = '#d6d3d1'; g.lineWidth = 2; g.beginPath(); g.roundRect(pad - 1, y - 1, lw + 2, lh + 2, 15); g.stroke(); }
     g.imageSmoothingEnabled = true;
   }
-  y = H - pad - 34;
+  y = H - pad - 34 - stripH;
   g.fillStyle = '#716C6A'; g.font = font(400, 18);
   g.fillText(foot[0], pad, y);
   g.fillText(foot[1], pad, y + 26);
+  if (strip) drawStrip(g, strip, W, H);
   const png = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer());
   return { blob: new Blob([pngWithText(png, SHARE_PNG_KEY, packed)], { type: 'image/png' }), label: !!label, stamp };
 }
@@ -3933,10 +3980,12 @@ async function openShareTemplate(id) {
   const el = x => document.getElementById(x);
   sharePreview();
   const link = shareLink(packed);
-  el('share-size').textContent = link.length > 8000
-    ? `The link is long (${Math.round(link.length / 1000)} k characters, mostly pictures). Some chat apps cut long links; the picture always works.`
+  el('share-size').textContent = link.length > SLACK_LINK_MAX
+    ? `Long link (${Math.round(link.length / 1000)} k characters): Slack gets the picture only.`
     : '';
-  el('share-size').classList.toggle('hidden', link.length <= 8000);
+  el('share-size').classList.toggle('hidden', link.length <= SLACK_LINK_MAX);
+  el('share-slack').innerHTML = SHARE_LOGOS.slack;
+  el('share-teams').innerHTML = `${SHARE_LOGOS.teams} Teams`;
   el('share-status').textContent = '';
   el('share-dialog').showModal();
 }
@@ -3958,40 +4007,48 @@ function sharePictureName(t, stamp) {
 }
 
 const SHARE_LOGOS = { slack: `<svg role="img" aria-label="Slack" viewBox="0 0 498 127" height="20" width="78" xmlns="http://www.w3.org/2000/svg"><g fill="none"><path d="M159.5 99.5l6.2-14.4c6.7 5 15.6 7.6 24.4 7.6 6.5 0 10.6-2.5 10.6-6.3-.1-10.6-38.9-2.3-39.2-28.9-.1-13.5 11.9-23.9 28.9-23.9 10.1 0 20.2 2.5 27.4 8.2L212 56.5c-6.6-4.2-14.8-7.2-22.6-7.2-5.3 0-8.8 2.5-8.8 5.7.1 10.4 39.2 4.7 39.6 30.1 0 13.8-11.7 23.5-28.5 23.5-12.3 0-23.6-2.9-32.2-9.1m237.9-19.6c-3.1 5.4-8.9 9.1-15.6 9.1-9.9 0-17.9-8-17.9-17.9 0-9.9 8-17.9 17.9-17.9 6.7 0 12.5 3.7 15.6 9.1l17.1-9.5c-6.4-11.4-18.7-19.2-32.7-19.2-20.7 0-37.5 16.8-37.5 37.5s16.8 37.5 37.5 37.5c14.1 0 26.3-7.7 32.7-19.2l-17.1-9.5zM228.8 2.5h21.4v104.7h-21.4zm194.1 0v104.7h21.4V75.8l25.4 31.4h27.4l-32.3-37.3 29.9-34.8h-26.2L444.3 64V2.5zM313.8 80.1c-3.1 5.1-9.5 8.9-16.7 8.9-9.9 0-17.9-8-17.9-17.9 0-9.9 8-17.9 17.9-17.9 7.2 0 13.6 4 16.7 9.2v17.7zm0-45v8.5c-3.5-5.9-12.2-10-21.3-10-18.8 0-33.6 16.6-33.6 37.4 0 20.8 14.8 37.6 33.6 37.6 9.1 0 17.8-4.1 21.3-10v8.5h21.4v-72h-21.4z" fill="#000"/><path d="M27.2 80c0 7.3-5.9 13.2-13.2 13.2C6.7 93.2.8 87.3.8 80c0-7.3 5.9-13.2 13.2-13.2h13.2V80zm6.6 0c0-7.3 5.9-13.2 13.2-13.2 7.3 0 13.2 5.9 13.2 13.2v33c0 7.3-5.9 13.2-13.2 13.2-7.3 0-13.2-5.9-13.2-13.2V80z" fill="#E01E5A"/><path d="M47 27c-7.3 0-13.2-5.9-13.2-13.2C33.8 6.5 39.7.6 47 .6c7.3 0 13.2 5.9 13.2 13.2V27H47zm0 6.7c7.3 0 13.2 5.9 13.2 13.2 0 7.3-5.9 13.2-13.2 13.2H13.9C6.6 60.1.7 54.2.7 46.9c0-7.3 5.9-13.2 13.2-13.2H47z" fill="#36C5F0"/><path d="M99.9 46.9c0-7.3 5.9-13.2 13.2-13.2 7.3 0 13.2 5.9 13.2 13.2 0 7.3-5.9 13.2-13.2 13.2H99.9V46.9zm-6.6 0c0 7.3-5.9 13.2-13.2 13.2-7.3 0-13.2-5.9-13.2-13.2V13.8C66.9 6.5 72.8.6 80.1.6c7.3 0 13.2 5.9 13.2 13.2v33.1z" fill="#2EB67D"/><path d="M80.1 99.8c7.3 0 13.2 5.9 13.2 13.2 0 7.3-5.9 13.2-13.2 13.2-7.3 0-13.2-5.9-13.2-13.2V99.8h13.2zm0-6.6c-7.3 0-13.2-5.9-13.2-13.2 0-7.3 5.9-13.2 13.2-13.2h33.1c7.3 0 13.2 5.9 13.2 13.2 0 7.3-5.9 13.2-13.2 13.2H80.1z" fill="#ECB22E"/></g></svg>`, teams: `<svg aria-hidden="true" width="20" height="21" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="4 4 36 38"><path fill="url(#tm-a)" d="M21.9999 20h12c3.3137 0 6 2.6863 6 6v10c0 3.3137-2.6863 6-6 6s-6-2.6863-6-6V26c0-3.3137-2.6863-6-6-6"/><path fill="url(#tm-b)" d="M7.99988 24c0-3.3137 2.68632-6 6.00002-6h8c3.3137 0 6 2.6863 6 6v12c0 3.3137 2.6863 6 6 6l-16.0001-.0001c-5.5228 0-9.99992-4.4771-9.99992-10z"/><path fill="url(#tm-c)" fill-opacity=".7" d="M7.99988 24c0-3.3137 2.68632-6 6.00002-6h8c3.3137 0 6 2.6863 6 6v12c0 3.3137 2.6863 6 6 6l-16.0001-.0001c-5.5228 0-9.99992-4.4771-9.99992-10z"/><path fill="url(#tm-d)" fill-opacity=".7" d="M7.99988 24c0-3.3137 2.68632-6 6.00002-6h8c3.3137 0 6 2.6863 6 6v12c0 3.3137 2.6863 6 6 6l-16.0001-.0001c-5.5228 0-9.99992-4.4771-9.99992-10z"/><path fill="url(#tm-e)" d="M32.9999 18c2.7614 0 5-2.2386 5-5s-2.2386-5-5-5-5 2.2386-5 5 2.2386 5 5 5"/><path fill="url(#tm-f)" fill-opacity=".46" d="M32.9999 18c2.7614 0 5-2.2386 5-5s-2.2386-5-5-5-5 2.2386-5 5 2.2386 5 5 5"/><path fill="url(#tm-g)" fill-opacity=".4" d="M32.9999 18c2.7614 0 5-2.2386 5-5s-2.2386-5-5-5-5 2.2386-5 5 2.2386 5 5 5"/><path fill="url(#tm-h)" d="M17.9999 16c3.3137 0 6-2.6863 6-6 0-3.31371-2.6863-6-6-6s-6 2.68629-6 6c0 3.3137 2.6863 6 6 6"/><path fill="url(#tm-i)" fill-opacity=".6" d="M17.9999 16c3.3137 0 6-2.6863 6-6 0-3.31371-2.6863-6-6-6s-6 2.68629-6 6c0 3.3137 2.6863 6 6 6"/><path fill="url(#tm-j)" fill-opacity=".5" d="M17.9999 16c3.3137 0 6-2.6863 6-6 0-3.31371-2.6863-6-6-6s-6 2.68629-6 6c0 3.3137 2.6863 6 6 6"/><rect width="16" height="16" x="4" y="23" fill="url(#tm-k)" rx="3.25"/><rect width="16" height="16" x="4" y="23" fill="url(#tm-l)" fill-opacity=".7" rx="3.25"/><path fill="#fff" d="M15.4792 28.1054h-2.4471v7.466h-2.0648v-7.466H8.52014v-1.6768h6.95906z"/><defs><radialGradient id="tm-a" cx="0" cy="0" r="1" gradientTransform="matrix(13.4784 0 0 33.2694 39.7967 22.1739)" gradientUnits="userSpaceOnUse"><stop stop-color="#a98aff"/><stop offset=".14" stop-color="#8c75ff"/><stop offset=".565" stop-color="#5f50e2"/><stop offset=".9" stop-color="#3c2cb8"/></radialGradient><radialGradient id="tm-b" cx="0" cy="0" r="1" gradientTransform="rotate(68.1539 -7.71566095 14.71355834)scale(32.752 33.1231)" gradientUnits="userSpaceOnUse"><stop stop-color="#85c2ff"/><stop offset=".69" stop-color="#7588ff"/><stop offset="1" stop-color="#6459fe"/></radialGradient><radialGradient id="tm-d" cx="0" cy="0" r="1" gradientTransform="rotate(113.326 8.09285255 17.64474501)scale(19.2186 15.4273)" gradientUnits="userSpaceOnUse"><stop stop-color="#bd96ff"/><stop offset=".686685" stop-color="#bd96ff" stop-opacity="0"/></radialGradient><radialGradient id="tm-e" cx="0" cy="0" r="1" gradientTransform="matrix(0 -10 12.6216 0 32.9999 11.5714)" gradientUnits="userSpaceOnUse"><stop offset=".268201" stop-color="#6868f7"/><stop offset="1" stop-color="#3923b1"/></radialGradient><radialGradient id="tm-f" cx="0" cy="0" r="1" gradientTransform="rotate(40.0516 -.03068196 44.8729095)scale(7.14629 10.3363)" gradientUnits="userSpaceOnUse"><stop offset=".270711" stop-color="#a1d3ff"/><stop offset=".813393" stop-color="#a1d3ff" stop-opacity="0"/></radialGradient><radialGradient id="tm-g" cx="0" cy="0" r="1" gradientTransform="rotate(-41.6581 32.11799918 -43.41948423)scale(8.51275 20.8824)" gradientUnits="userSpaceOnUse"><stop stop-color="#e3acfd"/><stop offset=".816041" stop-color="#9fa2ff" stop-opacity="0"/></radialGradient><radialGradient id="tm-h" cx="0" cy="0" r="1" gradientTransform="matrix(0 -12 15.146 0 17.9999 8.28571)" gradientUnits="userSpaceOnUse"><stop offset=".268201" stop-color="#8282ff"/><stop offset="1" stop-color="#3923b1"/></radialGradient><radialGradient id="tm-i" cx="0" cy="0" r="1" gradientTransform="rotate(40.0516 -3.15465147 21.41641466)scale(8.57554 12.4035)" gradientUnits="userSpaceOnUse"><stop offset=".270711" stop-color="#a1d3ff"/><stop offset=".813393" stop-color="#a1d3ff" stop-opacity="0"/></radialGradient><radialGradient id="tm-j" cx="0" cy="0" r="1" gradientTransform="rotate(-41.6581 20.38180375 -26.51566158)scale(10.2153 25.0589)" gradientUnits="userSpaceOnUse"><stop stop-color="#e3acfd"/><stop offset=".816041" stop-color="#9fa2ff" stop-opacity="0"/></radialGradient><radialGradient id="tm-k" cx="0" cy="0" r="1" gradientTransform="rotate(45 -25.76345597 16.32842712)scale(22.6274)" gradientUnits="userSpaceOnUse"><stop offset=".046875" stop-color="#688eff"/><stop offset=".946875" stop-color="#230f94"/></radialGradient><radialGradient id="tm-l" cx="0" cy="0" r="1" gradientTransform="matrix(0 11.2 -13.0702 0 12 32.6)" gradientUnits="userSpaceOnUse"><stop offset=".570647" stop-color="#6965f6" stop-opacity="0"/><stop offset="1" stop-color="#8f8fff"/></radialGradient><linearGradient id="tm-c" x1="20.5936" x2="20.5936" y1="18" y2="42" gradientUnits="userSpaceOnUse"><stop offset=".801159" stop-color="#6864f6" stop-opacity="0"/><stop offset="1" stop-color="#5149de"/></linearGradient></defs></svg>` };
-/**
- * Copy link and picture: the share picture and the link in one clipboard entry, so one paste in a chat
- * or email brings both (a pasted picture loses the design inside, the link carries it). Phones and
- * tablets get the system share menu with the picture file and the link instead: copied pictures
- * arrive empty in some apps there (seen with Slack on Android). Afterwards Slack and Teams can be opened.
- */
+// Slack refuses to send messages with very long links (seen from about 4 k characters; 600 work). Teams takes them.
+const SLACK_LINK_MAX = 3000;
+/** Text that goes with a share: the design name and, unless left out, the link that opens it in PRINT Studio. */
+function shareText(mine, withLink = true) {
+  return withLink ? `${mine.t.name}: ${shareLink(mine.packed)}` : mine.t.name;
+}
+/** Copy link: design name and link as text, for any chat or email. */
 async function shareCopy() {
   if (!shareOpen) return;
-  const status = document.getElementById('share-status'), mine = shareOpen;
+  const status = document.getElementById('share-status');
+  try { await navigator.clipboard.writeText(shareText(shareOpen)); }
+  catch { status.textContent = 'Copying is blocked in this browser.'; return; }
+  status.textContent = `Link copied with the design name. Paste it into a chat or email (${/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V'}).`;
+}
+/**
+ * Slack or Teams: phones and tablets get the system share menu with the picture file (the design is inside
+ * the file) and the text; copied pictures arrive empty in some apps there (seen with Slack on Android).
+ * Computers get picture and text in one clipboard entry and the app opens; a pasted picture keeps the
+ * design only in its pixel strip (browsers re-encode copied pictures). Slack gets no link that is too long.
+ */
+async function shareTo(app) {
+  if (!shareOpen) return;
+  const status = document.getElementById('share-status'), mine = shareOpen, name = app === 'slack' ? 'Slack' : 'Teams';
+  const withLink = app === 'teams' || shareLink(mine.packed).length <= SLACK_LINK_MAX, text = shareText(mine, withLink);
   if (shareUseSheet()) {
     try {
       const p = await mine.picture, file = new File([p.blob], sharePictureName(mine.t, p.stamp), { type: 'image/png' });
-      const data = { files: [file], title: mine.t.name, text: shareMessage(mine) };
+      const data = { files: [file], title: mine.t.name, text };
       if (navigator.canShare(data)) { status.textContent = ''; await navigator.share(data); return; }
     } catch (e) {
       if (e?.name === 'AbortError') return;   // closed the share menu
     }
   }
-  const png = () => mine.picture.then(p => p.blob), link = new Blob([shareMessage(mine)], { type: 'text/plain' });
   let what;
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(), 'text/plain': link })]); what = 'Link and picture copied'; }
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': mine.picture.then(p => p.blob), 'text/plain': new Blob([text], { type: 'text/plain' }) })]); what = withLink ? 'Picture and link copied' : 'Picture copied'; }
   catch {
-    try { await navigator.clipboard.writeText(shareLink(mine.packed)); what = 'Link copied (this browser cannot copy pictures)'; }
-    catch { status.textContent = 'Copying is blocked in this browser. Use Save as picture instead.'; return; }
+    try { await navigator.clipboard.writeText(text); what = withLink ? 'Link copied (this browser cannot copy pictures)' : 'Design name copied (this browser cannot copy pictures)'; }
+    catch { status.textContent = 'Copying is blocked in this browser.'; return; }
   }
-  const key = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V';
-  status.innerHTML = `${what}. Paste it into a chat or email (${key}).
-    <span class="flex flex-wrap items-center gap-2 mt-2"><span class="text-gray-500">Open in</span>
-    <button type="button" onclick="shareOpenApp('slack')" class="btn-secondary text-sm inline-flex items-center gap-2" aria-label="Open Slack">${SHARE_LOGOS.slack}</button>
-    <button type="button" onclick="shareOpenApp('teams')" class="btn-secondary text-sm inline-flex items-center gap-2" aria-label="Open Teams">${SHARE_LOGOS.teams} Teams</button></span>`;
-}
-/** Text sent with the picture: name and the link that opens the design in PRINT Studio. */
-function shareMessage(mine) {
-  return `Label design "${mine.t.name}" for FLUICS PRINT Studio: ${shareLink(mine.packed)}`;
+  shareOpenApp(app);
+  status.textContent = `${what}. Paste it in ${name} (${/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V'}).` +
+    (withLink ? '' : ' The link is too long for Slack: the design travels in the picture itself.');
 }
 /** Phones and tablets with a system share menu for files (touch screen, Web Share with files). */
 function shareUseSheet() {
@@ -4002,21 +4059,6 @@ function shareOpenApp(app) {
   const a = document.createElement('a');
   a.href = app === 'slack' ? 'slack://open' : 'msteams:';
   a.click();
-}
-
-async function shareSavePicture() {
-  if (!shareOpen) return;
-  const status = document.getElementById('share-status');
-  status.textContent = 'Making the picture…';
-  try {
-    const { blob, stamp } = await shareOpen.picture;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = sharePictureName(shareOpen.t, stamp);
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    status.textContent = 'Picture saved. Anyone can drop it into PRINT Studio.';
-  } catch (e) { status.textContent = `The picture could not be made (${e.message}).`; }
 }
 
 /** Ask, then add a shared template to the local templates and open it in Single Print. */
@@ -4054,7 +4096,7 @@ async function importSharedText(text) {
 /** A PNG file: add the template hidden in it. @returns {Promise<boolean>} it held one */
 async function importSharedPicture(file) {
   if (!file || !/^image\/(png|jpeg|gif|webp)$/.test(file.type) || file.size > 40e6) return false;
-  const text = file.type === 'image/png' && pngText(new Uint8Array(await file.arrayBuffer()), SHARE_PNG_KEY);
+  const text = file.type === 'image/png' && pngText(new Uint8Array(await file.arrayBuffer()), SHARE_PNG_KEY) || await stripText(file);   // pasted copies keep only the pixel strip
   return text ? importSharedText(text) : false;
 }
 
@@ -4066,7 +4108,7 @@ async function askSharedTemplate() {
 }
 async function openSharedPicture(file) {
   if (!file) return;
-  if (!await importSharedPicture(file)) showMessage('This picture holds no PRINT Studio label design. Only picture files saved with Share, Save as picture carry one (pasted or re-saved copies lose it).');
+  if (!await importSharedPicture(file)) showMessage('This picture holds no PRINT Studio label design. Share pictures carry one, also when pasted; screenshots, photos and JPEG copies lose it.');
 }
 
 /** Opened through a share link: offer the template, then take it out of the address bar. */
