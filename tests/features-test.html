@@ -427,6 +427,9 @@ const clickHandler = (name, nth = 0) => {
     check('share text starts with PRINTSTUDIO1: and holds no API key', packed.startsWith('PRINTSTUDIO1:') && !/apiKey/.test(await w.shareInflate(w.b64uDecode(packed.slice(13)))));
     const back = await w.unpackTemplate(w.shareLink(packed));
     check('the share link gives back the same template', back.name === src.name && back.zpl === src.zpl && JSON.stringify(back.design || null) === JSON.stringify(w.sanitizeDesign(src.design)) && back.labelWidth === src.labelWidth);
+    { const inner = JSON.parse(await w.shareInflate(w.b64uDecode(packed.slice(13))));
+      const edited = { ...src, zpl: src.zpl + '\n^FO1,1^FDhand edit^FS' }, back2 = await w.unpackTemplate(await w.packTemplate(edited));
+      check('a designer label travels without its ZPL and gets it back from the design; hand-edited ZPL travels along', inner.zpl === undefined && back.zpl === src.zpl && back2.zpl === edited.zpl); }
     const pic = await w.sharePicture(src, packed);
     check('the share picture shows the label without Labelary (drawn in the browser)', !w.labelaryOn() && pic.label === true);
     const png = new Uint8Array(await pic.blob.arrayBuffer());

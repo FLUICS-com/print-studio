@@ -3737,7 +3737,10 @@ async function shareInflate(bytes) {
 /** The share text of a template: PRINTSTUDIO1: and the packed design. */
 async function packTemplate(t) {
   const design = sanitizeDesign(t.design);
-  const o = { v: 1, name: t.name, zpl: t.zpl || '', w: t.labelWidth, h: t.labelHeight, dpmm: t.labelDpmm, ...(design ? { design } : {}) };
+  // A designer label whose ZPL is exactly what the design makes travels without the ZPL (30 to 40 % shorter links);
+  // unpackTemplate makes it again. Versions before 1.21 refuse such a link with a clear message.
+  const rebuilt = design && designZpl(design) === (t.zpl || '');
+  const o = { v: 1, name: t.name, ...(rebuilt ? {} : { zpl: t.zpl || '' }), w: t.labelWidth, h: t.labelHeight, dpmm: t.labelDpmm, ...(design ? { design } : {}) };
   return SHARE_PREFIX + b64uEncode(await shareDeflate(new TextEncoder().encode(JSON.stringify(o))));
 }
 
@@ -3752,6 +3755,7 @@ async function unpackTemplate(text) {
   let o;
   try { o = JSON.parse(await shareInflate(b64uDecode(m[1]))); }
   catch { throw new Error('The shared label design is damaged or incomplete (was the link or text cut off?).'); }
+  if (o && typeof o === 'object' && o.zpl === undefined && o.design) o.zpl = (d => d ? designZpl(d) : undefined)(sanitizeDesign(o.design));   // left out: made from the design
   if (!o || typeof o !== 'object' || o.v !== 1 || typeof o.zpl !== 'string') throw new Error('This is not a PRINT Studio label design.');
   const num = (v, lo, hi, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
   const design = o.design ? sanitizeDesign(o.design) : null;
