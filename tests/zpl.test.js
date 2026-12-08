@@ -6,7 +6,7 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const fn = name => { const i = html.indexOf(`function ${name}(`); return html.slice(i, html.indexOf('\n}\n', i) + 3); };
 const { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date, designWidth } = new Function(
-  'const PQ_MAX_PER_LABEL = 10, COPIES_PER_REQUEST = 100;\n' +
+  'const PQ_MAX_PER_LABEL = 10, COPIES_PER_REQUEST = 100;\n' + html.match(/const FIRA_ADV = [^;]+;/)[0] + '\n' +
   ['designWidth', 'bitmapFont', 'designWrap', 'designBlock', 'gs1Parse', 'gs1Check', 'gs1CheckOk', 'gs1Date', 'gs1Encode', 'subst', 'labelCopies', 'withCopies', 'apiCopies', 'printChunks', 'labelRanges'].map(fn).join('\n') +
   '\nreturn { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date, designWidth };')();
 const t = (name, f) => { try { f(); console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
@@ -175,6 +175,11 @@ t('designer: Fira Mono prints the font file E:F.TTF with the printer monospace f
   const d = f.sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements: [{ type: 'text', x: 10, y: 10, data: 'AB12', size: 20, font: 'fira', wd: 30 }] });
   assert.equal(d.elements[0].font, 'fira'); assert.equal(d.elements[0].wd, undefined);
   assert.equal(f.designZpl(d).split('\n').pop(), '^FO10,10^CFD,18,10^A@N,20,,E:F.TTF^FDAB12^FS');
+});
+t('designer: Fira Mono text blocks print one field per line, no ^FB', () => {
+  const zpl = '^FX PRINT Studio designer ^FS\n^FO32,29^CFF,26,13^A@N,26,,E:F.TTF^FB71,3,0,L^FH_^FD${name}^FS';
+  // 71 dots at 26 × 0.6 = 15.6 per character: 4 characters per line
+  assert.equal(subst(zpl, { name: 'Precious' }), '^FX PRINT Studio designer ^FS\n^CFF,26,13^FO32,29^A@N,26,,E:F.TTF^FDPrec^FS\n^FO32,55^A@N,26,,E:F.TTF^FDious^FS');
 });
 t('designer: icons are drawn with ZPL graphics only, unknown icons fall back', () => {
   const d = design({ type: 'icon', x: 20, y: 30, data: 'clock', size: 48 }, { type: 'icon', x: 0, y: 0, data: 'hourglass', size: 5 });

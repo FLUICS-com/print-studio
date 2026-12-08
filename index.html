@@ -3846,7 +3846,8 @@ async function sharePicture(t, packed) {
   const textW = (w, px, txt) => { g.font = font(w, px); return g.measureText(txt).width; };
   const maxW = 900, pad = 40, maxH = 420;
   const lw0 = label ? Math.min(maxW - 2 * pad, label.width * Math.min(1, maxH / label.height)) : 0;
-  const W = Math.round(Math.min(maxW, Math.max(420, 2 * pad + Math.max(lw0, textW(600, 16, 'LABEL DESIGN · FLUICS PRINT STUDIO'),
+  const logoH = 26, logoW = logoH * 150.44 / 31.65;   // FLUICS logo top right, the one in the page header
+  const W = Math.round(Math.min(maxW, Math.max(420, 2 * pad + Math.max(lw0, textW(600, 16, 'LABEL DESIGN · FLUICS PRINT STUDIO') + 24 + logoW,
     textW(600, 28, t.name), textW(400, 20, sizeLine), ...foot.map(f => textW(400, 18, f))) + 2)));
   const area = W - 2 * pad, lw = Math.min(area, lw0);
   const lh = label ? label.height * lw / label.width : 0;
@@ -3864,6 +3865,14 @@ async function sharePicture(t, packed) {
   [0, W].forEach(x => { g.beginPath(); g.arc(x, tear, 7, 0, 2 * Math.PI); g.fill(); });
   g.globalCompositeOperation = 'source-over';
   [0, W].forEach(x => { g.beginPath(); g.arc(x, tear, 7, 0, 2 * Math.PI); g.strokeStyle = '#d6d3d1'; g.lineWidth = 2; g.stroke(); });
+  const logo = document.querySelector('header svg[viewBox="0 0 150.44 31.65"]');
+  if (logo) {
+    try {
+      const img = new Image();
+      await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logo.outerHTML); });
+      g.drawImage(img, W - pad - logoW, pad + 6, logoW, logoH);
+    } catch { /* the card works without the logo */ }
+  }
   let y = pad + 28;
   g.fillStyle = '#716C6A'; g.font = font(600, 16);
   g.fillText('LABEL DESIGN · FLUICS PRINT STUDIO', pad, y);
@@ -7229,6 +7238,7 @@ function designBlock(cmd, data, val, issues) {
     let m;
     if ((m = /^\^FO(\d+),(\d+)$/i.exec(t))) fo = m;
     else if ((m = /^\^A([0A-H])([NRIB]),(\d+)(?:,(\d+))?$/i.exec(t))) font = m;   // ^A0, or a bitmap font ^AA … ^AH
+    else if ((m = /^\^A@([NRIB]),(\d+),\d*,([^,]*F\.TTF)$/i.exec(t))) font = ['', '@', m[1], m[2], '', m[3]];   // Fira Mono font file
     else if ((m = /^\^FB(\d+)(?:,(\d*))?(?:,(-?\d*))?(?:,([LCRJ]?))?(?:,0?)?$/i.exec(t))) fb = m;
     else if ((m = /^\^FH(.?)$/i.exec(t))) ind = m[1] || '_';
     else if (/^\^FR$/i.test(t)) fr = '^FR';   // inverted text: every line inverted
@@ -7238,8 +7248,8 @@ function designBlock(cmd, data, val, issues) {
   if (!fo || !font || !fb) return null;
   const letter = font[1].toUpperCase(), x = +fo[1], y = +fo[2], rot = font[2].toUpperCase(), h = +font[3], block = +fb[1], max = +fb[2] || 1;
   const size = letter === '0' && +font[4] || h;   // ^A0: the width follows the font width, if one is given
-  const bf = letter !== '0' && bitmapFont(letter, h, +font[4] || 0);
-  const width = letter === '0' ? t => designWidth(t, size) : t => [...t].length * bf.adv;
+  const fira = letter === '@', bf = letter !== '0' && !fira && bitmapFont(letter, h, +font[4] || 0);
+  const width = fira ? t => [...t].length * FIRA_ADV * h : letter === '0' ? t => designWidth(t, size) : t => [...t].length * bf.adv;
   const step = (bf ? bf.h : h) + (+fb[3] || 0), align = (fb[4] || 'L').toUpperCase();
   const hex = ind && new RegExp((/[\\^$.*+?()[\]{}|\/-]/.test(ind) ? '\\' : '') + ind + '([0-9A-Fa-f]{2})', 'g');
   const text = data.split(/(\$\{\w+\})/).map(p => {
@@ -7251,7 +7261,7 @@ function designBlock(cmd, data, val, issues) {
   }).join('');
   const lines = designWrap(text, block, size, width);
   if (lines.length > max && issues) issues.push(`the text "${text.slice(0, 40)}" needs ${lines.length} lines, the text block of the design has ${max}. Use a larger block, more lines or a smaller font.`);
-  const font0 = `^A${letter}${rot},${h}${font[4] ? ',' + font[4] : ''}`;
+  const font0 = fira ? `^A@${rot},${h},,${font[5]}` : `^A${letter}${rot},${h}${font[4] ? ',' + font[4] : ''}`;
   return other + lines.map((l, i) => {
     const w = width(l), off = align === 'C' ? (block - w) / 2 : align === 'R' ? block - w : 0;
     const rows = rot === 'R' || rot === 'I' ? Math.max(max, lines.length) : lines.length;   // turned: the first line stays put
