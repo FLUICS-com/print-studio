@@ -457,7 +457,7 @@ const clickHandler = (name, nth = 0) => {
       await w.shareCopy();
       check('Copy link copies the design name followed by the link', txt === `${mine.t.name}: ${link}` && copied === null && opened.length === 0 && /Link copied with the design name/.test($('share-status').textContent));
       await w.shareTo('teams');
-      check('Teams on a computer: picture and link in one clipboard entry, then Teams opens', copied?.type === 'image/png' && txt === `${mine.t.name}: ${link}` && opened[0] === 'msteams:' && /Picture and link copied\. Paste it in Teams/.test($('share-status').textContent));
+      check('Teams on a computer: picture and the bare link (Teams shortens it only alone) in one clipboard entry, then Teams opens', copied?.type === 'image/png' && txt === link && opened[0] === 'msteams:' && /Picture and link copied\. Paste it in Teams/.test($('share-status').textContent));
       await w.shareTo('slack');
       check('Slack on a computer: picture, the link only when Slack takes it, then Slack opens', opened[1] === 'slack://open' && (link.length <= max ? txt.includes(link) : txt === mine.t.name && /too long for Slack/.test($('share-status').textContent)));
       A.click = click; delete nav.clipboard; }
