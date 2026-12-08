@@ -52,6 +52,18 @@ const clickHandler = (name, nth = 0) => {
   await loadApp(); await wait(300);
   w.askConfirm = async () => true;
   check('first visit: Single Print shows the label sizes on the page, no pop-up', !w.document.getElementById('label-gallery') && w.document.querySelectorAll('#print-editor .lg-tile').length > 0 && $('template-select').value === '');
+  // ── Text (i18n): tr() keys, placeholders, plural forms, markup in step with the English table ──
+  { const en = w.eval('I18N').en, src = await (await fetch('../index.html?v=' + Date.now())).text();
+    const used = [...src.matchAll(/\btr\('([\w.]+)'/g)].map(m => m[1]).concat([...src.matchAll(/data-i18n(?:-attr)?="([^"]+)"/g)].flatMap(m => m[1].split(';').map(x => x.split(':').pop().trim()))).filter(k => k.includes('.'));
+    const missing = [...new Set(used)].filter(k => !(k in en));
+    check('every tr() and data-i18n key has English text', used.length > 20 && !missing.length, missing.join(', '));
+    const odd = [...w.document.querySelectorAll('[data-i18n]')].filter(e => e.textContent.trim() !== en[e.dataset.i18n]);
+    check('markup text equals the English table (the file reads as it shows)', !odd.length, odd.map(e => e.dataset.i18n).join(', '));
+    en['test.n'] = { one: '{n} label', other: '{n} labels' };
+    check('tr() fills placeholders, picks plural forms and shows the key when the text is missing',
+      w.tr('share.longLink', { k: 5 }) === 'Long link (5 k characters): Slack gets the picture only.' && w.tr('test.n', { n: 1 }) === '1 label' && w.tr('test.n', { n: 3 }) === '3 labels' && w.tr('no.such.key') === 'no.such.key');
+    delete en['test.n'];
+    check('the page language is set from the UI language', w.document.documentElement.lang === w.eval('LANG') && w.eval('LANG') === 'en'); }
   // ── Guided tour: offered once, the first step waits, a mode shows its hint once ──
   check('first visit: the guided tour is offered', !!w.document.querySelector('#tour-card.tour-center'));
   check('the header has a yellow Tour button while the tour is not finished', /Tour/.test(w.document.getElementById('tour-btn')?.textContent) && w.document.getElementById('tour-btn').classList.contains('bg-[#fffbe0]'));

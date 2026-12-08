@@ -506,21 +506,21 @@
   <!-- Share a template: link, text line, picture (openShareTemplate) -->
   <dialog id="share-dialog" aria-labelledby="share-title">
     <form method="dialog">
-      <h2 id="share-title">Share label design</h2>
+      <h2 id="share-title" data-i18n="share.title">Share label design</h2>
       <p><strong id="share-name"></strong></p>
       <div id="share-preview" class="mt-2 text-sm"></div>
       <div class="flex flex-col gap-2 mt-3">
-        <button type="button" id="share-copy" onclick="shareCopy()" class="btn-primary text-sm">Copy link</button>
+        <button type="button" id="share-copy" onclick="shareCopy()" class="btn-primary text-sm" data-i18n="share.copyLink">Copy link</button>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="share-slack" onclick="shareTo('slack')" class="btn-secondary text-sm inline-flex items-center justify-center gap-2" aria-label="Share in Slack"></button>
-          <button type="button" id="share-teams" onclick="shareTo('teams')" class="btn-secondary text-sm inline-flex items-center justify-center gap-2" aria-label="Share in Teams"></button>
+          <button type="button" id="share-slack" onclick="shareTo('slack')" class="btn-secondary text-sm inline-flex items-center justify-center gap-2" aria-label="Share in Slack" data-i18n-attr="aria-label:share.inSlack"></button>
+          <button type="button" id="share-teams" onclick="shareTo('teams')" class="btn-secondary text-sm inline-flex items-center justify-center gap-2" aria-label="Share in Teams" data-i18n-attr="aria-label:share.inTeams"></button>
         </div>
-        <p class="text-xs text-gray-500">Slack and Teams: on a phone the share menu opens; on a computer the picture is copied, then paste.</p>
+        <p class="text-xs text-gray-500" data-i18n="share.howTo">Slack and Teams: on a phone the share menu opens; on a computer the picture is copied, then paste.</p>
       </div>
       <p id="share-status" class="text-gray-600 mt-2" aria-live="polite"></p>
       <p id="share-size" class="text-amber-800 hidden"></p>
-      <p class="text-gray-500 mt-2">Only the design is shared, never the access key.</p>
-      <div class="flex justify-end mt-4"><button type="submit" class="btn-ghost text-sm">Close</button></div>
+      <p class="text-gray-500 mt-2" data-i18n="share.keyNeverShared">Only the design is shared, never the access key.</p>
+      <div class="flex justify-end mt-4"><button type="submit" class="btn-ghost text-sm" data-i18n="dialog.close">Close</button></div>
     </form>
   </dialog>
 
@@ -1399,7 +1399,8 @@
  *   - Placeholders are plain ${NAME} tokens taken from the templates; the six
  *     entries in S.variables only name well-known tokens (date, counter, …).
  *   - Keep the house style: no em dashes in UI text, ISO dates internally,
- *     inches internally for label sizes, every user-visible string in English.
+ *     inches internally for label sizes, every user-visible string in English;
+ *     new or changed UI text goes through tr() (module Text (i18n)).
  *
  * Deployment: copy the file anywhere. It runs from file://, from a static
  *   web server, from PHP/Apache/nginx hosting (upload only, no server code)
@@ -1535,6 +1536,91 @@ const WHATS_NEW = {
   ],
 };
 
+
+// ── Text (i18n) ────────────────────────────────────────────────────────────────
+
+/**
+ * UI text by key, one table per language. Only English exists so far; a new
+ * language is a new table with the same keys (missing keys fall back to English).
+ * Not all text goes through tr() yet: new or changed UI text does, the rest is
+ * converted when its code is touched. Keys are "area.what"; values take {name}
+ * placeholders. A value can be { one, other } for counts: tr(key, { n }).
+ * Static markup uses data-i18n="key" (text) and data-i18n-attr="aria-label:key;title:key";
+ * its English text stays in the markup so the file reads as it shows.
+ * Keep the house style in every language: lean wording, no em or en dashes.
+ */
+const I18N = {
+  en: {
+    'dialog.note': 'Please note',
+    'dialog.confirm': 'Please confirm',
+    'dialog.enterValue': 'Enter a value',
+    'dialog.ok': 'OK',
+    'dialog.cancel': 'Cancel',
+    'dialog.close': 'Close',
+    'share.title': 'Share label design',
+    'share.copyLink': 'Copy link',
+    'share.inSlack': 'Share in Slack',
+    'share.inTeams': 'Share in Teams',
+    'share.howTo': 'Slack and Teams: on a phone the share menu opens; on a computer the picture is copied, then paste.',
+    'share.keyNeverShared': 'Only the design is shared, never the access key.',
+    'share.making': 'Making the picture…',
+    'share.pictureAlt': 'Share picture of {name}',
+    'share.notDrawn': 'This label could not be drawn; the picture shows name and size only.',
+    'share.pictureFailed': 'The picture could not be made ({error}).',
+    'share.saveFirstDirty': 'Save the design first, then share it. The shared copy is the saved version.',
+    'share.saveFirst': 'Save the design first, then share it.',
+    'share.packFailed': 'The design could not be packed for sharing ({error}).',
+    'share.longLink': 'Long link ({k} k characters): Slack gets the picture only.',
+    'share.copyBlocked': 'Copying is blocked in this browser.',
+    'share.linkCopied': 'Link copied with the design name. Paste it into a chat or email ({keys}).',
+    'share.copiedPictureLink': 'Picture and link copied',
+    'share.copiedPicture': 'Picture copied',
+    'share.copiedLinkOnly': 'Link copied (this browser cannot copy pictures)',
+    'share.copiedNameOnly': 'Design name copied (this browser cannot copy pictures)',
+    'share.pasteIn': '{what}. Paste it in {app} ({keys}).',
+    'share.tooLongForSlack': 'The link is too long for Slack: the design travels in the picture itself.',
+    'share.addTitle': 'Shared label design',
+    'share.addAsk': 'Add the shared label design "{name}" ({size}) to your designs?\n\nIt comes from someone else: make a test print and check the label before using it.',
+    'share.addOk': 'Add design',
+    'share.pasteLinkAsk': 'Paste the shared link. A shared picture can be dropped anywhere on the page, or opened with "Open picture".',
+    'share.pasteLinkTitle': 'Add a shared design',
+    'share.pasteLinkOk': 'Add',
+    'share.noDesignInText': 'No PRINT Studio label design found in this text.',
+    'share.noDesignInPicture': 'This picture holds no PRINT Studio label design. Share pictures carry one, also when pasted; screenshots, photos and JPEG copies lose it.',
+  },
+};
+
+/** UI language: the saved choice, else the first browser language with a table, else English. */
+const LANG = (() => {
+  const want = [savedLang(), ...(navigator.languages || [navigator.language || ''])];
+  for (const l of want) { const b = String(l || '').toLowerCase().split('-')[0]; if (I18N[b]) return b; }
+  return 'en';
+})();
+/** The language saved in the settings (read before the state loads; empty = follow the browser). */
+function savedLang() { try { return JSON.parse(localStorage.getItem('lr_state') || '{}')?.settings?.lang || ''; } catch { return ''; } }
+
+/**
+ * Text for a key in the UI language, with {name} placeholders filled in.
+ * Falls back to English, then to the key itself (so a missing key shows, not an empty button).
+ */
+function tr(key, vars = {}) {
+  let v = I18N[LANG]?.[key] ?? I18N.en[key];
+  if (v === undefined) { console.warn('i18n: no text for', key); return key; }
+  if (typeof v === 'object') v = v[new Intl.PluralRules(LANG).select(vars.n ?? 0)] ?? v.other;
+  return v.replace(/\{(\w+)\}/g, (m, k) => k in vars ? String(vars[k]) : m);
+}
+
+/** Fill data-i18n / data-i18n-attr markup under root with the UI language. */
+function applyI18n(root = document) {
+  document.documentElement.lang = LANG;
+  root.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = tr(e.dataset.i18n); });
+  root.querySelectorAll('[data-i18n-attr]').forEach(e => {
+    for (const pair of e.dataset.i18nAttr.split(';')) { const [a, k] = pair.split(':').map(x => x.trim()); if (a && k) e.setAttribute(a, tr(k)); }
+  });
+}
+
+/** Paste shortcut as written on this platform. */
+function pasteKeys() { return /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V'; }
 
 /**
  * Public links shown in the footer and the manual. Fill in before release;
@@ -3961,27 +4047,27 @@ function sharePreview() {
   if (!mine) return;
   mine.picture = sharePicture(mine.t, mine.packed);
   mine.picture.catch(() => {});
-  prev.innerHTML = '<span class="text-gray-400 italic">Making the picture…</span>';
+  prev.innerHTML = `<span class="text-gray-400 italic">${esc(tr('share.making'))}</span>`;
   mine.picture.then(p => {
     if (shareOpen !== mine) return;
-    prev.innerHTML = `<img src="${URL.createObjectURL(p.blob)}" alt="Share picture of ${esc(mine.t.name)}" class="w-full rounded border border-gray-200">` +
-      (p.label ? '' : '<span class="block text-xs text-gray-500 mt-1">This label could not be drawn; the picture shows name and size only.</span>');
-  }, e => { if (shareOpen === mine) prev.innerHTML = `<span class="text-red-500">The picture could not be made (${esc(e.message)}).</span>`; });
+    prev.innerHTML = `<img src="${URL.createObjectURL(p.blob)}" alt="${esc(tr('share.pictureAlt', { name: mine.t.name }))}" class="w-full rounded border border-gray-200">` +
+      (p.label ? '' : `<span class="block text-xs text-gray-500 mt-1">${esc(tr('share.notDrawn'))}</span>`);
+  }, e => { if (shareOpen === mine) prev.innerHTML = `<span class="text-red-500">${esc(tr('share.pictureFailed', { error: e.message }))}</span>`; });
 }
 
 /** Share dialog for a saved template: copy link, copy text, save picture. */
 async function openShareTemplate(id) {
-  if (tmplEditId === id && tmplHost === 'print' && tmplDirty) { showMessage('Save the design first, then share it. The shared copy is the saved version.'); return; }
+  if (tmplEditId === id && tmplHost === 'print' && tmplDirty) { showMessage(tr('share.saveFirstDirty')); return; }
   const t = S.templates.find(x => x.id === id);
-  if (!t) { showMessage('Save the design first, then share it.'); return; }
+  if (!t) { showMessage(tr('share.saveFirst')); return; }
   let packed;
-  try { packed = await packTemplate(t); } catch (e) { showMessage(`The design could not be packed for sharing (${e.message}).`); return; }
+  try { packed = await packTemplate(t); } catch (e) { showMessage(tr('share.packFailed', { error: e.message })); return; }
   shareOpen = { t, packed };
   const el = x => document.getElementById(x);
   sharePreview();
   const link = shareLink(packed);
   el('share-size').textContent = link.length > SLACK_LINK_MAX
-    ? `Long link (${Math.round(link.length / 1000)} k characters): Slack gets the picture only.`
+    ? tr('share.longLink', { k: Math.round(link.length / 1000) })
     : '';
   el('share-size').classList.toggle('hidden', link.length <= SLACK_LINK_MAX);
   el('share-slack').innerHTML = SHARE_LOGOS.slack;
@@ -4018,8 +4104,8 @@ async function shareCopy() {
   if (!shareOpen) return;
   const status = document.getElementById('share-status');
   try { await navigator.clipboard.writeText(shareText(shareOpen)); }
-  catch { status.textContent = 'Copying is blocked in this browser.'; return; }
-  status.textContent = `Link copied with the design name. Paste it into a chat or email (${/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V'}).`;
+  catch { status.textContent = tr('share.copyBlocked'); return; }
+  status.textContent = tr('share.linkCopied', { keys: pasteKeys() });
 }
 /**
  * Slack or Teams: phones and tablets get the system share menu with the picture file (the design is inside
@@ -4042,14 +4128,14 @@ async function shareTo(app) {
     }
   }
   let what;
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': mine.picture.then(p => p.blob), 'text/plain': new Blob([text], { type: 'text/plain' }) })]); what = withLink ? 'Picture and link copied' : 'Picture copied'; }
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': mine.picture.then(p => p.blob), 'text/plain': new Blob([text], { type: 'text/plain' }) })]); what = tr(withLink ? 'share.copiedPictureLink' : 'share.copiedPicture'); }
   catch {
-    try { await navigator.clipboard.writeText(text); what = withLink ? 'Link copied (this browser cannot copy pictures)' : 'Design name copied (this browser cannot copy pictures)'; }
-    catch { status.textContent = 'Copying is blocked in this browser.'; return; }
+    try { await navigator.clipboard.writeText(text); what = tr(withLink ? 'share.copiedLinkOnly' : 'share.copiedNameOnly'); }
+    catch { status.textContent = tr('share.copyBlocked'); return; }
   }
   shareOpenApp(app);
-  status.textContent = `${what}. Paste it in ${name} (${/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd+V' : 'Ctrl+V'}).` +
-    (withLink ? '' : ' The link is too long for Slack: the design travels in the picture itself.');
+  status.textContent = tr('share.pasteIn', { what, app: name, keys: pasteKeys() }) +
+    (withLink ? '' : ' ' + tr('share.tooLongForSlack'));
 }
 /** Phones and tablets with a system share menu for files (touch screen, Web Share with files). */
 function shareUseSheet() {
@@ -4063,10 +4149,10 @@ function shareOpenApp(app) {
 }
 
 /** Ask, then add a shared template to the local templates and open it in Single Print. */
-async function addSharedTemplate(t) {
-  const size = `${dimToUnit(t.labelWidth)} × ${dimToUnit(t.labelHeight)} ${unitLabel()}`;
-  if (!await askConfirm(`Add the shared label design "${t.name}" (${size}) to your designs?\n\nIt comes from someone else: make a test print and check the label before using it.`, { title: 'Shared label design', ok: 'Add design' })) return false;
-  const copy = addTemplateCopy(t);
+async function addSharedTemplate(tmpl) {
+  const size = `${dimToUnit(tmpl.labelWidth)} × ${dimToUnit(tmpl.labelHeight)} ${unitLabel()}`;
+  if (!await askConfirm(tr('share.addAsk', { name: tmpl.name, size }), { title: tr('share.addTitle'), ok: tr('share.addOk') })) return false;
+  const copy = addTemplateCopy(tmpl);
   renderTemplates();
   editInSinglePrint(copy.id);
   return true;
@@ -4103,13 +4189,13 @@ async function importSharedPicture(file) {
 
 /** Template manager: add a shared template from pasted text or a picture file. */
 async function askSharedTemplate() {
-  const text = await askText('Paste the shared link. A shared picture can be dropped anywhere on the page, or opened with "Open picture".', '', { title: 'Add a shared design', ok: 'Add' });
+  const text = await askText(tr('share.pasteLinkAsk'), '', { title: tr('share.pasteLinkTitle'), ok: tr('share.pasteLinkOk') });
   if (text === null || !text.trim()) return;
-  if (!await importSharedText(text)) showMessage('No PRINT Studio label design found in this text.');
+  if (!await importSharedText(text)) showMessage(tr('share.noDesignInText'));
 }
 async function openSharedPicture(file) {
   if (!file) return;
-  if (!await importSharedPicture(file)) showMessage('This picture holds no PRINT Studio label design. Share pictures carry one, also when pasted; screenshots, photos and JPEG copies lose it.');
+  if (!await importSharedPicture(file)) showMessage(tr('share.noDesignInPicture'));
 }
 
 /** Opened through a share link: offer the template, then take it out of the address bar. */
@@ -10322,7 +10408,7 @@ const UI_HANDLERS = {
  * mean no. Do not use the browser's own confirm, alert and prompt functions.
  */
 let dialogQueue = Promise.resolve();
-function openDialog({ title, text, ok = 'OK', cancel = 'Cancel', danger = false, input = null }) {
+function openDialog({ title, text, ok = tr('dialog.ok'), cancel = tr('dialog.cancel'), danger = false, input = null }) {
   const run = () => new Promise(resolve => {
     const el = id => document.getElementById(id);
     const dlg = el('app-dialog'), okBtn = el('app-dialog-ok'), cancelBtn = el('app-dialog-cancel'), field = el('app-dialog-input');
@@ -10351,11 +10437,11 @@ function openDialog({ title, text, ok = 'OK', cancel = 'Cancel', danger = false,
   return result;
 }
 /** Yes/no question. @returns {Promise<boolean>} */
-function askConfirm(text, { title = 'Please confirm', ok = 'OK', danger = false } = {}) { return openDialog({ title, text, ok, danger }); }
+function askConfirm(text, { title = tr('dialog.confirm'), ok = tr('dialog.ok'), danger = false } = {}) { return openDialog({ title, text, ok, danger }); }
 /** Question with a text field. @returns {Promise<string|null>} null = cancelled */
-function askText(text, value = '', { title = 'Enter a value', ok = 'OK' } = {}) { return openDialog({ title, text, ok, input: value }); }
+function askText(text, value = '', { title = tr('dialog.enterValue'), ok = tr('dialog.ok') } = {}) { return openDialog({ title, text, ok, input: value }); }
 /** Message with one button. */
-function showMessage(text, { title = 'Please note' } = {}) { return openDialog({ title, text, cancel: '' }); }
+function showMessage(text, { title = tr('dialog.note') } = {}) { return openDialog({ title, text, cancel: '' }); }
 
 /** Return an em-dash placeholder for empty table cells. */
 function dash() { return '<span class="text-gray-300">·</span>'; }
@@ -11504,6 +11590,7 @@ document.getElementById('footer-links').innerHTML = [
   LINKS.repo     ? `Source code and latest version: <a href="${esc(LINKS.repo)}" target="_blank" class="underline hover:text-gray-600">${esc(LINKS.repo.replace(/^https:\/\//, ''))}</a>` : '',
   LINKS.swagger  ? `<a href="${esc(LINKS.swagger)}"  target="_blank" class="underline hover:text-gray-600">FLUICS PRINT API documentation (Swagger)</a>` : '',
 ].filter(Boolean).join(' · ');
+applyI18n();
 initApiKeyField();
 // First visit: no template chosen, so Single Print shows the size chooser on the page (start from the label, not from a list of templates).
 if (!HAD_STATE) { S.lastUsed.template = ''; if (S.lastUsed.byMode?.single) S.lastUsed.byMode.single.template = ''; }   // the other modes keep their demo templates
