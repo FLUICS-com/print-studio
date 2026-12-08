@@ -1691,7 +1691,8 @@ const SHOP_STORE_API = 'https://fluics.com/wp-json/wc/store/v1/products';   // W
 const SHOP_CACHE_MS = 24 * 3600 * 1000;   // ask the shop at most once a day
 const SHOP_CACHE_V = 5;              // raise when the cached shape changes, so old caches are not used
 const SHOP_SNAPSHOT = { date: '2026-12-01', currency: 'EUR', products: [
-    {"id": "45691", "kind": "bundle", "name": "Laboratory Label Kit (cryo)", "url": "https://fluics.com/product/fluics-print-laboratory-cryo-label-starter-kit/", "image": "https://fluics.com/wp-content/uploads/2026/09/FLUICS-PRINT-API-w800-300x300.png", "price": "1673.00", "unit": "piece", "liveOnly": true},
+    {"id": "45691", "kind": "bundle", "name": "Laboratory Cryo Label Kit", "url": "https://fluics.com/product/fluics-print-laboratory-cryo-label-starter-kit/", "image": "https://fluics.com/wp-content/uploads/2026/12/FLUICS-Kit-Laboratory-CloudConnector-300x300.webp", "price": "1673.00", "unit": "piece", "liveOnly": true},
+    {"id": "45796", "kind": "bundle", "name": "Laboratory GHS Label Kit", "url": "https://fluics.com/product/fluics-print-laboratory-ghs-label-starter-kit/", "image": "https://fluics.com/wp-content/uploads/2026/12/FLUICS-Kit-GHS-CloudConnector-300x300.webp", "price": "1594.00", "unit": "piece", "liveOnly": true},
     {"id": "43083", "kind": "printer", "name": "Online Label Printer Type RT230", "url": "https://fluics.com/product/online-label-printer-type-rt230/", "image": "https://fluics.com/wp-content/uploads/2024/07/FLUICS-ONLINE-PRINTER-w800-300x300.png", "price": "790.00", "unit": "piece"},
     {"id": "43080", "kind": "labels", "name": "Label Type 1 (cryo-proof)", "url": "https://fluics.com/product/cryo-proof-label-type-1/", "image": "https://fluics.com/wp-content/uploads/2024/07/FLUICS-LABEL-T01-w800-300x300.png", "price": "44.00", "unit": "1000 labels", "labelType": 1, "ribbon": "R20", "perRibbon": 4},
     {"id": "43082", "kind": "labels", "name": "Label Type 8 (cryo-proof, SBS-plates)", "url": "https://fluics.com/product/cryo-proof-label-type-8/", "image": "https://fluics.com/wp-content/uploads/2024/07/FLUICS-LABEL-T08-w800-300x300.png", "price": "62.00", "unit": "1000 labels", "labelType": 8, "ribbon": "R20", "perRibbon": 7},
@@ -10734,7 +10735,7 @@ const SHOP_RIBBON_GROUPS = { R20: 'Cryo-proof labels', R21: 'Solvent resistant l
  */
 function shopGroups(list, fits) {
   const groups = [], printers = list.filter(p => p.kind === 'printer'), bundles = list.filter(p => p.kind === 'bundle');
-  if (bundles.length) groups.push({ title: 'Starter kit', items: bundles });
+  if (bundles.length) groups.push({ title: bundles.length > 1 ? 'Starter kits' : 'Starter kit', items: bundles });
   if (printers.length) groups.push({ title: 'Printer', items: printers });
   const known = Object.keys(SHOP_RIBBON_GROUPS);
   const ribbons = [...new Set(list.filter(p => p.ribbon).map(p => p.ribbon))].sort((a, b) => (known.indexOf(a) + 1 || 99) - (known.indexOf(b) + 1 || 99));
