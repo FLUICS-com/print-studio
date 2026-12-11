@@ -305,3 +305,13 @@ t('every class used in the markup has CSS (run tools/build_css.py after adding c
   }
   assert.deepEqual([...missing], []);
 });
+t('designer turn group is no id: design cards drew a second one and threw off clicks and the text field', () => {
+  assert.ok(!/id="dz-turn"/.test(html) && !/getElementById\('dz-turn'\)/.test(html));
+});
+t('default designs use placeholders in capital letters only', () => {
+  const st = html.indexOf('const DEFAULTS = {'), d = JSON.parse(html.slice(st + 'const DEFAULTS = '.length, html.indexOf('\n};\n', st) + 2));
+  const toks = [...JSON.stringify(d.templates).matchAll(/\$\{([^}]+)\}/g)].map(m => m[1]);
+  assert.ok(toks.length > 10);
+  assert.deepEqual(toks.filter(x => x !== x.toUpperCase()), []);
+  for (const m of ['single', 'batch']) assert.deepEqual(d.lastUsed[m].fields.map(f => f.token).filter(x => x !== x.toUpperCase()), []);
+});

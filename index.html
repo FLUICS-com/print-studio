@@ -420,7 +420,7 @@
             <label class="text-sm font-semibold text-gray-800 block mb-2" for="batch-copies">Number of labels</label>
             <input id="batch-copies" type="number" min="1" max="9999" class="field-input w-28" oninput="onBatchCopies(this.value)">
           </div>
-          <div class="bg-white rounded-lg border border-gray-200 p-4">
+          <div id="print-box" class="bg-white rounded-lg border border-gray-200 p-4" onpointerenter="prefetchPrinterStatus()" onfocusin="prefetchPrinterStatus()">
             <h3 class="text-sm font-semibold text-gray-800 mb-3">Print</h3>
             <div id="single-only">
             <div id="single-rows" class="space-y-3"></div>
@@ -822,7 +822,7 @@
 <h4>Label design: name and saving</h4>
 <p>The <strong>Label design</strong> box in the right column holds the name and <strong>one Save button</strong>; designs are saved in this browser, not on the print server. While the open design is saved and unchanged, the box says <em>Saved in this browser</em>; the line goes away with the first change. A new label has <strong>Save as new design</strong>. For a saved one it says <strong>Update design</strong> (overwrites it) while the name is unchanged, and <strong>Save as new design</strong> (keeps it and adds a new one) as soon as you change the name. If you change the label size and the name mentions a FLUICS label type that no longer fits (for example <em>Type 4</em> on a 25.4 × 12.7 mm label), a yellow hint under the name says so and offers the corrected name (<em>Use "Type 1 …"</em>); the name is never changed without that click, and the corrected name saves a new design next to the old one. Renaming a design is done under Settings, My label designs. Saved designs are available in all print modes. <strong>Share</strong> next to it passes the design on (see <em>Sharing label designs</em> in 4.3). <strong>Manage saved designs</strong> opens Settings, My label designs, for copying, sorting and deleting.</p>
 <h4>Print</h4>
-<p>One field per placeholder of the label, named after it (<em>Name</em> for <code>${NAME}</code>; hover the name to see the placeholder). The small switch on the right of each name changes between text and date. The values appear on the canvas while you type and are remembered. <strong>Identical labels</strong> prints the label 1 to 100 times; for more, use Batch Print. Up to 10 are sent as one label with copies (<code>^PQ</code>); from 11 on, as that many separate labels, the way Batch Print sends them, so a print result names the labels that did not print (for example <em>Labels 31-50 were not printed</em>). From 20 on, a hint next to the field links to Batch Print, which also numbers the labels. Leave it empty to use the number in the ZPL code, if there is one, otherwise 1. The field empties itself when you change the label or the print mode.</p>
+<p>One field per placeholder of the label, named after it (<em>Name</em> for <code>${NAME}</code>; hover the name to see the placeholder). The small switch on the right of each name changes between text and date. The values appear on the canvas while you type and are remembered. <strong>Identical labels</strong> prints the label 1 to 100 times; for more, use Batch Print. They go to the printer as copies (<code>^PQ</code>), up to 10 per print job, all jobs in one request: 25 labels are 3 jobs (10, 10, 5), which the printer runs without a pause between labels. From 11 on, the labels are numbered like in Batch Print, so a print range works and a print result names the labels that did not print (for example <em>Labels 11-20 were not printed</em>). From 20 on, a hint next to the field links to Batch Print, which also numbers the labels. Leave it empty to use the number in the ZPL code, if there is one, otherwise 1. The field empties itself when you change the label or the print mode.</p>
 <p>Below follow the <strong>printer</strong>, the <strong>label preview</strong> and <strong>Print label</strong> / <strong>Save label as PDF</strong>. The preview is drawn in your browser; <strong>Check with Labelary</strong> below it renders the actual ZPL as a second, independent check (see 3.5).</p>
 <h3>3.2 Paste to Print</h3>
 <p>Paste to Print prints one label per row of a table. The left column has two parts: Data, and Columns and rows. There is no separate table of labels: the grid is it. Its <strong>#</strong> column is the label number used by the print range; empty rows print no label and show a dash. The <strong>Edit label designs</strong> links open the design editor whenever a placeholder is missing.</p>
@@ -1736,6 +1736,35 @@ function onPrinterChange(lid) {
   S.lastUsed.printer = lid;
   modeSel().printer = lid;
   save();
+  prefetchPrinterStatus();
+}
+
+/**
+ * The status check before printing costs one round trip to the print API (about a second). It starts
+ * early instead: when the pointer enters the Print box, something in it gets focus, or the printer changes.
+ * A good answer from the last STATUS_FRESH_MS is used once by the next print, which then sends at once;
+ * otherwise the print waits for the running check or makes its own. An offline printer is still caught.
+ */
+const STATUS_FRESH_MS = 15000;
+const statusPrefetch = new Map();   // lid → { promise, at, st }
+function prefetchPrinterStatus() {
+  const lid = document.getElementById('printer-select')?.value;
+  if (!lid || isUsbLid(lid) || !S.settings.apiKey) return;
+  const c = statusPrefetch.get(lid);
+  if (c && (!c.at || Date.now() - c.at < STATUS_FRESH_MS / 2)) return;   // running, or fresh enough
+  const entry = { promise: null, at: 0, st: null };
+  entry.promise = apiFetch(`/${lid}/status`, { timeoutMs: STATUS_TIMEOUT_MS })
+    .then(st => { entry.at = Date.now(); entry.st = st; return st; }, e => { if (statusPrefetch.get(lid) === entry) statusPrefetch.delete(lid); throw e; });
+  entry.promise.catch(() => {});
+  statusPrefetch.set(lid, entry);
+}
+/** Printer status for the print about to go out: the prefetched answer if fresh, else a new request. Used once. */
+async function printerStatusForPrint(lid) {
+  const c = statusPrefetch.get(lid);
+  statusPrefetch.delete(lid);
+  if (c && !c.at) { try { return await c.promise; } catch { /* fall through: ask again */ } }
+  else if (c && Date.now() - c.at < STATUS_FRESH_MS) return c.st;
+  return apiFetch(`/${lid}/status`, { timeoutMs: STATUS_TIMEOUT_MS });
 }
 
 /** Labels above this many characters of ZPL (mostly pictures) are flagged: the print path to the printer has size limits. */
@@ -1917,7 +1946,7 @@ const DEFAULTS = {
     {
       "id": "560bcf92-1d23-423f-99b1-699e3f50c297",
       "name": "Type 1 Labels (qr code)",
-      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH0,0\n^CI28\n^FO115,35^A0N,25^FDName: ${NAME}^FS\n^FO115,100^A0N,25^FDDate: ${DATE}^FS\n^FO20,25^BY2,3,10^BQN,2,4^FDLA,${barcode}^FS",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH0,0\n^CI28\n^FO115,35^A0N,25^FDName: ${NAME}^FS\n^FO115,100^A0N,25^FDDate: ${DATE}^FS\n^FO20,25^BY2,3,10^BQN,2,4^FDLA,${BARCODE}^FS",
       "labelWidth": 1,
       "labelHeight": 0.5,
       "labelDpmm": 12,
@@ -1963,7 +1992,7 @@ const DEFAULTS = {
             "x": 20,
             "y": 35,
             "rot": "N",
-            "data": "${barcode}",
+            "data": "${BARCODE}",
             "size": 4,
             "height": 50,
             "block": 0,
@@ -1979,7 +2008,7 @@ const DEFAULTS = {
     {
       "id": "bef76de0-371d-42e5-a9fc-7d56c7d6e220",
       "name": "Type 4 Labels (image, text, icons, code)",
-      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW600\n^LH0,0\n^CI28\n^FO221,35^A0N,33^FB343,4,0,R^FH_^FDText block with automatic line breaks !?°µ@*#¿=<>^FS\n^FO357,214^GFA,350,350,7,,K03F,J07IF8,I01JFE,I07KF8,H01HFH03FE,H03F8I07F,H07EJ01F8,H0F8K07C,01FL03E,03EL01F,07CM0F8,078I04I078,0FI0HFCH03C,0FH03IFH03C,1EH0JFC01E,1E01FE1FE01E,3C03FH07FH0F,3C07EH01F80F,3C0F8I07C0F,380FJ03C07,380EJ01C07,78O078,::::7801FH03EH078,3803F807FH07,:3C03F807FH0F,::1E01FH03E01E,1EN01E,0FN03C,:078M078,07CM0F8,03EL01F,01FL03E,H0F8K07C,H07EJ01F8,H03F8I07F,H01HFH03FE,I07KF8,I01JFE,J07IF8,K03F,,^FS\n^FO481,217^GFA,176,176,4,MF,:EK07,::::::::::::FK0F,7CI01E,3EI07C,1F801F,07E07E,01E0F8,H0F0E,H070F,01F078,07E07E,0F801F8,3EI07C,78I03E,FK0F,EK07,MF,:::::::::::::^FS\n^FO136,147^GFA,315,315,7,,::H07FJ03F8,H0HF8I07FC,03HFEH01IF,07C1FH03E0F8,07H07H038038,0E3E38071F1C,1E7F3C0F3F9E,1CHF9C0E7FCE,1CHF9HFE7FCE,1CNFCE,:1CIF807HFCE,1E7FEH01HF9E,0E3F8I07F1C,070FJ03C38,07DEJ01EF8,03FCK0HF,H0FCK0FC,H078K078,H038180607,38703C0F0383,3F707E1F83BF,3HF07E1F83HF,07F03C0F03F,H07019E6038,H07H01EH038,01FH03FH03F,7HFH01EH03HF,3HF80DEC07HF8,H0380HFC07,H03C0HFC0F,H0FC07F80FC,03FEJ01HF8,1FCFJ03DFE,1E078I0783E,1803EH01FH06,I01F807E,J0JFC,J03IF,K07F8,,:^FS\n^FO308,218^GFA,205,205,5,K038,K078,K0784,K079E,K073E,J01C3E,I0C3C1C,H03C3C18,H03C3C706,H03C19F0E,H03841F1E,I07FHE0E,H03IFC0E,H0KF,03KF8,0LFC,1LFE,1MF,3MF8,7MFC,NFC,NFE,F1C7FC71E,J0E,:::::::::::::H038E,H01FC,:I0F,^FS\n^FO420,217^GFA,264,264,6,J03CF8,J0FEFE,I01FC7F,I03F03F8,I07EH0FC,I0FCH07E,H01F8H03E,H01FI01F,H03FI01F,H03EJ0F8,::H03E07E1F8,H03F3HFDF8,H03F7HFDF8,H03FBHFBF8,H03F901BF8,H03FEH07FC,01IF01IF8,07IFEJFC,0OFE,1PF,3JFEKF87FCHFC7FCHF87E01FC7E01FCFC1C7C3CF07CF81E3EF8F03EF81E1FE0F03EF01E1HF0F01EFH0F0HF1F01EFH0F0FE3EH0EEH07CFE3CH0EEH07EFEFC01EFH03EFEF801EFH01DHF7H01E6I0DHFJ0EJ03HF8,1CH07HFCH07,3EH0IFEH0F,1FC3JF83F,0JFEJFE,07IFC7IFC,03IF83IF,H0HFCH0HFC,^FS\n^FO424,146^GFA,329,329,7,O0IF8,N01IFC,::::::::::::::H0801H021IFC,018038071IFC,03C078071IFC,03E07C0F9IFC,07E0FC0FDIFC,07F0FE1FDIFC,0HF1HF3KFC,1HF9HF3KFC,1HFBNFC,3QFC,:7QFC,:RFC,::::::::::::::::7QF8,^FS\n^FO480,145^GFA,200,200,4,MFE::EL0E:E1EJ0EE1FJ0E::E1JF0E:::E1FJ0E:::EL0EEH0HFH0EE03HF80EE07HFC0EE0IFE0EE1IFE0EE1F01F0E::E1F83F0EE0JF0EE0IFE0EE07HFC0EE03HF80EE01FEH0EEL0EEI01F0E:::::E1JF0E:::E0IFE0EEL0E::MFE::^FS\n^FO516,154^GFA,224,224,7,RFC,:CQ0C,::::C1E0F1HF01E0C,C1E0F9HFE1F0C,C1E0F9IF1F0C,:C1E0F9IF9F0C,C1E0F9F0F9F0C,:C1E0F9F07DF0C,:::C1E0F9F0FDF0C,C1F0F9F0F9F0C,C1F9F9IF9F0C,C1IF1IF9F0C,C0IF1IF1F0C,C0HFE1HFC1F0C,C03F81FE01E0C,CQ0C,::::RFC,:^FS\n^FO191,147^GFA,360,360,8,K0HFDHF8,J03KFE,J0MF8,CH03FC0F81HFH018KFH07H07JF8JFCH07H01JF8IFEI07I07IF8EFEJ07J07FB8EL07L038:EL07I0FH038EL07H01F8038EL07H03FC038::::EL07H01F8038EL07I06H038EL0701HFC038EL0703HFC038:EL0701HFC038EL07H07FC038:::::::EL07H07FE038EL0703IF838:EL0701IF838EL07L038:EJ03HF7EJ038EI01KFCI038EI07LFI038EI0MFCH038FH07F807H0HF8038JFEK03JF8JF8K01JF87HFCM03HFE,^FS\n^FO522,210^GFA,342,342,6,O0F8,N03F8,N0HF8,M03FDC,M0HF0C,L03FE0C,L0HF81C,K01HF078,K07FC0F,J01HF83E,J07FE078,J0HF81F,I03HF07C,I0HFC0F,H01HF03E,H07FC078,H0HF81F,03FE07C,0HF81F,1FE03C,7F80F8,FE03E,F80F8,E01E,C07C,C1F,E7C,7F,7C,2I03JF,H01MFC,H0OFC03HFK0HFE07EM03E07HFCJ0HFE07OFE061MF8206O02:060183E38702060387E3CF0206078E73CF02060D8073CF0206018063CF02060180E3HF02060181C37B02060183837B02060187037B02060187F37B0206018HFI30206O02:078N0603FM03E03HFCJ0HFEH0OF,I0MF8,^FS\n^FO369,149^GFA,287,287,7,,:H0EM0C,01FL03E,01F8K07E,01FCK0FE,1EFEJ01FDE,3F7FJ03FBF,3FBF8I07F7F,1FDFCI0FEFE,0FEFEH01FDFC,07F7FH03FBF8,03FBF807F7F,01FDFC0FEFE,H0FEFE1FDFC,H07F7E3FBF8,H03F3F3F3F,H01F9F3E7E,I0F9F3E7C,I071F3E38,J01F3E,::::::::::::::::::K0F3E,K0C18,^FS\n^FO26,25^GFA,1794,1794,13,,:Q0IF,P07JF,O07LF8,O0MFC,N03MFE,N0OF8,M01OFC,M07PF,M0QFC,:L01RF,L03RF,L0IFDOF8,K01HF8H01MFE,K03FCJ03LFE,K07EL0MF,K07CL03LF,K0F8L01LF8,J01FM01LFC,J01EN0LFC,J03CN07KFE,J038N07KFE,J078N03LF,J0F8N01LF,J0FO01LF,J0FO01LF8,I03FP0LF8,I07FP0LFC,:I0HFP0LFE,:H01HFP07KFE,H01FEP07KFE,H03FEP07KFE,H03FEP03KFE,H07FEP07LF,:H07FCP0MF,:H07FEK03F801MF,H0IF0FI07HFENF8,H0KFEH0RF8,H0JF0F81FE0OF8,H0LF81RF8,H0LF81FEPF8,H0JF7F81F87OF8,H0HFE63F81E03HF3LFC,H0HFEJ01CH03C1LFC,H0HFEJ01CH0781LFC,H0HFEK0CH0701LFC,01HFEP01LFC,::03HFEP01LFC,03HFEP03LFC,03IFP03LFC,07IFP03LFC,07IFP07LFC,07IFK08J07LFC,07IFJ01CJ0MFE,07IF8J06I01MFE,07IF8I01FI03NF,07IF8I07FI03NF,03IFCH01HFI03NF8,03IFCH03HFI07NF,03IFEH03FEI0OF,03IFEI0FCI0OF,03IFEI0F81C1OF,03IFEI03HFC1OF,03IFE07C3HF81OF,03JF07JF83OF8,03JF8H0HFC03OF8,03JF8I07H03OF8,03JFCI07H03OF8,01JFE01HFH0QF,01KF01HFH0QF,01KF803403QF,01KFCJ0RF,01KFEI01RF,:01LFI03RF,01LF8H07RF,H0LFEH0SF,H0MF03SF,H0gHF,H07gGF,::::H01gGF,::I0gGF,I0MFBSF,061MF8SF,1FBMF83RF,7OF81RF,PF807QF,PF801QF,PFCH03PF,OF8CH03PF,NFE04I027NF,NFCM02MF,NFO03LF,MFCO01LF,MFP01LF,LFEP01LF,LF8P01LF,LFQ01LF,KFCQ01LF,KF8R0LF,KFS0LF,JFES0LF,JFCS0LF,JF8S0LF,IFET0LF,::IFCT0LF,IF8T0LF,:IFU0LF,:IFT01LF,:::IFU0KF9,IF8S01IF87F,IF8S01IF1HF,IFCS01HF87HF,IFET0FC3IF,IFES03F9JF,JFS07F7JF,JFCQ01MF,^FS\n^FO155,35^BY2,3,10^BQN,2,4^FDLA,${barcode}^FS\n^FO26,202^BY2^BCN,33,Y,N,N,D^FD(01)${barcode}^FS\n^FO280,96^FR^GB287,41,41,B,0^FS\n^FO258,147^GFA,322,322,7,,I078I03C,H07HFH03HF8,01IFC0IFE,03IFE1JF,07JF3JF8,0KF7JFC,1PFC,1PFE,:3QF,::::::::1QF,1PFE,:0PFE,0PFC,07OF8,:03OF,01OF,01NFE,H0NFC,H07MF8,H03MF,H01LFE,I0LFC,I07KF8,I03KF,I01JFE,J0JFC,J07IF8,J03IF,J01HFE,K07F8,K03F,K01E,L08,,^FS\n^FO313,146^GFA,329,329,7,,L0C,:K01C,K01E,:K03E,K03F,:K07F,K07F8,:K0HF8,K0HFC,:J01HFC,J01HFE,J07IF8,7QF,3QF,1PFE,0PF8,03OF,01NFE,H0NF8,H03MF,H01LFE,I0LF8,I03KF,I01JFE,I03JFE,I03KF,::I07KF8,::I0IF3HF8,I0HFC0HFC,I0HF807FC,H01FEH03FC,H01FCI0FE,H01FJ07E,H03EJ01E,H03CK0F,H03L03,,^FS",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW600\n^LH0,0\n^CI28\n^FO221,35^A0N,33^FB343,4,0,R^FH_^FDText block with automatic line breaks !?°µ@*#¿=<>^FS\n^FO357,214^GFA,350,350,7,,K03F,J07IF8,I01JFE,I07KF8,H01HFH03FE,H03F8I07F,H07EJ01F8,H0F8K07C,01FL03E,03EL01F,07CM0F8,078I04I078,0FI0HFCH03C,0FH03IFH03C,1EH0JFC01E,1E01FE1FE01E,3C03FH07FH0F,3C07EH01F80F,3C0F8I07C0F,380FJ03C07,380EJ01C07,78O078,::::7801FH03EH078,3803F807FH07,:3C03F807FH0F,::1E01FH03E01E,1EN01E,0FN03C,:078M078,07CM0F8,03EL01F,01FL03E,H0F8K07C,H07EJ01F8,H03F8I07F,H01HFH03FE,I07KF8,I01JFE,J07IF8,K03F,,^FS\n^FO481,217^GFA,176,176,4,MF,:EK07,::::::::::::FK0F,7CI01E,3EI07C,1F801F,07E07E,01E0F8,H0F0E,H070F,01F078,07E07E,0F801F8,3EI07C,78I03E,FK0F,EK07,MF,:::::::::::::^FS\n^FO136,147^GFA,315,315,7,,::H07FJ03F8,H0HF8I07FC,03HFEH01IF,07C1FH03E0F8,07H07H038038,0E3E38071F1C,1E7F3C0F3F9E,1CHF9C0E7FCE,1CHF9HFE7FCE,1CNFCE,:1CIF807HFCE,1E7FEH01HF9E,0E3F8I07F1C,070FJ03C38,07DEJ01EF8,03FCK0HF,H0FCK0FC,H078K078,H038180607,38703C0F0383,3F707E1F83BF,3HF07E1F83HF,07F03C0F03F,H07019E6038,H07H01EH038,01FH03FH03F,7HFH01EH03HF,3HF80DEC07HF8,H0380HFC07,H03C0HFC0F,H0FC07F80FC,03FEJ01HF8,1FCFJ03DFE,1E078I0783E,1803EH01FH06,I01F807E,J0JFC,J03IF,K07F8,,:^FS\n^FO308,218^GFA,205,205,5,K038,K078,K0784,K079E,K073E,J01C3E,I0C3C1C,H03C3C18,H03C3C706,H03C19F0E,H03841F1E,I07FHE0E,H03IFC0E,H0KF,03KF8,0LFC,1LFE,1MF,3MF8,7MFC,NFC,NFE,F1C7FC71E,J0E,:::::::::::::H038E,H01FC,:I0F,^FS\n^FO420,217^GFA,264,264,6,J03CF8,J0FEFE,I01FC7F,I03F03F8,I07EH0FC,I0FCH07E,H01F8H03E,H01FI01F,H03FI01F,H03EJ0F8,::H03E07E1F8,H03F3HFDF8,H03F7HFDF8,H03FBHFBF8,H03F901BF8,H03FEH07FC,01IF01IF8,07IFEJFC,0OFE,1PF,3JFEKF87FCHFC7FCHF87E01FC7E01FCFC1C7C3CF07CF81E3EF8F03EF81E1FE0F03EF01E1HF0F01EFH0F0HF1F01EFH0F0FE3EH0EEH07CFE3CH0EEH07EFEFC01EFH03EFEF801EFH01DHF7H01E6I0DHFJ0EJ03HF8,1CH07HFCH07,3EH0IFEH0F,1FC3JF83F,0JFEJFE,07IFC7IFC,03IF83IF,H0HFCH0HFC,^FS\n^FO424,146^GFA,329,329,7,O0IF8,N01IFC,::::::::::::::H0801H021IFC,018038071IFC,03C078071IFC,03E07C0F9IFC,07E0FC0FDIFC,07F0FE1FDIFC,0HF1HF3KFC,1HF9HF3KFC,1HFBNFC,3QFC,:7QFC,:RFC,::::::::::::::::7QF8,^FS\n^FO480,145^GFA,200,200,4,MFE::EL0E:E1EJ0EE1FJ0E::E1JF0E:::E1FJ0E:::EL0EEH0HFH0EE03HF80EE07HFC0EE0IFE0EE1IFE0EE1F01F0E::E1F83F0EE0JF0EE0IFE0EE07HFC0EE03HF80EE01FEH0EEL0EEI01F0E:::::E1JF0E:::E0IFE0EEL0E::MFE::^FS\n^FO516,154^GFA,224,224,7,RFC,:CQ0C,::::C1E0F1HF01E0C,C1E0F9HFE1F0C,C1E0F9IF1F0C,:C1E0F9IF9F0C,C1E0F9F0F9F0C,:C1E0F9F07DF0C,:::C1E0F9F0FDF0C,C1F0F9F0F9F0C,C1F9F9IF9F0C,C1IF1IF9F0C,C0IF1IF1F0C,C0HFE1HFC1F0C,C03F81FE01E0C,CQ0C,::::RFC,:^FS\n^FO191,147^GFA,360,360,8,K0HFDHF8,J03KFE,J0MF8,CH03FC0F81HFH018KFH07H07JF8JFCH07H01JF8IFEI07I07IF8EFEJ07J07FB8EL07L038:EL07I0FH038EL07H01F8038EL07H03FC038::::EL07H01F8038EL07I06H038EL0701HFC038EL0703HFC038:EL0701HFC038EL07H07FC038:::::::EL07H07FE038EL0703IF838:EL0701IF838EL07L038:EJ03HF7EJ038EI01KFCI038EI07LFI038EI0MFCH038FH07F807H0HF8038JFEK03JF8JF8K01JF87HFCM03HFE,^FS\n^FO522,210^GFA,342,342,6,O0F8,N03F8,N0HF8,M03FDC,M0HF0C,L03FE0C,L0HF81C,K01HF078,K07FC0F,J01HF83E,J07FE078,J0HF81F,I03HF07C,I0HFC0F,H01HF03E,H07FC078,H0HF81F,03FE07C,0HF81F,1FE03C,7F80F8,FE03E,F80F8,E01E,C07C,C1F,E7C,7F,7C,2I03JF,H01MFC,H0OFC03HFK0HFE07EM03E07HFCJ0HFE07OFE061MF8206O02:060183E38702060387E3CF0206078E73CF02060D8073CF0206018063CF02060180E3HF02060181C37B02060183837B02060187037B02060187F37B0206018HFI30206O02:078N0603FM03E03HFCJ0HFEH0OF,I0MF8,^FS\n^FO369,149^GFA,287,287,7,,:H0EM0C,01FL03E,01F8K07E,01FCK0FE,1EFEJ01FDE,3F7FJ03FBF,3FBF8I07F7F,1FDFCI0FEFE,0FEFEH01FDFC,07F7FH03FBF8,03FBF807F7F,01FDFC0FEFE,H0FEFE1FDFC,H07F7E3FBF8,H03F3F3F3F,H01F9F3E7E,I0F9F3E7C,I071F3E38,J01F3E,::::::::::::::::::K0F3E,K0C18,^FS\n^FO26,25^GFA,1794,1794,13,,:Q0IF,P07JF,O07LF8,O0MFC,N03MFE,N0OF8,M01OFC,M07PF,M0QFC,:L01RF,L03RF,L0IFDOF8,K01HF8H01MFE,K03FCJ03LFE,K07EL0MF,K07CL03LF,K0F8L01LF8,J01FM01LFC,J01EN0LFC,J03CN07KFE,J038N07KFE,J078N03LF,J0F8N01LF,J0FO01LF,J0FO01LF8,I03FP0LF8,I07FP0LFC,:I0HFP0LFE,:H01HFP07KFE,H01FEP07KFE,H03FEP07KFE,H03FEP03KFE,H07FEP07LF,:H07FCP0MF,:H07FEK03F801MF,H0IF0FI07HFENF8,H0KFEH0RF8,H0JF0F81FE0OF8,H0LF81RF8,H0LF81FEPF8,H0JF7F81F87OF8,H0HFE63F81E03HF3LFC,H0HFEJ01CH03C1LFC,H0HFEJ01CH0781LFC,H0HFEK0CH0701LFC,01HFEP01LFC,::03HFEP01LFC,03HFEP03LFC,03IFP03LFC,07IFP03LFC,07IFP07LFC,07IFK08J07LFC,07IFJ01CJ0MFE,07IF8J06I01MFE,07IF8I01FI03NF,07IF8I07FI03NF,03IFCH01HFI03NF8,03IFCH03HFI07NF,03IFEH03FEI0OF,03IFEI0FCI0OF,03IFEI0F81C1OF,03IFEI03HFC1OF,03IFE07C3HF81OF,03JF07JF83OF8,03JF8H0HFC03OF8,03JF8I07H03OF8,03JFCI07H03OF8,01JFE01HFH0QF,01KF01HFH0QF,01KF803403QF,01KFCJ0RF,01KFEI01RF,:01LFI03RF,01LF8H07RF,H0LFEH0SF,H0MF03SF,H0gHF,H07gGF,::::H01gGF,::I0gGF,I0MFBSF,061MF8SF,1FBMF83RF,7OF81RF,PF807QF,PF801QF,PFCH03PF,OF8CH03PF,NFE04I027NF,NFCM02MF,NFO03LF,MFCO01LF,MFP01LF,LFEP01LF,LF8P01LF,LFQ01LF,KFCQ01LF,KF8R0LF,KFS0LF,JFES0LF,JFCS0LF,JF8S0LF,IFET0LF,::IFCT0LF,IF8T0LF,:IFU0LF,:IFT01LF,:::IFU0KF9,IF8S01IF87F,IF8S01IF1HF,IFCS01HF87HF,IFET0FC3IF,IFES03F9JF,JFS07F7JF,JFCQ01MF,^FS\n^FO155,35^BY2,3,10^BQN,2,4^FDLA,${BARCODE}^FS\n^FO26,202^BY2^BCN,33,Y,N,N,D^FD(01)${BARCODE}^FS\n^FO280,96^FR^GB287,41,41,B,0^FS\n^FO258,147^GFA,322,322,7,,I078I03C,H07HFH03HF8,01IFC0IFE,03IFE1JF,07JF3JF8,0KF7JFC,1PFC,1PFE,:3QF,::::::::1QF,1PFE,:0PFE,0PFC,07OF8,:03OF,01OF,01NFE,H0NFC,H07MF8,H03MF,H01LFE,I0LFC,I07KF8,I03KF,I01JFE,J0JFC,J07IF8,J03IF,J01HFE,K07F8,K03F,K01E,L08,,^FS\n^FO313,146^GFA,329,329,7,,L0C,:K01C,K01E,:K03E,K03F,:K07F,K07F8,:K0HF8,K0HFC,:J01HFC,J01HFE,J07IF8,7QF,3QF,1PFE,0PF8,03OF,01NFE,H0NF8,H03MF,H01LFE,I0LF8,I03KF,I01JFE,I03JFE,I03KF,::I07KF8,::I0IF3HF8,I0HFC0HFC,I0HF807FC,H01FEH03FC,H01FCI0FE,H01FJ07E,H03EJ01E,H03CK0F,H03L03,,^FS",
       "labelWidth": 2,
       "labelHeight": 1,
       "labelDpmm": 12,
@@ -2179,7 +2208,7 @@ const DEFAULTS = {
             "x": 155,
             "y": 45,
             "rot": "N",
-            "data": "${barcode}",
+            "data": "${BARCODE}",
             "size": 4,
             "height": 50,
             "block": 0,
@@ -2194,7 +2223,7 @@ const DEFAULTS = {
             "x": 26,
             "y": 202,
             "rot": "N",
-            "data": "(01)${barcode}",
+            "data": "(01)${BARCODE}",
             "size": 2,
             "height": 33,
             "block": 0,
@@ -2251,7 +2280,7 @@ const DEFAULTS = {
     {
       "id": "5043b598-542a-420b-b54a-b54c5cf5b3eb",
       "name": "Type 12 Labels (circle+rectangle)",
-      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW420\n^LH0,0\n^CI28\n^FO240,20^A0N,25^FD${name}^FS\n^FO148,33^BY2,3,10^BQN,2,4^FDLA,${barcode}^FS\n^FO25,50^A0N,26^FB90,3,0,L^FH_^FD${name}^FS",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW420\n^LH0,0\n^CI28\n^FO240,20^A0N,25^FD${NAME}^FS\n^FO148,33^BY2,3,10^BQN,2,4^FDLA,${BARCODE}^FS\n^FO25,50^A0N,26^FB90,3,0,L^FH_^FD${NAME}^FS",
       "labelWidth": 1.402,
       "labelHeight": 0.5,
       "labelDpmm": 12,
@@ -2267,7 +2296,7 @@ const DEFAULTS = {
             "x": 240,
             "y": 20,
             "rot": "N",
-            "data": "${name}",
+            "data": "${NAME}",
             "size": 25,
             "height": 50,
             "block": 0,
@@ -2282,7 +2311,7 @@ const DEFAULTS = {
             "x": 148,
             "y": 43,
             "rot": "N",
-            "data": "${barcode}",
+            "data": "${BARCODE}",
             "size": 4,
             "height": 50,
             "block": 0,
@@ -2297,7 +2326,7 @@ const DEFAULTS = {
             "x": 25,
             "y": 50,
             "rot": "N",
-            "data": "${name}",
+            "data": "${NAME}",
             "size": 26,
             "height": 50,
             "block": 90,
@@ -2718,16 +2747,7 @@ const DEFAULTS = {
           "prefix": ""
         },
         {
-          "token": "name",
-          "kind": "static",
-          "value": "Sample name",
-          "date": "",
-          "start": 1,
-          "digits": 1,
-          "prefix": ""
-        },
-        {
-          "token": "barcode",
+          "token": "BARCODE",
           "kind": "static",
           "value": "1234567",
           "date": "",
@@ -2787,15 +2807,6 @@ const DEFAULTS = {
           "prefix": ""
         },
         {
-          "token": "name",
-          "kind": "static",
-          "value": "This is a longer text which extends over several lines",
-          "date": "2026-09-11",
-          "start": "401",
-          "digits": "3",
-          "prefix": "ST-"
-        },
-        {
           "token": "NAME",
           "kind": "static",
           "value": "Product",
@@ -2805,7 +2816,7 @@ const DEFAULTS = {
           "prefix": ""
         },
         {
-          "token": "barcode",
+          "token": "BARCODE",
           "kind": "counter",
           "value": "e",
           "date": "",
@@ -5742,8 +5753,9 @@ async function printLabels() {
 async function printLabelsInner() {
   if (printMode === 'single' && dzDraw) return setStatus('Not printed: the drawing is not finished. Click Done in the drawing bar, then print.', 'error');
   let all = buildLabels();
-  // Single Print, more identical labels than one label may ask for (^PQ ≤ 10): sent like Batch Print,
-  // as that many labels with one copy each, so the result is reported per label 1 … N.
+  // Single Print, more identical labels than one label may ask for (^PQ ≤ 10): numbered 1 … N like Batch
+  // Print (print range, results per label), but sent as jobs of up to 10 copies each (^PQ), so 20 labels
+  // are 2 jobs in one batchprint request and the printer runs them without a pause between labels.
   const singleN = printMode === 'single' ? singleCopies() : null, split = !!(singleN?.set > PQ_MAX_PER_LABEL && all.length === 1);
   if (split) all = Array.from({ length: singleN.set }, () => all[0]);
   if (!all.length) return setStatus('No labels to print.', 'error');
@@ -5766,10 +5778,18 @@ async function printLabelsInner() {
   const zplIssues = [];
   const single = printMode === 'single' ? singleCopies() : null;
   if (single?.error) return setStatus(`Not printed: ${single.error}`, 'error');
-  const payload = labels.map(l => {
-    const data = subst(tmpl.zpl, l, zplIssues);
-    return { id: uid(), data: split ? withCopies(data, 1) : single?.set ? withCopies(data, single.set) : data };
-  });
+  let payload;
+  if (split) {
+    // Runs of consecutive label positions (a print range may leave gaps), at most PQ_MAX_PER_LABEL each.
+    const data = subst(tmpl.zpl, labels[0], zplIssues), runs = [];
+    labels.forEach((_, i) => { const r = runs[runs.length - 1]; if (r && r.length < PQ_MAX_PER_LABEL && nums[r[r.length - 1]] === nums[i] - 1) r.push(i); else runs.push([i]); });
+    payload = runs.map(pos => ({ id: uid(), data: withCopies(data, pos.length), pos }));
+  } else {
+    payload = labels.map((l, i) => {
+      const data = subst(tmpl.zpl, l, zplIssues);
+      return { id: uid(), data: single?.set ? withCopies(data, single.set) : data, pos: [i] };
+    });
+  }
   if (zplIssues.length) return setStatus(`Not printed: ${zplIssues[0]}`, 'error');
   const biggest = Math.max(...payload.map(p => p.data.length));
   if (biggest > LABEL_ZPL_WARN && !await askConfirm(`One label is ${Math.round(biggest / 1000)},000 characters of ZPL (mostly pictures). Labels this large can fail to reach the printer. Print anyway?`, { title: 'Large label', ok: 'Print anyway' })) return;
@@ -5790,7 +5810,7 @@ async function printLabelsInner() {
   const usb = isUsbLid(lid);
   if (!usb) setStatus(`Checking printer ${printerName}…`, 'info');
   if (!usb) try {
-    const st = await apiFetch(`/${lid}/status`, { timeoutMs: STATUS_TIMEOUT_MS });
+    const st = await printerStatusForPrint(lid);
     const connected = st?.connected ?? st?.printerState?.connected;
     if (connected === false) {
       btn.disabled = false;
@@ -5886,7 +5906,10 @@ async function printLabelsInner() {
   }
 
   const n = labels.length;
-  const notSent = payload.map((_, i) => i).filter(i => !okIdx.includes(i) && !badIdx.includes(i) && !unsureIdx.includes(i));
+  const notSentJobs = payload.map((_, i) => i).filter(i => !okIdx.includes(i) && !badIdx.includes(i) && !unsureIdx.includes(i));
+  // From jobs to labels: a job of identical labels (^PQ) stands for several label positions.
+  for (const list of [okIdx, badIdx, unsureIdx]) list.splice(0, list.length, ...list.flatMap(i => payload[i].pos));
+  const notSent = notSentJobs.flatMap(i => payload[i].pos);
   if (!error && !badIdx.length && !unsureIdx.length) {
     const note = usb ? ' (sent by USB; the printer does not confirm each label)' : unconfirmed ? ' (the print server did not confirm each label)' : '';
     setStatus(`✓ ${shown} label${shown !== 1 ? 's' : ''} printed${note}`, 'success');
@@ -8707,11 +8730,11 @@ function dzAdd(type, at) {
   if (type === 'text') setTimeout(dzEditText, 0);   // type the text right away, on the label
 }
 
-/** Dropped from the toolbar: the element's centre goes where it was dropped, kept on the label. */
+/** Dropped from the toolbar: the element's centre goes where it was dropped, the whole element kept inside the margin. */
 function dzPlaceAt(e, at) {
-  const p = dzPlaced(e);
-  e.x = Math.round(at.x - p.w / 2); e.y = Math.round(at.y - p.h / 2);
-  dzClamp(e);
+  const p = dzPlaced(e), m = dz.margin || 0, top = Math.max(m, e.type === 'qr' ? 10 : 0);
+  const fit = (v, lo, size, total) => Math.round(size > total - lo - m ? lo : Math.max(lo, Math.min(total - m - size, v)));   // too big: start at the margin
+  e.x = fit(at.x - p.w / 2, m, p.w, dz.w); e.y = fit(at.y - p.h / 2, top, p.h, dz.h);
 }
 
 // Toolbar buttons (+ Text, + QR code …, symbols) add an element where it is put on the label.
@@ -9251,7 +9274,9 @@ function ghsDiamonds(d) {
  * Turned designs (GHS labels) run through the printer turned counter-clockwise: the top of the label as
  * it reads is at the printer's left (checked with a test print). They are shown turned back, so they read as on the bottle.
  */
-function dzTurnOpen(d) { return d.turn ? `<g id="dz-turn" transform="${d.turn === '2' ? `matrix(0,-1,1,0,0,${d.w})` : `matrix(0,1,-1,0,${d.h},0)`}">` : ''; }
+// data-dz-turn, not an id: design cards and folder thumbnails draw turned labels with the same code, and a
+// second "dz-turn" on the page made the designer map clicks and the text field through a card's drawing.
+function dzTurnOpen(d) { return d.turn ? `<g data-dz-turn transform="${d.turn === '2' ? `matrix(0,-1,1,0,0,${d.w})` : `matrix(0,1,-1,0,${d.h},0)`}">` : ''; }
 function dzTurnClose(d) { return d.turn ? '</g>' : ''; }
 
 function renderDzCanvas() {
@@ -9678,7 +9703,7 @@ function dzEditText() {
   // Followed every frame, so a redrawn canvas or a layout shift without a scroll never leaves it behind.
   const place = () => {
     if (!ta.isConnected) return;
-    const s = document.getElementById('dz-svg'), m = s && (document.getElementById('dz-turn') || s).getScreenCTM();
+    const s = document.getElementById('dz-svg'), m = s && (s.querySelector('[data-dz-turn]') || s).getScreenCTM();
     if (!m || !dz?.elements.includes(e) || dzSel !== e.id) { finish(true); return; }   // label or element gone: blur() does nothing on an unfocused field
     // The element's corner nearest the top left of the screen (turned labels are shown turned).
     const q = dzPlaced(e), pts = [[e.x, e.y], [e.x + q.w, e.y], [e.x, e.y + q.h], [e.x + q.w, e.y + q.h]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
@@ -9731,7 +9756,7 @@ document.addEventListener('dblclick', ev => {
 });
 
 function dzPoint(ev) {
-  const svg = document.getElementById('dz-turn') || document.getElementById('dz-svg'), p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const s = document.getElementById('dz-svg'), svg = s.querySelector('[data-dz-turn]') || s, p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
   return { x: p.x, y: p.y };
 }
 document.addEventListener('pointerdown', ev => {
