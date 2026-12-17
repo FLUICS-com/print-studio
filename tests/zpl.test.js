@@ -9,6 +9,7 @@ const { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1
   'const PQ_MAX_PER_LABEL = 10, COPIES_PER_REQUEST = 100;\n' + html.match(/const FIRA_ADV = [^;]+;/)[0] + '\n' +
   ['designWidth', 'bitmapFont', 'designWrap', 'designBlock', 'gs1Parse', 'gs1Check', 'gs1CheckOk', 'gs1Date', 'gs1Encode', 'subst', 'labelCopies', 'withCopies', 'apiCopies', 'printChunks', 'labelRanges'].map(fn).join('\n') +
   '\nreturn { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date, designWidth };')();
+const { zplForDpi } = new Function('const gfScaled = new Map();\n' + ['gfaCompress', 'gfaDecompress', 'c128Modules', 'scaleBits', 'zplForDpi'].map(fn).join('\n') + '\nreturn { zplForDpi };')();
 const t = (name, f) => { try { f(); console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
 t('plain value unchanged', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'abc' }), '^FO1,1^FDabc^FS'));
 t('caret in field gets ^FH\\ and hex', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'a^b~c\\d' }), '^FO1,1^FH\\^FDa\\5Eb\\7Ec\\5Cd^FS'));
@@ -32,6 +33,10 @@ t('lowercase ^fd recognised', () => assert.equal(subst('^fd${A}^fs', { A: '^' })
 t('field without ^FS at end', () => assert.equal(subst('^FD${A}', { A: '^' }), '^FH\\^FD\\5E'));
 t('missing token becomes empty', () => assert.equal(subst('^FD${X}^FS', {}), '^FD^FS'));
 t('labelCopies', () => { assert.equal(labelCopies('^FDa^FS'), 1); assert.equal(labelCopies('^PQ3^FD^FS^PQ7,0,1,Y'), 7); });
+t('printedCopies counts single labels: ^PQ, with extra parameters, and several formats', () => {
+  const { printedCopies } = new Function(['labelCopies', 'printedCopies'].map(fn).join('\n') + '\nreturn { printedCopies };')();
+  assert.deepEqual(['^FDa^FS', '^FDa^FS^PQ5', '^FDa^FS^PQ7,0,1,Y', '^FDa^FS^PQ3^XZ\n^XA^FDb^FS^PQ2', '^FDa^FS^PQ4^XZ\n'].map(printedCopies), [1, 5, 7, 5, 4]);
+});
 t('apiCopies mirrors the server (PQ7,0,1,Y counts 1)', () => { assert.equal(apiCopies('^PQ7'), 7); assert.equal(apiCopies('^PQ7,0,1,Y'), 1); });
 t('chunks respect 100 copies', () => {
   const p = Array.from({ length: 120 }, (_, i) => ({ id: 'i' + i, data: '^FD^FS^PQ2' }));
@@ -50,7 +55,7 @@ const checkQr = (src, templates) => t(`QR fields in ${src} have the LA, prefix`,
 checkQr('the default templates', [...html.matchAll(/^\s*"zpl": (".*"),$/gm)].map(m => ({ zpl: JSON.parse(m[1]) })));
 checkQr('the example config', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates);
 // Label designer: design → ZPL
-const { sanitizeDesign, designZpl } = new Function(['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'designWidth', 'monoFont', 'isBitmapFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+const { sanitizeDesign, designZpl } = new Function('const tr = k => k;\n' + ['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'turnedBox', 'turnDots', 'partsBits', 'imgDots', 'whiteRects', 'designWidth', 'monoFont', 'isBitmapFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
 const design = (...elements) => sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements, samples: { NAME: 'x' } });
 const last = d => designZpl(d).split('\n').pop();
 t('designer: text', () => assert.equal(last(design({ type: 'text', x: 10, y: 20, data: 'a ${NAME}', size: 25 })), '^FO10,20^A0N,25^FDa ${NAME}^FS'));
@@ -171,7 +176,7 @@ t('designer: monospace text uses bitmap fonts D / F, snapped heights, wrapped by
 });
 t('designer: Fira Mono prints the font file E:F.TTF with the printer monospace font as fallback', () => {
   const consts = html.match(/const FIRA_ADV = [^;]+;/)[0];
-  const f = new Function([consts, ...['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'designWidth', 'monoFont', 'isBitmapFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn)].join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+  const f = new Function(['const tr = k => k;', consts, ...['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'turnedBox', 'turnDots', 'partsBits', 'imgDots', 'whiteRects', 'designWidth', 'monoFont', 'isBitmapFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn)].join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
   const d = f.sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements: [{ type: 'text', x: 10, y: 10, data: 'AB12', size: 20, font: 'fira', wd: 30 }] });
   assert.equal(d.elements[0].font, 'fira'); assert.equal(d.elements[0].wd, undefined);
   assert.equal(f.designZpl(d).split('\n').pop(), '^FO10,10^CFD,18,10^A@N,20,,E:F.TTF^FDAB12^FS');
@@ -314,4 +319,59 @@ t('default designs use placeholders in capital letters only', () => {
   assert.ok(toks.length > 10);
   assert.deepEqual(toks.filter(x => x !== x.toUpperCase()), []);
   for (const m of ['single', 'batch']) assert.deepEqual(d.lastUsed[m].fields.map(f => f.token).filter(x => x !== x.toUpperCase()), []);
+});
+
+// Another printer resolution: the same size in mm
+const D203 = { from: 300, to: 203, w: 300, h: 150 };
+t('203 dpi: positions, fonts, blocks and shapes are scaled, texts and counts are not', () => {
+  assert.equal(zplForDpi('^MTT^MUD,300,300\n^PR2\n^PW300\n^LH0,0\n^FO30,60^A0N,30,20^FB150,2,10,C,0^FD30,60 ${A}^FS\n^FO0,0^GB300,150,1,B,3^FS\n^PQ10', D203),
+    '^MTT^MUD\n^PR2\n^PW203\n^LH0,0\n^FO20,41^A0N,20,14^FB102,2,7,C,0^FD30,60 ${A}^FS\n^FO0,0^GB203,102,1,B,3^FS\n^PQ10');
+  assert.equal(zplForDpi('^FO10,10^A@N,30,,E:F.TTF^FDx^FS', D203), '^FO7,7^A@N,20,,E:F.TTF^FDx^FS');
+});
+t('203 dpi: codes get whole modules, with a note on the size', () => {
+  const n = [];
+  assert.equal(zplForDpi('^FO0,0^BY2,3,10^BQN,2,4^FDLA,x^FS^FO0,0^BXN,6,200,,,,`^FDx^FS', D203, n), '^FO0,0^BY2,3,7^BQN,2,2^FDLA,x^FS^FO0,0^BXN,4,200,,,,`^FDx^FS');
+  assert.deepEqual(n, [{ code: 'QR code', pct: -26 }]);
+  assert.match(zplForDpi('^BQN,2,2^FDLA,x^FS', D203), /\^BQN,2,2/);   // never one dot
+});
+t('203 dpi: bars of two dots stay two only where the longer barcode fits', () => {
+  const n = [], big = [];
+  assert.match(zplForDpi('^FO10,10^BY2^BCN,40,N,N,N,A^FDAB^FS', D203, n), /\^BY2\^BCN,27,/);
+  assert.equal(n[0].pct, 48);
+  assert.match(zplForDpi('^FO10,10^BY2^BCN,40,N,N,N,A^FDABCDEFGHIJ^FS', D203, big), /\^BY1\^BCN/);
+  assert.equal(big[0].pct, -26);
+  assert.match(zplForDpi('^FO10,10^BY2^BCN,40,N,N,N,A^FDAB^FS^FO140,20^A0N,20^FDx^FS', D203), /\^BY1\^BCN/);   // something stands right beside it
+});
+t('203 dpi: pictures are redrawn smaller and thin lines stay', () => {
+  const rows = Array.from({ length: 30 }, (_, i) => i === 15 ? 'FFFFFFFF' : '80000000').join('');
+  const g = /\^GFA,(\d+),\1,(\d+),(.*)\^FS/.exec(zplForDpi(`^FO0,0^GFA,120,120,4,${rows}^FS`, D203));
+  assert.equal(+g[2], 3); assert.equal(+g[1], 60);
+  const un = new Function(fn('gfaDecompress') + '\nreturn gfaDecompress;')()(g[3], 3, 60).match(/.{6}/g);
+  assert.ok(un.every(r => parseInt(r[0], 16) & 8), 'left line'); assert.ok(un.some(r => r.startsWith('FFFF')), 'cross line');
+});
+t('designer: pictures and icons turn to any angle, a bad angle or bad turned dots fall back', () => {
+  const el = { type: 'img', x: 10, y: 10, size: 40, sw: 40, sh: 8, src: 'data:image/png;base64,iVBORw0KGgo=', bits: 'F'.repeat(80) };
+  const dots = (e, opt) => { const d = design({ ...el, ...e }), m = /\^GFA,(\d+),\d+,(\d+),([0-9A-F]+)\^FS/.exec(designZpl(d, false, true)); return { d, h: m[1] / m[2], bpr: +m[2], n: [...m[3]].reduce((a, c) => a + parseInt(c, 16).toString(2).replace(/0/g, '').length, 0) }; };
+  const a = dots({ deg: 30 });   // the box around it: 40 cos 30 + 8 sin 30 = 38.6, 40 sin 30 + 8 cos 30 = 26.9
+  assert.equal(a.h, 27); assert.equal(a.bpr, 5); assert.ok(Math.abs(a.n - 320) < 16, 'as many black dots as straight: ' + a.n);
+  assert.equal(dots({ deg: 30, rot: 'R' }).h, 39);
+  const own = '80'.repeat(5 * 27);
+  assert.equal(dots({ deg: 30, turned: own }).n, 135);                       // the dots made from the picture are used …
+  assert.equal(dots({ deg: 30, turned: own + '00' }).n, a.n);                // … only when they fit the box
+  assert.deepEqual([0, -5, 'x', undefined].map(deg => design({ ...el, deg }).elements[0].deg), [undefined, undefined, undefined, undefined]);
+  assert.equal(design({ ...el, deg: 400 }).elements[0].deg, 89);
+  // calendar: the printer's own lines when straight, dots at an angle, white as boxes
+  const cal = e => designZpl(design({ type: 'icon', x: 10, y: 10, size: 40, data: 'calendar', ...e })).split('\n')[7];
+  assert.match(cal({}), /\^GB/); assert.match(cal({ deg: 45 }), /^\^FO10,10\^GFA,/); assert.match(cal({ deg: 45, ink: 'X' }), /^\^FO10,10\^FR\^GFA,/); assert.match(cal({ deg: 45, ink: 'W' }), /^\^FO\d+,\d+\^GB\d+,\d+,\d+,W/);
+});
+t('600 dpi doubles, mm or inch units are left alone', () => {
+  assert.equal(zplForDpi('^FO10,20^A0N,30^FDa^FS', { from: 300, to: 600, w: 300, h: 150 }), '^FO20,40^A0N,60^FDa^FS');
+  const n = []; assert.equal(zplForDpi('^MUM^FO10,20^FDa^FS', D203, n), '^MUM^FO10,20^FDa^FS'); assert.equal(n.length, 1);
+});
+t('placeholders in the default designs and the example configuration are in capitals', () => {
+  const i = html.indexOf('const DEFAULTS = {') + 17, defaults = JSON.parse(html.slice(i, html.indexOf('\n};\n', i) + 2));
+  const example = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8'));
+  const found = JSON.stringify([defaults, example]).match(/\$\{\w+\}/g);
+  assert.ok(found.length > 20);
+  assert.deepEqual(found.filter(x => x !== x.toUpperCase()), []);
 });

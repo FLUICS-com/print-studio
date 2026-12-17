@@ -1,0 +1,244 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>PRINT Studio safety test</title>
+<style>body{font:14px/1.5 system-ui;margin:2rem} .pass{color:#15803d} .fail{color:#b91c1c;font-weight:600} iframe{width:1200px;height:700px;border:1px solid #ccc}</style>
+<h1>Safety test</h1>
+<p>Key and import, double printing, two open tabs, spreadsheet values, labels that do not fit, what Export holds. Serve the
+repository root (<code>python3 -m http.server 8770</code>) and open <code>/tests/safety-test.html</code>; the test overwrites
+this origin's <code>lr_state</code>. Nothing is sent to a printer.</p>
+<p id="sum">Running…</p><ol id="out"></ol>
+<iframe id="a"></iframe><iframe id="b"></iframe>
+<script>
+let pass = 0, fail = 0;
+const check = (name, ok, info = '') => { ok ? pass++ : fail++; const li = document.createElement('li'); li.className = ok ? 'pass' : 'fail'; li.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (ok || !info ? '' : ': ' + info); document.getElementById('out').append(li); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const load = id => new Promise(res => { const f = document.getElementById(id); f.onload = () => res(f.contentWindow); f.src = '../index.html?t=' + Date.now() + id; });
+const clear = () => Object.keys(localStorage).filter(k => k.startsWith('lr_')).forEach(k => localStorage.removeItem(k));
+
+(async () => { try {
+  clear();
+  localStorage.setItem('lr_tour', '{"seen":true}');
+  const a = await load('a'); await wait(400);
+  const S = () => a.eval('S'), $ = id => a.document.getElementById(id);
+  const asks = [], calls = [];
+  let answer = true, hold = null;
+  a.askConfirm = async (t, o) => { asks.push((o?.title || '') + ' | ' + t); return answer; };
+  a.showMessage = async () => {};
+  a.fetch = async (url, opts = {}) => {
+    calls.push({ url: String(url), key: opts.headers?.['x-api-key'] || '', post: opts.method === 'POST' });
+    if (/batchprint$/.test(url)) { if (hold) await hold; return new a.Response(JSON.stringify({ labels: JSON.parse(opts.body).map(l => ({ jobID: l.id, status: 'OK' })) })); }
+    return new a.Response('[]', { headers: { 'Content-Type': 'application/json' } });
+  };
+  const jobs = () => calls.filter(c => c.post && /batchprint/.test(c.url)).length;
+  const importFile = async (o, name = 'colleague.json') => { a.importState(new a.File([JSON.stringify(o)], name)); await wait(400); };
+  const exported = () => JSON.parse(JSON.stringify(S()));
+
+  // ── 1. Key and import ──
+  S().settings.apiKey = 'own-key'; a.save();
+  const file = exported(); file.settings.baseUrl = 'https://other.example/x'; file.settings.apiKey = ''; delete file.auditLog;
+  calls.length = 0; await importFile(file);
+  check('requests after an import go to the FLUICS address', calls.some(c => c.key === 'own-key') && calls.every(c => c.url.startsWith('https://print-api.fluics.com/') || !c.key), JSON.stringify(calls));
+  check('and the stored address is the FLUICS one', !JSON.stringify(localStorage).includes('other.example'));
+  localStorage.setItem('lr_state', localStorage.getItem('lr_state').replace('https://print-api.fluics.com/latest', 'https://other.example/x'));
+  check('the address is the FLUICS one after loading', a.loadState().settings.baseUrl === 'https://print-api.fluics.com/latest');
+  a.save();
+  check('no word about a key while the file has none', !/Access Key/.test(asks.at(-1)));
+  const other = exported(); other.settings.apiKey = 'other-key';
+  answer = false; await importFile(other); answer = true;
+  check('a file with another key says so before importing', /another Cloud Print Access Key/.test(asks.at(-1)) && S().settings.apiKey === 'own-key', asks.at(-1));
+
+  // ── 2. One job prints once ──
+  a.setPrintMode('batch');
+  const ts = $('template-select'), ps = $('printer-select');
+  const add = t => { S().templates.unshift({ labelWidth: 1, labelHeight: 0.5, labelDpmm: 12, ...t }); a.save(); a.fillTemplateSelect(); ts.value = t.id; a.refreshPreview(); a.renderBatchPane(); };
+  const set = (tok, v) => { const f = a.batchState().fields.find(x => x.token === tok); f.kind = 'static'; f.value = v; a.refreshPreview(); };
+  add({ id: 'plain', name: 'Plain', zpl: '^FO20,20^A0N,20,20^FD${NAME}^FS' });
+  a.batchState().copies = 3; set('NAME', 'A1');
+  ps.add(new a.Option('Fake', 'FAKE1')); ps.value = 'FAKE1';
+  let go; hold = new Promise(r => go = r); calls.length = 0; asks.length = 0;
+  const job = a.printLabels(); await wait(200);
+  a.refreshPreview();
+  check('Print stays off while a job runs, also after typing', $('print-btn').disabled);
+  $('print-btn').click(); await a.printLabels(); await wait(100);
+  check('a second click sends nothing', jobs() === 1, String(jobs()));
+  go(); await job; hold = null;
+  check('after the job Print is on again', !$('print-btn').disabled && S().auditLog[0].count === 3 && !asks.length, asks.join());
+
+  // ── 5. Labels that do not fit, empty placeholders ──
+  set('NAME', 'Patient 2026-0001234567890-A-long-value');
+  check('text that runs off the label is named', /Does not fit on the label: NAME/.test($('preview-warning').textContent) && !$('preview-warning').classList.contains('hidden'), $('preview-warning').textContent);
+  calls.length = 0; answer = false; await a.printLabels();
+  check('printing asks first, No sends nothing', /Does not fit/.test(asks.at(-1)) && jobs() === 0 && /Not printed/.test($('print-status').textContent));
+  answer = true; await a.printLabels(); const n = asks.length; await a.printLabels();
+  check('Print anyway prints, and is not asked again for the same labels', jobs() === 2 && asks.length === n, jobs() + ' ' + (asks.length - n));
+  set('NAME', ''); await a.printLabels();
+  check('an empty placeholder is asked about too', /not filled: NAME/.test(asks.at(-1)), asks.at(-1));
+  set('NAME', 'ok');
+  check('no warning when it fits', $('preview-warning').classList.contains('hidden'), $('preview-warning').textContent);
+  { const bad = a.eval('DEFAULTS').templates.filter(t => { const v = Object.fromEntries(a.templateTokens(t).map(k => [k, 'A1'])); return a.cutOffValues(t, [v]).size; }).map(t => t.name);
+    check('no default design is reported with short values', !bad.length, bad.join(', ')); }
+  a.eval('loadBarcodeLib()').then(() => {}); await wait(1500);
+  add({ id: 'code', name: 'Code', zpl: '^FO20,20^BY2^BCN,60,N,N,N^FD${NAME}^FS' });
+  set('NAME', 'ABCDEFGHIJKLMNOPQRSTUVW');
+  check('a barcode that is too wide is named', !!a.bwipjs && /Does not fit/.test($('preview-warning').textContent), $('preview-warning').textContent);
+  { const t0 = performance.now(); a.cutOffValues(S().templates.find(t => t.id === 'plain'), Array.from({ length: 1000 }, (_, i) => ({ NAME: 'Item ' + i }))); const ms = performance.now() - t0;
+    check('1,000 labels are checked quickly', ms < 400, Math.round(ms) + ' ms'); }
+
+  // ── 4. Spreadsheets and CSV ──
+  a.setPrintMode('paste');
+  const X = a.XLSX, cells = () => a.pasteState().rows.map(r => r.join('|'));
+  const book = async (ws, opts = {}) => { const wb = X.utils.book_new(); if (opts.d1904) wb.Workbook = { WBProps: { date1904: true } }; X.utils.book_append_sheet(wb, ws, 'S'); a.loadPasteFile(new a.File([X.write(wb, { type: 'array', bookType: opts.type || 'xlsx' })], 'x.' + (opts.type || 'xlsx'))); await wait(250); };
+  const num = (v, z) => ({ t: 'n', v, ...(z ? { z } : {}) }), txt = v => ({ t: 's', v });
+  const sheet = rows => { const ws = { '!ref': X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: 0 } }) }; rows.forEach((c, i) => ws['A' + (i + 1)] = c); return ws; };
+  const mixed = [txt('ID'), num(42, '00000'), num(0.5, '0%'), num(1234.5, '#,##0.00'), num(46373, 'dd.mm.yyyy'), num(46373.604166666664, 'dd.mm.yyyy hh:mm'), num(0.604166666666, 'hh:mm'), num(3.14159), num(123456789012), num(7, '"LOT-"000'), num(46373, '[$-407]mmmm yyyy'), { t: 'b', v: true }];
+  const want = '00042,50%,1234.50,2026-12-17,2026-12-17 14:30,14:30,3.14159,123456789012,LOT-007,2026-12-17,true';
+  await book(sheet(mixed));
+  check('.xlsx numbers, dates and times arrive as Excel shows them', cells().join() === want, cells().join());
+  check('no note for ordinary values', $('paste-notes').classList.contains('hidden'), $('paste-notes').textContent);
+  await book(sheet(mixed), { type: 'xls' });
+  check('.xls files too', cells().join() === want, cells().join());
+  await book(sheet([txt('ID'), num(12345678901234567890), txt('12345678901234567890')]));
+  check('a number above 15 digits is named with its cell, the same as text is not', /Check A2 against/.test($('paste-notes').textContent) && cells()[1] === '12345678901234567890', $('paste-notes').textContent);
+  add({ id: 'plain2', name: 'Plain 2', zpl: '^FO20,20^A0N,10,10^FD${ID}^FS' }); a.renderPastePane(); a.setPasteMapping(0, 'ID'); await wait(50);
+  asks.length = 0; answer = false; await a.printLabels(); answer = true;
+  check('and asked about before printing', /15 digits/.test(asks.at(-1) || ''), asks.join());
+  const csv = async bytes => { a.loadPasteFile(new a.File([new Uint8Array(bytes)], 'x.csv')); await wait(150); };
+  const ansi = t => [...t].map(c => c.charCodeAt(0));
+  await csv(ansi('Müller;Größe\nJäger;5 µl'));
+  check('CSV from Excel (Windows characters) keeps umlauts', a.pasteState().headers.join() === 'Müller,Größe' && cells()[0] === 'Jäger|5 µl' && /older character set/.test($('paste-notes').textContent), a.pasteState().headers.join() + ' ' + cells()[0]);
+  await csv([0xEF, 0xBB, 0xBF, ...new TextEncoder().encode('Müller;ID\nJäger;007')]);
+  check('CSV UTF-8 stays as it is, without a note', a.pasteState().headers[0] === 'Müller' && cells()[0] === 'Jäger|007' && $('paste-notes').classList.contains('hidden'));
+  await csv(ansi('ID;N\n1.23457E+17;1E+06\n####;x'));
+  check('shortened values are named, 1E+06 is not', /A2, A3\./.test($('paste-notes').textContent), $('paste-notes').textContent);
+
+  // ── Closing the settings, model names ──
+  { const esc = t => t.dispatchEvent(new a.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })), open = () => !$('settings-modal').classList.contains('hidden');
+    a.openSettings('connect'); $('settings-api-key').focus(); esc($('settings-api-key')); const still = open(); esc(a.document.body);
+    check('Escape leaves the field first, then closes the settings', still && !open());
+    a.openSettings('general'); const b = $('settings-modal').querySelector('.panel-close'), q = b.getBoundingClientRect(), p = $('settings-modal').querySelector('.settings-panel').getBoundingClientRect(); b.click();
+    check('one Close button, at the top right of the window', $('settings-modal').querySelectorAll('[onclick="closeSettings()"]').length === 1 && q.top - p.top < 30 && p.right - q.right < 40 && !open());
+    check('FLUICS RT230 is offered and sets 300 dpi', !!a.document.querySelector('#printer-models option[value="FLUICS RT230"]') && a.modelDpi('FLUICS RT230') === 300); }
+
+  // ── Stopping the printer search, in each phase ──
+  { const f = a.fetch, may = a.lanMayAsk, blocked = a.lanBlocked; a.lanBlocked = () => false;
+    const hang = (u, o) => new Promise((_, no) => o.signal.addEventListener('abort', () => no(new a.DOMException('x', 'AbortError'))));
+    const run = async (name, typed) => {
+      a.eval('lanFound = []'); $('lan-ip').value = typed; const job = a.lanFind(); await wait(250);
+      const ran = a.eval('!!lanSearch'), t = performance.now(); a.lanFind(); await job; const ms = performance.now() - t;
+      check(`Stop reacts at once: ${name}`, ran && ms < 350 && a.eval('!lanSearch') && $('lan-status').textContent === 'Search stopped.', Math.round(ms) + ' ms, ' + $('lan-status').textContent); };
+    a.fetch = hang; a.lanMayAsk = async () => true; await run('waiting for access to the network', '');
+    a.lanMayAsk = async () => false; await run('looking for the network', ''); await run('asking the addresses', '10.1.2');
+    const src = Object.getOwnPropertyDescriptor(a.HTMLImageElement.prototype, 'src');
+    Object.defineProperty(a.HTMLImageElement.prototype, 'src', { configurable: true, get: src.get, set() {} });   // a logo that never loads
+    a.fetch = async u => { if (/10\.1\.2\.7\//.test(u)) return new a.Response(''); throw new a.TypeError('x'); };
+    await run('checking for the logo', '10.1.2');
+    Object.defineProperty(a.HTMLImageElement.prototype, 'src', src);
+    a.fetch = f; a.lanMayAsk = may; a.lanBlocked = blocked; a.eval('lanFound = []'); a.renderLanFound(); $('lan-ip').value = ''; }
+
+  // ── 6. Export ──
+  S().notes = 'SECRET-NOTE';
+  a.batchState().fields.forEach(f => { if (f.kind === 'static') f.value = 'SECRET-BATCH'; });
+  S().lastUsed.single = { fields: [{ token: 'NAME', kind: 'static', value: 'SECRET-SINGLE' }] };
+  S().bundles[0].shared = { fields: [{ token: 'NAME', kind: 'static', value: 'SECRET-BUNDLE' }, { token: 'BATCH_ID', kind: 'static', value: 'SECRET-BUNDLE' }] };
+  a.save();
+  { const files = [], url = a.URL.createObjectURL, click = a.HTMLAnchorElement.prototype.click;
+    a.URL.createObjectURL = b => { files.push(b); return url.call(a.URL, b); }; a.HTMLAnchorElement.prototype.click = () => {};
+    a.exportState('share'); a.exportState('backup'); a.URL.createObjectURL = url; a.HTMLAnchorElement.prototype.click = click;
+    const [share, backup] = await Promise.all(files.map(f => f.text()));
+    check('Export holds no entered values and no notes, the private backup does', !/SECRET/.test(share) && ['NOTE', 'BATCH', 'SINGLE', 'BUNDLE'].every(x => backup.includes('SECRET-' + x)), share.match(/SECRET-\w+/g)?.join());
+    await importFile(JSON.parse(share));
+    check('importing it keeps the values and notes of this browser', S().notes === 'SECRET-NOTE' && S().lastUsed.single.fields[0]?.value === 'SECRET-SINGLE'); }
+
+  // ── 8. Labelary line ──
+  clear(); localStorage.setItem('lr_tour', '{"seen":true}');
+  const a2 = await load('a'); await wait(400);
+  check('a fresh start does not name Labelary below the preview', !/Labelary/.test(a2.document.getElementById('labelary-credit').textContent));
+
+  // ── 3. Two tabs ──
+  const b = await load('b'); await wait(400);
+  const A = () => a2.eval('S'), B = () => b.eval('S'), stored = () => JSON.parse(localStorage.getItem('lr_state'));
+  for (const w of [a2, b]) { w.fetch = async () => new w.Response('[]'); w.askConfirm = async () => true; w.loadPrinters = () => { w.reloaded = true; }; }
+  a2.setPrintMode('batch'); b.setPrintMode('single');
+  B().templates.unshift({ id: 'fromB', name: 'From B', zpl: '^FDx^FS', labelWidth: 1, labelHeight: 0.5, labelDpmm: 12, savedAt: 1 });
+  b.addAuditEntry({ count: 1, lid: 'x', tmplName: 'B', status: 'success' });
+  A().notes = 'from A'; a2.save();   // at once, before the storage event
+  check('saving in one tab keeps what the other just saved', stored().templates.some(t => t.id === 'fromB') && stored().auditLog.length === 1 && stored().notes === 'from A');
+  a2.addAuditEntry({ count: 1, lid: 'x', tmplName: 'A', status: 'success' });
+  await wait(300);
+  check('both tabs have both audit entries and the new design', [A(), B()].every(s => s.auditLog.length === 2 && s.templates.some(t => t.id === 'fromB')), A().auditLog.length + ' ' + B().auditLog.length);
+  check('the design shows up in the other tab by itself', [...a2.document.getElementById('template-select').options].some(o => o.value === 'fromB'));
+  check('each tab keeps its own print mode', a2.eval('printMode') === 'batch' && b.eval('printMode') === 'single');
+  a2.S; A().templates.find(t => t.id === 'fromB').name = 'Renamed in A'; a2.save();
+  const second = B().templates.find(t => t.id !== 'fromB'); second.name = 'Renamed in B'; b.save(); await wait(300);
+  check('changes to different designs are both kept', [A(), B(), stored()].every(s => s.templates.some(t => t.name === 'Renamed in A') && s.templates.some(t => t.name === 'Renamed in B')));
+  b.eval("S.templates = S.templates.filter(t => t.id !== 'fromB')"); b.save(); await wait(300); a2.save();
+  check('a design deleted in one tab does not come back', ![A(), B(), stored()].some(s => s.templates.some(t => t.id === 'fromB')));
+  { const ids = B().templates.map(t => t.id); b.eval('S.templates.reverse()'); b.save(); await wait(300);
+    check('a new order reaches the other tab', A().templates.map(t => t.id).join() === ids.reverse().join()); }
+  b.eval('S.auditLog = []'); b.save(); await wait(300); a2.save();
+  check('a cleared audit log stays cleared', !stored().auditLog.length && !A().auditLog.length);
+  a2.eval("S.lastUsed.paste = { headers: ['ID'], rows: [['typed in A']], mapping: [null], hasHeader: true, source: 'x' }"); a2.save(); await wait(200);
+  B().notes = 'again'; b.save(); await wait(200); b.refreshPreview();
+  check('a table filled in one tab is not lost when the other saves', stored().lastUsed.paste?.rows[0][0] === 'typed in A' && !B().lastUsed.paste?.rows?.length);
+  B().settings.apiKey = 'new-key'; b.save(); await wait(300);
+  check('a new key reaches the other tab', A().settings.apiKey === 'new-key' && a2.reloaded);
+  { let writes = 0, quiet = false; const keys = [], count = e => { writes++; keys.push(e.key); }; window.addEventListener('storage', count);
+    for (let i = 0; i < 5 && !quiet; i++) { const was = writes; await wait(1000); quiet = writes === was; }   // one late save is fine, answering each other forever is not
+    window.removeEventListener('storage', count);
+    check('the tabs come to rest', quiet && writes < 6, writes + ' writes: ' + keys.join()); }
+  a2.setPrintMode('single'); await wait(100);
+  { const t = A().templates.find(t => a2.designOf(t)); a2.document.getElementById('template-select').value = t.id; a2.refreshPreview(); a2.syncPrintDesigner(); a2.eval('tmplDirty = true'); const dz = a2.eval('dz');
+    const u = B().templates.find(x => x.id === t.id); u.name = 'Changed elsewhere'; b.save(); await wait(300);
+    check('unsaved changes to an open design are not touched', dz && a2.eval('dz') === dz && a2.eval('tmplDirty'));
+    a2.eval('tmplDirty = false'); }
+  { const gone = new Promise(r => document.getElementById('a').onload = () => r(true)); b.resetApp(); const ok = await Promise.race([gone, wait(3000)]); await wait(700);
+    check('a reset also resets the other tab, the key does not come back', ok && !/new-key/.test(JSON.stringify(localStorage))); }
+
+  // ── Unsaved design changes survive closing the page ──
+  { const keys = () => Object.keys(localStorage).filter(k => k.startsWith('lr_draft:')), saved = () => JSON.parse(localStorage.getItem('lr_state')).templates;
+    document.getElementById('b').onload = null; document.getElementById('b').src = 'about:blank'; await wait(300);
+    const start = async () => { const w = await load('a'); await wait(700); w.askConfirm = async () => true; return w; };
+    const el = (w, id) => w.document.getElementById(id), shapes = w => w.eval('dz?.elements.length');
+    clear(); localStorage.setItem('lr_tour', '{"seen":true}');
+    let w = await start(); const id = w.eval('S.templates.find(t => designOf(t)).id');
+    const open = () => { w.setPrintMode('single'); el(w, 'template-select').value = id; w.onTemplateSelect(); };
+    open(); await wait(200); const was = shapes(w);
+    w = await start(); check('nothing changed: nothing is kept and no note', !keys().length && !el(w, 'dz-draft-note'));
+    open(); await wait(200); w.dzAdd('box'); await wait(600);
+    check('a change is kept apart from the configuration', keys().length === 1 && saved().find(t => t.id === id).design.elements.length === was && !JSON.stringify(w.exportState.toString()).includes('lr_draft'));
+    w.dzAdd('box');   // closed right after the change, before the timer
+    w = await start();
+    check('after a reload the changes are back, unsaved, with a note', shapes(w) === was + 2 && w.eval('tmplDirty') && el(w, 'template-select').value === id && /unsaved changes from/.test(el(w, 'dz-draft-note')?.textContent) && el(w, 'dz-save').textContent === 'Update design' && saved().find(t => t.id === id).design.elements.length === was, shapes(w) + ' of ' + was);
+    w = await start(); check('and after a second reload too', shapes(w) === was + 2 && !!el(w, 'dz-draft-note'));
+    el(w, 'dz-draft-note').querySelector('button').click(); await wait(300);
+    check('Back to the saved version opens the saved design', shapes(w) === was && !w.eval('tmplDirty') && !el(w, 'dz-draft-note') && !keys().length && el(w, 'template-select').value === id, shapes(w) + ' of ' + was);
+    w.dzAdd('box'); w = await start(); el(w, 'dz-save').click(); await wait(200);
+    check('saving ends it', saved().find(t => t.id === id).design.elements.length === was + 1 && !keys().length && !el(w, 'dz-draft-note'));
+    w = await start(); check('and the next start has no note', !el(w, 'dz-draft-note') && !w.eval('tmplDirty'));
+    // A new label, and a design written in ZPL.
+    w.startLabel('own'); w.dzAdd('box'); el(w, 'm-tname2').value = 'Fresh "one" <b>'; w.dzNameChanged(); w = await start();
+    check('a new label that was never saved comes back', w.eval('tmplEditId') === 'new' && el(w, 'm-tname2').value === 'Fresh "one" <b>' && shapes(w) === 1 && /Discard/.test(el(w, 'dz-draft-note').textContent));
+    el(w, 'dz-draft-note').querySelector('button').click(); await wait(300);
+    check('Discard removes it', !keys().length && w.eval('tmplEditId') !== 'new' && ![...el(w, 'template-select').options].some(o => o.value === 'new'));
+    w.newPrintDraft('zpl'); el(w, 'm-tzpl').value = '^FO10,10^FD${A_CODE}^FS'; el(w, 'm-tlbl-width').value = 30; w.printZplInput(); w = await start();
+    check('ZPL code comes back in the Code view with its size', !w.eval('dz') && el(w, 'm-tzpl').value === '^FO10,10^FD${A_CODE}^FS' && el(w, 'm-tlbl-width').value === '30', el(w, 'm-tlbl-width').value);
+    w.eval('tmplDirty = false');
+    // The saved design changed in the meantime: nothing is overwritten.
+    open(); await wait(200); w.dzAdd('box'); await wait(600); let text = localStorage.getItem(keys()[0]); w.eval('tmplDirty = false');
+    { const s = JSON.parse(localStorage.getItem('lr_state')); s.templates.find(t => t.id === id).savedAt += 5; localStorage.setItem('lr_state', JSON.stringify(s)); localStorage.setItem('lr_draft:closed', text); }   // the open page clears its own entry when the design changes elsewhere
+    const count = saved().length; w = await start(); const asNew = w.eval('tmplEditId') === 'new' && /as a new design/.test(el(w, 'dz-draft-note').textContent); w.saveTemplate(); await wait(200);
+    check('a design changed since: the kept changes become a new design', asNew && saved().length === count + 1 && saved().find(t => t.id === id).design.elements.length === was + 1);
+    // Another tab: closed, its changes come here; still open, they stay there.
+    open(); await wait(200); w.dzAdd('box'); await wait(600); text = localStorage.getItem(keys()[0]); w.eval('tmplDirty = false');
+    let free; navigator.locks.request('lr_draft:other', () => new Promise(r => free = r)); await wait(100); localStorage.setItem('lr_draft:other', text); w = await start();
+    check('changes of a tab that is still open stay there', !w.eval('tmplDirty') && keys().join() === 'lr_draft:other');
+    free(); await wait(100); w = await start();
+    check('changes of a closed tab come back here, once', w.eval('tmplDirty') && keys().length === 1 && keys()[0] !== 'lr_draft:other');
+    w.eval('tmplDirty = false'); localStorage.setItem('lr_draft:bad', '{oops'); w = await start(); check('a damaged entry is dropped', !keys().length);
+    open(); await wait(200); w.dzAdd('box'); await wait(600); const again = new Promise(r => document.getElementById('a').onload = () => r(true)); w.resetApp(); await Promise.race([again, wait(3000)]); await wait(700);
+    check('a reset removes the kept changes', !keys().length && !document.getElementById('a').contentWindow.document.getElementById('dz-draft-note')); }
+} catch (e) { check('the test ran to the end', false, e.stack); }
+  clear();
+  document.getElementById('sum').textContent = fail ? `${fail} of ${pass + fail} checks FAILED` : `All ${pass} checks passed`;
+})();
+</script>

@@ -38,7 +38,7 @@ function loadApp() {
 }
 
 (async () => {
-  localStorage.removeItem('lr_state');
+  localStorage.removeItem('lr_state'); localStorage.removeItem('lr_print_counts');
   const w = await loadApp();
   await wait(300);
   const S = w.eval('S');
@@ -76,6 +76,84 @@ function loadApp() {
   labels = make(3);
   await w.printLabels();
   check('all labels OK is reported as printed', /3 labels printed/.test(status()) && lastAudit().status === 'success', status());
+
+  // 1b. Print count: single labels (^PQ), by printer and label type; refused labels are not counted, unclear ones apart.
+  { const KEY = 'lr_print_counts', rows = () => w.printCounts().rows, $ = id => w.document.getElementById(id), keepLoaded = S.loadedLabels, keepPage = reply;
+    const row = type => rows().find(r => r.lid === 'TST1' && r.type === type);
+    check('the print above is counted: 3 labels under the suggested type', rows().length === 1 && row('T01')?.printed === 3 && lastAudit().labelType === 'T01' && lastAudit().printed === 3, JSON.stringify(rows()));
+    w.localStorage.removeItem(KEY);
+    labels = make(3, 5); await w.printLabels();
+    check('3 labels with ^PQ5 count as 15, not 3', row('T01').printed === 15 && lastAudit().count === 15 && /15 labels printed/.test(status()), status());
+    w.renderLabelType(); $('label-type').value = 'T03'; w.setLabelType(); $('label-color').value = 'BL'; w.setLabelType();
+    labels = make(2, 2); await w.printLabels();
+    check('the chosen type and colour are counted separately', row('T03-BL')?.printed === 4 && row('T01').printed === 15 && lastAudit().labelType === 'T03-BL', JSON.stringify(rows()));
+    reply = chunk => ({ status: 200, body: { status: 'OK', printerStatus: '01', labels: chunk.map((l, i) => ({ jobID: l.id, status: i < 1 ? 'OK' : 'error' })) } });
+    labels = make(3, 4); await w.printLabels(); $('print-range').value = '';
+    check('audit CSV: as many values as column names, type and colour apart', (c => c.length === w.eval('AUDIT_CSV_HEADER').split(',').length && c.slice(-4).join() === 'Type 3,Blue,4,0')(w.auditCsvRow({ ...S.auditLog[1], zpl: [], error: '' }).slice(1, -1).split('","')), w.auditCsvRow({ ...S.auditLog[1], zpl: [] }));
+    check('refused labels are not counted', row('T03-BL').printed === 8 && row('T03-BL').unclear === 0 && lastAudit().printed === 4 && lastAudit().count === 12, JSON.stringify(rows()));
+    reply = chunk => ({ status: 200, body: { status: 'OK', printerStatus: '04', labels: chunk.map(l => ({ jobID: l.id, status: 'OK' })) } });
+    labels = make(2, 3); await w.printLabels(); $('print-range').value = '';
+    check('labels without a clear answer are kept apart', row('T03-BL').printed === 8 && row('T03-BL').unclear === 6 && lastAudit().unclear === 6, JSON.stringify(rows()));
+    reply = keepPage;
+    labels = make(30, 10); await w.printLabels();
+    check('a job of several requests is counted once: 300', row('T03-BL').printed === 308, JSON.stringify(rows()));
+    w.renderPrintCounts(); const txt = $('print-counts').textContent;
+    check('the table shows type, colour and total', /Type 3Blue/.test(txt) && /Total323323/.test(txt.replace(/\s+/g, '')), txt);
+    const color = v => { $('label-type').value = v; w.setLabelType(); return [$('label-color').value, $('label-color').selectedOptions[0].textContent].join(); };
+    check('each label starts in its own colour; other labels are not specified', [color('T01'), color('T04'), color('T06'), (S.ownLabels = [{ code: 'LTEST', name: 'Own' }], w.redrawLabelType(), color('LTEST'))].join('|') === 'YE,Yellow|WH,White|GHS,GHS|,Not specified', [color('T01'), color('T04'), color('T06'), color('LTEST')].join('|')); S.ownLabels = [];
+    check('the own colour has no code of its own, so it counts as one label type', w.labelTypeCode('T01-YE') === 'T01' && w.labelTypeCode('T04-YE') === 'T04-YE' && w.labelTypeCode('other-GHS') === 'other-GHS' && w.labelTypeName('T04') === 'Type 4' && w.labelColorName(w.labelTypeParts('T04').color) === 'White');
+    // Remembered colour per type, own colours.
+    const pick = async (id, v) => { $(id).value = v; await w.setLabelType(); }, shown = () => $('label-type').value + ':' + $('label-color').selectedOptions[0].textContent;
+    await pick('label-type', 'T04'); await pick('label-color', 'BL'); await pick('label-type', 'T10'); const t10 = shown(); await pick('label-type', 'T04');
+    check('a changed colour comes back with its label type', t10 === 'T10:Yellow' && shown() === 'T04:Blue', t10 + ' ' + shown());
+    await pick('label-type', 'T01'); await pick('label-color', 'RE'); S.loadedLabels = {}; w.redrawLabelType();
+    check('and is suggested for a printer without a choice', w.loadedLabel('TST2', w.currentTemplate()).code === 'T01-RE' && shown() === 'T01:Red', shown());
+    await pick('label-color', 'YE'); check('back to the own colour forgets it', !('T01' in S.labelColorOf) && S.loadedLabels.TST1 && shown() === 'T01:Yellow', shown());
+    const realAsk = w.askNameAndColor; w.askNameAndColor = async () => null; await pick('label-color', 'add');
+    check('Other colour cancelled: nothing changes', shown() === 'T01:Yellow' && !S.labelColors.length, shown());
+    w.askNameAndColor = async () => ({ text: ' <b>Orange</b> ', color: '#ff8800' }); await pick('label-color', 'add');
+    const own = S.labelColors[0];
+    check('Other colour adds an own colour, shown as text and chosen', S.labelColors.length === 1 && shown() === 'T01:<b>Orange</b>' && !$('label-color').querySelector('b') && S.labelColorOf.T01 === own.code, shown());
+    labels = make(2, 3); await w.printLabels(); w.renderPrintCounts();
+    check('it is counted on its own', row('T01-' + own.code)?.printed === 6 && /Type 1<b>Orange<\/b>/.test($('print-counts').textContent) && !$('print-counts').querySelector('b'), JSON.stringify(rows()));
+    await w.removeLabelColor(); w.renderPrintCounts();
+    check('removed: gone from the list, the count keeps its name', shown() === 'T01:Yellow' && ![...$('label-color').options].some(o => o.value === own.code) && /Orange/.test($('print-counts').textContent), shown());
+    check('imported colours: only codes, names and hex colours', JSON.stringify(w.sanitizeLabelColors([{ code: 'XAB12', name: 'A', hex: 'red;}' }, { code: '"><i>', name: 'B', hex: '#112233' }, { code: 'XAB12', name: 'C', hex: '#112233', x: 1 }])) === '[{"code":"XAB12","name":"C","hex":"#112233"}]');
+    // Own labels.
+    const realText = w.askText, types = () => [...$('label-type').options].map(o => o.value);
+    check('Other label… is the last entry, without a plain Other label', types().at(-1) === 'add' && !types().includes('other') && $('label-type').options[types().length - 1].textContent === 'Other label…');
+    w.askText = async () => null; await pick('label-type', 'add');
+    check('Other label cancelled: nothing changes', shown() === 'T01:Yellow' && !S.ownLabels.length, shown());
+    w.askText = async () => ' <i>Brady 25 mm</i> '; await pick('label-type', 'add'); const mine = S.ownLabels[0];
+    check('Other label adds an own label, shown as text and chosen', S.ownLabels.length === 1 && shown() === mine.code + ':Not specified' && $('label-type').selectedOptions[0].textContent === '<i>Brady 25 mm</i>' && w.loadedLabel('TST1', w.currentTemplate()).code === mine.code, shown());
+    labels = make(2, 3); await w.printLabels(); await pick('label-color', 'BL'); labels = make(1); await w.printLabels(); w.renderPrintCounts();
+    check('own labels are counted on their own, by colour', row(mine.code)?.printed === 6 && row(mine.code + '-BL')?.printed === 1 && /<i>Brady 25 mm<\/i>Blue/.test($('print-counts').textContent) && !$('print-counts').querySelector('i'), JSON.stringify(rows()));
+    await pick('label-type', 'T04'); await pick('label-type', 'add');
+    check('the same name again chooses the same label, with its colour', S.ownLabels.length === 1 && shown() === mine.code + ':Blue', shown());
+    w.askText = async () => 'type 4'; await pick('label-type', 'add'); check('the name of a FLUICS type chooses that type', S.ownLabels.length === 1 && shown().startsWith('T04:'), shown());
+    { const url = w.URL.createObjectURL, click = w.HTMLAnchorElement.prototype.click; let blob; w.URL.createObjectURL = b => { blob = b; return 'blob:x'; }; w.HTMLAnchorElement.prototype.click = () => {};
+      w.exportState('share'); w.URL.createObjectURL = url; w.HTMLAnchorElement.prototype.click = click;
+      check('own labels travel with an export', JSON.parse(await blob.text()).ownLabels?.[0].code === mine.code); }
+    await pick('label-type', mine.code); await w.removeOwnLabel(); w.renderPrintCounts();
+    check('removed: gone from the list, the count keeps its name', !types().includes(mine.code) && $('label-type-remove').classList.contains('hidden') && /Brady/.test($('print-counts').textContent), shown());
+    S.loadedLabels = { TST1: { [w.labelSizeKey(w.currentTemplate())]: 'other' } }; w.redrawLabelType();
+    check('an unnamed Other label from before stays chosen', shown().startsWith('other:') && $('label-type').selectedOptions[0].textContent === 'Other label', shown());
+    check('imported labels: only codes and names', JSON.stringify(w.sanitizeOwnLabels([{ code: 'LAB12', name: 'A', x: 1 }, { code: '"><i>', name: 'B' }, { code: 'LAB12', name: 'C' }, null])) === '[{"code":"LAB12","name":"A"}]');
+    w.askText = realText; S.ownLabels = [];
+    w.askNameAndColor = realAsk; S.labelColors = []; S.labelColorOf = {};
+    // Reset of one line.
+    const btn = type => [...$('print-counts').querySelectorAll('button')].find(b => JSON.parse(b.dataset.clickArgs)[1] === type), others = () => JSON.stringify(rows().filter(r => r.type !== 'T03-BL'));
+    const yes = w.askConfirm, audits = S.auditLog.length, before = others(); let q = '';
+    w.askConfirm = async m => { q = m; return false; }; btn('T03-BL').click(); await wait(30);
+    check('Reset asks, No changes nothing', /Type 3, Blue: 308 labels/.test(q) && row('T03-BL').printed === 308, q);
+    w.askConfirm = async () => true; btn('T03-BL').click(); await wait(30);
+    check('Reset sets only this line to 0 and keeps the audit log', row('T03-BL').printed === 0 && row('T03-BL').unclear === 0 && others() === before && S.auditLog.length === audits && w.printCounts().resets['TST1|T03-BL'] === w.localDay(), JSON.stringify(rows()));
+    w.countPrints({ lid: 'TST1', name: 'Test printer', type: 'T03-BL', printed: 2, unclear: 0 });
+    check('it counts on from 0', row('T03-BL').printed === 2);
+    btn('T03-BL').click(); await wait(30); btn('T03-BL').click(); await wait(30);
+    check('a line at 0 can be removed', !row('T03-BL') && !btn('T03-BL') && others() === before);
+    w.askConfirm = yes;
+    S.loadedLabels = keepLoaded; w.localStorage.removeItem(KEY); w.renderLabelType(); }
 
   // 2. Per-label failure inside an HTTP 200 answer.
   labels = make(5);
@@ -188,6 +266,25 @@ function loadApp() {
   w.document.getElementById('single-copies').value = '';
   w.eval("printMode = 'batch'");
 
+  // 6b2. Single Print: a design with unsaved changes can be saved below the print message.
+  { const keep = JSON.stringify(S.templates), offer = () => w.document.querySelector('#print-save button'), own = S.templates.find(t => t.design);
+    const open = async () => { w.eval('tmplDirty = false'); w.setPrintMode('single'); sel.value = own.id; w.onTemplateSelect(); await wait(200); ps.value = 'TST1'; labels = make(1); };
+    await open(); await w.printLabels();
+    check('an unchanged design: no offer to save', /1 label printed/.test(status()) && !offer(), status());
+    w.dzAdd('box'); const shapes = w.eval('dz.elements.length'); await w.printLabels();
+    check('a changed design: Update design is offered after printing', offer()?.textContent === 'Update design' && /unsaved changes/.test(status()), status());
+    const name = w.document.getElementById('m-tname2'), was = name.value; name.value = was + ' 2'; w.dzNameChanged(); const renamed = offer().textContent; name.value = was; w.dzNameChanged();
+    check('with a new name it offers a new design', renamed === 'Save as new design' && offer().textContent === 'Update design');
+    offer().click(); await wait(100);
+    check('a click saves the design and says so', !offer() && S.templates.find(t => t.id === own.id).design.elements.length === shapes && /Design saved/.test(status()) && /1 label printed/.test(status()) && !w.eval('tmplDirty'), status());
+    w.dzAdd('box'); await w.printLabels(); const again = !!offer(); w.saveTemplate(); await wait(50);
+    check('saving in the designer takes the offer away', again && !offer());
+    w.dzAdd('box'); reply = () => ({ status: 200, body: { status: 'error', labels: [{ jobID: 'x', status: 'error' }] } }); await w.printLabels();
+    check('no offer when nothing was printed', !offer(), status());
+    reply = chunk => ({ status: 200, body: { status: 'OK', labels: chunk.map(l => ({ jobID: l.id, status: 'OK' })) } });
+    w.eval('tmplDirty = false'); S.templates.splice(0, S.templates.length, ...JSON.parse(keep)); w.setPrintMode('batch'); await wait(100);
+    if (![...sel.options].some(o => o.value === 'tpl-test')) sel.add(new w.Option('Test', 'tpl-test')); sel.value = 'tpl-test'; if (![...ps.options].some(o => o.value === 'TST1')) ps.add(new w.Option('Test printer', 'TST1')); ps.value = 'TST1'; w.document.getElementById('print-range').value = ''; }
+
   // 6c. The printer status is asked early (pointer on the Print box): the print then sends without its own status request.
   labels = make(1);
   statusCalls.length = 0; requests.length = 0;
@@ -269,7 +366,7 @@ function loadApp() {
   check('and keeps the pasted table of this browser', S2.lastUsed.paste && S2.lastUsed.paste.rows[0][0] === 'secret sample' && S2.lastUsed.pasteMemory['h:probe'] === 'NAME');
   check('Labelary consent stays the one of this browser', S2.settings.labelaryConsent === true);
 
-  localStorage.removeItem('lr_state');
+  localStorage.removeItem('lr_state'); localStorage.removeItem('lr_print_counts');
   const failed = results.filter(r => !r).length;
   document.getElementById('summary').innerHTML = failed
     ? `<strong class="fail">${failed} of ${results.length} checks failed</strong>`

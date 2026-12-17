@@ -119,7 +119,7 @@
     {
       "id": "560bcf92-1d23-423f-99b1-699e3f50c297",
       "name": "Type 1 Labels (qr code)",
-      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH0,0\n^CI28\n^FO115,35^A0N,25^FDName: ${NAME}^FS\n^FO115,100^A0N,25^FDDate: ${DATE}^FS\n^FO20,25^BY2,3,10^BQN,2,4^FDLA,${BARCODE}^FS",
+      "zpl": "^FX PRINT Studio designer ^FS\n^MTT^MUD,300,300\n^PR2\n^MD30\n^PW300\n^LH0,0\n^CI28\n^FO115,54^A0N,25^FDName: ${NAME}^FS\n^FO115,83^A0N,25^FDDate: ${DATE}^FS\n^FO20,11^BY2,3,10^BQN,2,4^FDLA,${BATCH_ID}^FS\n^FO19,113^A0N,16^FB85,2,0,C^FH_^FD${BATCH_ID}^FS",
       "labelWidth": 1,
       "labelHeight": 0.5,
       "labelDpmm": 12,
@@ -133,7 +133,7 @@
             "id": "e0",
             "type": "text",
             "x": 115,
-            "y": 35,
+            "y": 54,
             "rot": "N",
             "data": "Name: ${NAME}",
             "size": 25,
@@ -148,7 +148,7 @@
             "id": "e1",
             "type": "text",
             "x": 115,
-            "y": 100,
+            "y": 83,
             "rot": "N",
             "data": "Date: ${DATE}",
             "size": 25,
@@ -163,14 +163,29 @@
             "id": "e2",
             "type": "qr",
             "x": 20,
-            "y": 35,
+            "y": 21,
             "rot": "N",
-            "data": "${BARCODE}",
+            "data": "${BATCH_ID}",
             "size": 4,
             "height": 50,
             "block": 0,
             "lines": 2,
             "align": "L",
+            "font": "0",
+            "gs1": ""
+          },
+          {
+            "id": "e3",
+            "type": "text",
+            "x": 19,
+            "y": 113,
+            "rot": "N",
+            "data": "${BATCH_ID}",
+            "size": 16,
+            "height": 50,
+            "block": 85,
+            "lines": 2,
+            "align": "C",
             "font": "0",
             "gs1": ""
           }
@@ -447,7 +462,9 @@
             "sym": "star"
           }
         ],
-        "samples": {}
+        "samples": {
+          "BARCODE": "12345671234565"
+        }
       }
     },
     {
@@ -866,7 +883,7 @@
     }
   ],
   "lastUsed": {
-    "template": "6a5a4362-bc7d-4c34-add5-d4210f3c007b",
+    "template": "560bcf92-1d23-423f-99b1-699e3f50c297",
     "mode": "batch",
     "paste": null,
     "single": {
@@ -919,7 +936,7 @@
         {
           "token": "BARCODE",
           "kind": "static",
-          "value": "1234567",
+          "value": "12345671234565",
           "date": "",
           "start": 1,
           "digits": 1,
@@ -969,12 +986,12 @@
         },
         {
           "token": "BATCH_ID",
-          "kind": "static",
-          "value": "1234abcd",
+          "kind": "counter",
+          "value": "",
           "date": "",
           "start": 1,
-          "digits": 1,
-          "prefix": ""
+          "digits": 3,
+          "prefix": "#"
         },
         {
           "token": "NAME",
@@ -988,11 +1005,11 @@
         {
           "token": "BARCODE",
           "kind": "counter",
-          "value": "e",
+          "value": "",
           "date": "",
           "start": 1,
-          "digits": "2",
-          "prefix": "ID #"
+          "digits": 2,
+          "prefix": "ID#"
         }
       ]
     },
@@ -1007,7 +1024,7 @@
         "template": "6a5a4362-bc7d-4c34-add5-d4210f3c007b"
       },
       "batch": {
-        "template": "6a5a4362-bc7d-4c34-add5-d4210f3c007b"
+        "template": "560bcf92-1d23-423f-99b1-699e3f50c297"
       },
       "bundle": {
         "template": "6a5a4362-bc7d-4c34-add5-d4210f3c007b"

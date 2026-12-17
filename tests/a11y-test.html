@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PRINT Studio readability test</title>
+<style>body{font:14px system-ui;margin:1rem}.pass{color:#15803d}.fail{color:#b91c1c;font-weight:600}iframe{width:1200px;height:800px}</style></head>
+<body><p id="sum">Running…</p><ul id="out"></ul><iframe id="f"></iframe>
+<script>
+// Every view: text contrast of at least 4.5:1 (3:1 for large text) and a name for every field and button.
+// Not checked: the orange of FLUICS RAPID LABEL (brand colour, 3.4:1 to 3.7:1).
+// Clears the stored state of this address: serve it on a spare port only.
+let pass = 0, fail = 0;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const check = (name, ok, info = '') => { ok ? pass++ : fail++; const li = document.createElement('li'); li.className = ok ? 'pass' : 'fail'; li.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (ok || !info ? '' : ': ' + info); document.getElementById('out').append(li); };
+const rgba = c => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] ?? 1]; };
+const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+function ground(w, el) {
+  const stack = []; for (let e = el; e; e = e.parentElement) { const s = w.getComputedStyle(e); if (s.backgroundImage !== 'none') return null; const c = rgba(s.backgroundColor); if (c[3]) stack.push(c); if (c[3] === 1) break; }
+  return stack.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]);
+}
+const seen = (w, el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 1 && !el.closest('svg, :disabled, [aria-hidden="true"], datalist, option, .opacity-40, [class*="E35625"]');
+const where = el => `<${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} ${String(el.getAttribute('class') || '').slice(0, 60)}>`;
+function lowContrast(w) {
+  const bad = new Map();
+  const test = (el, color, text, size, bold) => { const bg = ground(w, el); if (!bg) return; const r = ratio(over(rgba(color), bg), bg), min = size >= 24 || (size >= 18.6 && bold) ? 3 : 4.5; if (r < min) bad.set(where(el), `${where(el)} "${text.trim().slice(0, 24)}" ${r.toFixed(2)}`); };
+  for (const el of w.document.body.querySelectorAll('*')) {
+    if (!seen(w, el)) continue;
+    const s = w.getComputedStyle(el), text = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('').trim() || (el.matches('input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]), textarea') ? el.value : '');
+    if (text) test(el, s.color, text, parseFloat(s.fontSize), s.fontWeight >= 600);
+    if (el.placeholder && !el.value) test(el, w.getComputedStyle(el, '::placeholder').color, el.placeholder, parseFloat(s.fontSize), false);
+  }
+  return [...bad.values()];
+}
+function unnamed(w) {
+  const name = el => el.getAttribute('aria-label')?.trim() || (el.getAttribute('aria-labelledby') || '').split(/\s+/).map(i => i && w.document.getElementById(i)?.textContent.trim()).filter(Boolean).join(' ')
+    || [...el.labels || []].map(l => l.textContent.trim()).join('') || el.title?.trim() || (el.tagName === 'BUTTON' ? el.textContent.replace(/[×✕]/g, '').trim() || el.querySelector('img[alt]:not([alt=""])')?.alt : '');
+  return [...w.document.querySelectorAll('input:not([type=hidden]), select, textarea, button, [contenteditable=true]')].filter(el => el.checkVisibility() && !el.closest('[aria-hidden="true"]') && !name(el)).map(el => where(el) + (el.placeholder ? ` "${el.placeholder}"` : ''));
+}
+(async () => {
+  localStorage.clear(); localStorage.setItem('lr_tour', '{"seen":true}');
+  const f = document.getElementById('f'); await new Promise(r => { f.onload = r; f.src = '../index.html?a11y=' + Date.now(); }); await wait(600);
+  const w = f.contentWindow, $ = id => w.document.getElementById(id);
+  w.eval('S.notes = ""');
+  const view = async (name, go) => { try { await go(); } catch (e) { check(name + ' opens', false, e.message); return; } await wait(300);
+    const c = lowContrast(w), n = unnamed(w); check(`${name}: text is readable`, !c.length, c.join(' | ')); check(`${name}: every field has a name`, !n.length, n.join(' | ')); };
+  for (const m of ['single', 'batch', 'paste', 'bundle']) await view('Mode ' + m, () => w.setPrintMode(m));
+  await view('Table Print with a table', async () => { w.setPrintMode('paste'); w.eval("S.lastUsed.paste = { headers: ['NAME', 'BATCH_ID'], rows: [['A', '1'], ['B', '2']], mapping: [null, null], hasHeader: true, source: 'x' }"); w.save(); await new Promise(r => { f.onload = r; w.location.reload(); }); await wait(600); w.setPrintMode('paste'); });
+  await view('Single Print with a design', () => { w.setPrintMode('single'); const t = w.eval('S.templates')[0]; $('template-select').value = t.id; w.onTemplateSelect(); });
+  for (const type of ['text', 'qr', 'line', 'box', 'ghs']) if (w.eval(`dz?.elements.some(e => e.type === '${type}')`)) await view('Designer with ' + type, () => w.eval(`dzSelectIds([dz.elements.find(e => e.type === '${type}').id]); renderDzCanvas(); renderDzProps()`));
+  await view('Label sizes', () => w.openLabelGallery()); w.closeLabelGallery();
+  for (const s of ['connect', 'general', 'templates', 'audit', 'notes']) await view('Settings ' + s, () => w.openSettings(s));
+  await view('Network printer and devices found', () => { w.eval("S.lanPrinters = [{ id: 'lan-x', ip: '10.1.2.3' }]; lanFound = [{ ip: '10.1.2.3', godex: true }, { ip: '10.1.2.4', godex: false }]"); w.lanRefresh(); w.openSettings('connect'); });
+  w.closeSettings(); await view('User manual', () => w.openHelp()); w.closeHelp();
+  localStorage.clear();
+  document.getElementById('sum').textContent = fail ? `${fail} of ${pass + fail} checks FAILED` : `All ${pass} checks passed`;
+})().catch(e => { document.getElementById('sum').textContent = 'Test stopped: ' + e.message; });
+</script></body></html>

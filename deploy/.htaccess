@@ -1,2 +1,13 @@
 # PRINT Studio moved from PRINTStudio.html to index.html (2026-12-04)
 Redirect 301 /print/PRINTStudio.html https://studio.fluics.com/print/index.html
+
+# Security headers for PRINT Studio (2026-12-17). Upload together with the matching index.html.
+# The app uses inline code (onclick, one file), so 'unsafe-inline' is needed; code from other servers is limited to the three libraries.
+# "http:" in connect-src and img-src is for printers in the local network: their addresses cannot be listed, so requests are not limited.
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@zxing/library@0.19.1/ https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/ https://cdn.jsdelivr.net/npm/bwip-js@4.11.4/ https://cdn.sheetjs.com/xlsx-0.20.3/; style-src 'self' 'unsafe-inline' https://fonts.bunny.net; font-src 'self' data: https://fonts.bunny.net; img-src 'self' data: blob: https://fluics.com http:; connect-src 'self' data: blob: https://print-api.fluics.com https://api.labelary.com https://fluics.com http:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(self), usb=(self), microphone=(), geolocation=(), payment=()"
+  Header always set Strict-Transport-Security "max-age=2592000"
+</IfModule>

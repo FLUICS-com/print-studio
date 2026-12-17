@@ -12,7 +12,7 @@
 </head>
 <body>
 <h1>PRINT Studio features test</h1>
-<p>Print range, inline template editor with Clone, and remembered column assignments in Paste to Print.
+<p>Print range, inline template editor with Clone, and remembered column assignments in Table Print.
 Mocked print API, no network. Serve the repository root on a spare port (<code>python3 -m http.server 8770</code>)
 and open <code>/tests/features-test.html</code>; the test overwrites this origin's <code>lr_state</code>.</p>
 <ol id="out"></ol>
@@ -47,7 +47,7 @@ const clickHandler = (name, nth = 0) => {
 };
 
 (async () => {
-  localStorage.removeItem('lr_state');
+  localStorage.removeItem('lr_state'); localStorage.removeItem('lr_print_counts');
   localStorage.removeItem('lr_tour');
   await loadApp(); await wait(300);
   w.askConfirm = async () => true;
@@ -78,7 +78,7 @@ const clickHandler = (name, nth = 0) => {
   check('first visit: the guided tour is offered', !!w.document.querySelector('#tour-card.tour-center'));
   check('the header has a yellow Tour button while the tour is not finished', /Tour/.test(w.document.getElementById('tour-btn')?.textContent) && w.document.getElementById('tour-btn').classList.contains('bg-[#fffbe0]'));
   w.document.getElementById('tour-btn').click(); await wait(400);
-  check('tour: step 1 rings all four modes and says what each is for', w.eval('TOUR_STEPS')[0].el() === w.document.querySelector('nav[aria-label="Print mode"]') && ['Paste to Print', 'Batch Print', 'Label Bundles'].every(m => w.document.getElementById('tour-card').textContent.includes(m)));
+  check('tour: step 1 rings all four modes and says what each is for', w.eval('TOUR_STEPS')[0].el() === w.document.querySelector('nav[aria-label="Print mode"]') && ['Table Print', 'Batch Print', 'Label Bundles'].every(m => w.document.getElementById('tour-card').textContent.includes(m)));
   check('tour: step 1 asks to click Single Print and waits', w.document.getElementById('tour-title').textContent === 'Pick how you print' && w.document.getElementById('tour-ring').style.display !== 'none' && !w.document.querySelector('#tour-card .btn-primary'));
   w.tourNext(); await wait(400);
   check('tour: Start a label waits for the user (no Next button)', w.document.getElementById('tour-title').textContent === 'Start a label' && !w.document.querySelector('#tour-card .btn-primary'));
@@ -96,7 +96,7 @@ const clickHandler = (name, nth = 0) => {
   check('mode hint: shown the first time only', hintShown && !w.document.getElementById('tour-hint'));
   w.setPrintMode('single'); await wait(50);
 
-  // ── Paste to Print: manual column choices survive reload and new data ──────
+  // ── Table Print: manual column choices survive reload and new data ──────
   w.setPrintMode('paste'); await wait(100);
   await paste('Reagenz\tGefaess\tNotiz\nA\t1\tx\nB\t2\ty');
   check('unknown headers are not auto-mapped', mapping() === '[null,null,null]', mapping());
@@ -167,7 +167,43 @@ const clickHandler = (name, nth = 0) => {
   check('the original is not written to exports', exps.every(e => !('raw' in (e.lastUsed.paste || {}))));
   w.clearPaste(); await wait(50);
   check('Remove data removes the original too', $('paste-original-btn').classList.contains('hidden') && $('paste-original').classList.contains('hidden'));
-  w.askText = async () => '2'; w.createManualTable(); await wait(50);
+  { const shown = id => $(id).getClientRects().length > 0, btn = id => $(id).click();
+    check('menu order: Single, Batch, Table, Label Bundles', [...w.document.querySelectorAll('.mode-card')].map(b => b.id).join() === 'tab-single,tab-batch,tab-paste,tab-bundle' && /Table Print/.test($('tab-paste').textContent));
+    check('three equal tiles, paste field and header choice hidden', ['table-fill', 'table-paste', 'table-upload'].every(shown) && new Set([...w.document.querySelectorAll('.table-tile')].map(b => b.offsetHeight)).size === 1 && !shown('paste-input') && !shown('paste-header-row'));
+    btn('table-paste'); check('the paste tile opens the text field', shown('paste-input') && $('table-paste').getAttribute('aria-expanded') === 'true');
+    btn('table-paste'); check('and closes it', !shown('paste-input'));
+    const clip = (type, text, files = []) => { const d = new w.DataTransfer(); if (text) d.setData('text/plain', text); files.forEach(f => d.items.add(f)); return type === 'paste' ? new w.ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d }) : new w.DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d }); };
+    $('table-fill').dispatchEvent(clip('paste', 'Name\tType\nA\tblood\nB\tserum')); await wait(60);
+    check('pasting anywhere on the page loads the cells', S().lastUsed.paste.rows.length === 2 && S().lastUsed.paste.source === 'Clipboard' && shown('paste-header-row'), JSON.stringify(S().lastUsed.paste));
+    w.document.body.dispatchEvent(clip('paste', 'X\nY')); await wait(40); check('a second paste does not replace a loaded table', S().lastUsed.paste.rows.length === 2);
+    w.clearPaste(); await wait(60);
+    $('table-fill').dispatchEvent(clip('drop', '', [new w.File(['Name;Type\nC;urine\n'], 'd.csv', { type: 'text/csv' })])); await wait(200);
+    check('a dropped file is read, anywhere on the box', S().lastUsed.paste.source === 'd.csv' && S().lastUsed.paste.rows.length === 1);
+    w.clearPaste(); await wait(60);
+    $('table-upload').dispatchEvent(clip('drop', '', [new w.File(['x'], 'a.pdf', { type: 'application/pdf' })])); await wait(60);
+    check('another file type is refused with a message', /Only \.xlsx/.test($('paste-source-status').textContent) && shown('table-fill')); }
+  { let tableAsked = 0; const yesAsk = w.askConfirm; w.askText = async () => { tableAsked++; return '2'; }; $('table-fill').click(); await wait(60);
+  check('Fill in a table opens five rows without a question, no header choice', !tableAsked && S().lastUsed.paste.rows.length === 5 && $('paste-header-row').classList.contains('hidden'));
+  const enter = async (ri, ci) => { $(`pcell-${ri}-${ci}`).dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(80); };
+  await enter(4, 1); const same = S().lastUsed.paste.rows.length; w.setPasteCell(4, 1, 'x'); await enter(4, 1);
+  check('Enter in the last filled row adds a row and stays in the column', same === 5 && S().lastUsed.paste.rows.length === 6 && w.document.activeElement?.id === 'pcell-5-1', w.document.activeElement?.id);
+  w.setPasteCell(4, 1, ''); w.askConfirm = async () => { tableAsked++; return true; };
+  w.clearPaste(); await wait(60); check('an empty table is removed without a question', !tableAsked && !$('paste-source-input').classList.contains('hidden')); w.askConfirm = yesAsk;
+  }
+  { w.setPrintMode('batch'); await wait(80);
+    const names = [...w.document.querySelectorAll('#batch-pane .field-token, #batch-fields .field-token')].map(e => e.textContent.trim()), heads = [...w.document.querySelectorAll('#preview-head-row th')].slice(1).map(e => e.textContent.trim());
+    check('Batch Print: fields and table use the names exactly as in the code', names.length > 1 && heads.length > 1 && heads.every(h => names.includes(h)) && names.join() === w.templateTokens(w.currentTemplate()).join(), names.join() + ' | ' + heads.join());
+    w.setPrintMode('paste'); await wait(80); }
+  w.createManualTable(); await wait(50);
+  { const yesAll = w.askConfirm, opts = [...w.document.querySelector('.map-select').options].slice(1);
+    check('the column lists show names, the code on hover', opts.length > 1 && opts.every(o => !o.textContent.includes('${') && o.textContent === o.value && o.title === '${' + o.value + '}'), opts.map(o => o.textContent).join());
+    w.deletePasteColumn && (w.askConfirm = async () => true); await w.deletePasteColumn(0); await wait(60);
+    const sum = $('paste-mapping-summary').textContent;
+    check('a missing column is named without code', /No column yet, printed empty:\s*\+ \w/.test(sum) && !sum.includes('${'), sum);
+    w.clearPaste(); await wait(60); const chips = $('tmpl-tokens').textContent;
+    check('Fields to fill in shows names', /Fields to fill in \$\{…\}/.test(chips) && !/\$\{\w/.test(chips), chips);
+    w.createManualTable(); await wait(50); w.askConfirm = yesAll; }
+  check('an own table uses the same names', S().lastUsed.paste.headers.join() === S().lastUsed.paste.mapping.join(), S().lastUsed.paste.headers.join());
   check('manual entry has no original to show', $('paste-original-btn').classList.contains('hidden'));
   w.clearPaste(); await wait(50);
 
@@ -222,10 +258,20 @@ const clickHandler = (name, nth = 0) => {
     const mine = w.templateTokens(w.currentTemplate());
     check('column dropdown offers only the placeholders of the selected template', offered.length === mine.length && offered.every(t => mine.includes(t)) && w.allTemplateTokens().length > mine.length);
     d.innerHTML = w.pasteMappingOptions('NOT_HERE_XYZ');
-    check('Paste to Print has no Copies target', !/Copies/.test(w.pasteMappingOptions('')));
+    check('Table Print has no Copies target', !/Copies/.test(w.pasteMappingOptions('')));
     check('a choice outside the template is not offered unless already set', !/NOT_HERE_XYZ/.test(w.pasteMappingOptions('')) ); }
   w.setPrintMode('batch'); await wait(120);
-  check('the template bar lists the placeholders the template expects', w.templateTokens(w.currentTemplate()).every(t => $('tmpl-tokens').textContent.includes('${' + t + '}')) && !$('tmpl-tokens').classList.contains('hidden'));
+  check('Batch Print: no list of placeholders above the rows, one row each', $('tmpl-tokens').classList.contains('hidden') && w.templateTokens(w.currentTemplate()).length === $('batch-rows').children.length && $('batch-count-box').closest('#print-box') && !$('batch-count-box').classList.contains('hidden'));
+  { const link = $('tmpl-edit-link'), back = S().lastUsed.mode, ids = S().templates.map(x => x.id), single = S().lastUsed.byMode?.single?.template;
+    for (const m of ['batch', 'paste', 'bundle']) { w.setPrintMode(m); await wait(80); check(`${m}: the design has a link to the designer`, link.getClientRects().length > 0); }
+    w.setPrintMode('batch'); await wait(80); const sel = $('template-select'), was = sel.value, other = ids.find(x => x !== was && x !== single) || was;
+    sel.value = other; w.onTemplateSelect(); await wait(80); link.click(); await wait(250);
+    check('the link opens that design in the designer', S().lastUsed.mode === 'single' && sel.value === other && $('print-editor').children.length > 0 && link.getClientRects().length === 0, S().lastUsed.mode + ' ' + sel.value);
+    w.setPrintMode('batch'); await wait(80); check('Batch Print keeps its design', sel.value === other);
+    sel.value = was; w.onTemplateSelect(); await wait(80); }
+  { const P = w.pasteState(), keep = JSON.stringify(P); P.headers = []; w.setPrintMode('paste'); await wait(120);
+    check('Table Print lists the placeholders the design expects until a table is loaded', w.templateTokens(w.currentTemplate()).every(t => $('tmpl-tokens').textContent.includes(t)) && !$('tmpl-tokens').classList.contains('hidden'));
+    P.headers = ['A']; P.mapping = [null]; P.rows = [['x']]; w.renderPastePane(); check('with a table the list is gone', $('tmpl-tokens').classList.contains('hidden')); Object.assign(P, JSON.parse(keep)); }
   w.setPrintMode('single'); await wait(120);
   check('Single Print shows no Expects line (its rows list them)', $('tmpl-tokens').classList.contains('hidden'));
   { const P = w.pasteState(); P.headers = ['A']; P.mapping = [null]; P.rows = [['x'], [''], ['y']]; w.renderPastePane(); await wait(80);
@@ -440,7 +486,356 @@ const clickHandler = (name, nth = 0) => {
     dev.claimInterface = async () => { throw Object.assign(new Error('Unable to claim interface.'), { name: 'NetworkError' }); };
     await w.printLabels(); await wait(200);
     check('a printer held by the system driver gives a clear message', /in use by this computer's own printer driver/.test($('print-status').textContent) && /No label was printed/.test($('print-status').textContent));
-    delete w.navigator.usb; }
+    delete w.navigator.usb; w.eval('usbPrinters = []'); }
+
+  { w.setPrintMode('single'); const s = $('template-select'); s.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = s.getBoundingClientRect(), hit = w.document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), face = w.document.querySelector('.tmpl-pick-face');
+    check('Load Saved Design is a button that opens the list of designs directly', /Load Saved Design/.test(face.textContent) && face.offsetWidth > 0 && hit === s && Math.abs(r.width - face.offsetWidth) < 3 && s.options.length > 1);
+    { const was = s.value; s.value = 'manage'; w.onTemplateSelect(); const open = !$('settings-modal').classList.contains('hidden') && !$('section-templates').classList.contains('hidden'); w.closeSettings(); await wait(100);
+      check('Manage saved designs in the list opens the settings and keeps the design', open && $('template-select').value === was); }
+    check('name and Save sit in the designer; Placeholders box only with placeholders, apart from Print', !!$('dz-save').closest('#print-design') && $('single-vars').classList.contains('hidden') === !$('single-rows').children.length && !$('print-box').contains($('single-rows')));
+    w.setPrintMode('paste'); check('the other modes show the chosen design in the list', !face.offsetWidth && w.getComputedStyle(s).opacity === '1'); w.setPrintMode('single'); }
+
+  // Fingers on the canvas: a corner is taken from nearby, two fingers size the selected element.
+  { w.setPrintMode('single'); const keepDz = JSON.stringify(w.eval('dz')); w.dzAdd('box'); await wait(50);
+    const d = w.eval('dz'), e = d.elements.at(-1); e.x = 60; e.y = 40; e.w = 90; e.h = 60; w.dzSelectIds([e.id]); w.renderDz();
+    const svg = $('dz-svg'); svg.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const at = (x, y) => { const m = (svg.querySelector('[data-dz-turn]') || svg).getScreenCTM(), p = new w.DOMPoint(x, y).matrixTransform(m); return [p.x, p.y]; };
+    const T = (type, id, [x, y], el = w.document) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerType: 'touch', pointerId: id, isPrimary: id === 21, clientX: x, clientY: y }));
+    const hit = p => w.document.elementFromPoint(...p) || svg;
+    const se = at(150, 100), near = [se[0] + 18, se[1] + 14];
+    T('pointerdown', 21, near, hit(near)); T('pointermove', 21, [near[0] + 30, near[1] + 20]); T('pointerup', 21, [near[0] + 30, near[1] + 20]);
+    check('a finger 23 pixels off a corner still resizes, the opposite corner stays', e.w > 90 && e.h > 60 && e.x === 60 && e.y === 40);
+    check('with fingers the handles are round dots of 18 pixels', Math.abs(svg.querySelector('[data-dz-size]').getBoundingClientRect().width - 18) <= 3 && +svg.querySelector('[data-dz-size]').getAttribute('rx') > 0);
+    e.w = 90; e.h = 60; w.renderDzCanvas(); const mid = at(105, 70);
+    T('pointerdown', 21, mid, hit(mid)); T('pointermove', 21, [mid[0] + 20, mid[1]]); T('pointerup', 21, [mid[0] + 20, mid[1]]);
+    check('a finger in the middle moves the element', e.w === 90 && e.h === 60 && e.x > 60);
+    e.x = 60; e.y = 40; w.renderDzCanvas(); const undo = w.eval('dzUndoStack.length'), a = at(20, 120), b = [a[0] + 100, a[1]];
+    T('pointerdown', 21, a, hit(a)); T('pointerdown', 22, b, hit(b)); T('pointermove', 21, [a[0] - 50, a[1]]); T('pointermove', 22, [b[0] + 50, b[1]]);
+    T('pointerup', 22, b); T('pointermove', 21, a); T('pointerup', 21, a);
+    check('two fingers beside the element double it around its middle, as one undo step', w.eval('dzSel') === e.id && e.w === 180 && e.h === 120 && e.x === 15 && e.y === 10 && w.eval('dzUndoStack.length') === undo + 1 && w.eval('dzDrag') === null && w.eval('dzFingers.size') === 0);
+    Object.assign(e, { x: 60, y: 40, w: 6, h: 6 }); w.renderDzCanvas(); const tiny = at(63, 43);
+    T('pointerdown', 21, tiny, hit(tiny)); T('pointermove', 21, [tiny[0] + 20, tiny[1]]); T('pointerup', 21, [tiny[0] + 20, tiny[1]]);
+    check('a tiny element can still be moved from its middle', e.w === 6 && e.x > 60);
+    svg.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1, clientX: a[0], clientY: a[1] })); w.document.dispatchEvent(new w.PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+    w.dzSelectIds([e.id]); w.renderDzCanvas(); check('with the mouse the small square corners are back', !svg.querySelector('[data-dz-size]').getAttribute('rx'));
+    w.__keep = JSON.parse(keepDz); w.eval('dz = window.__keep; dzTouch = null'); w.dzSelectIds([]); w.dzChanged(); w.renderDz(); }
+
+  // Undo and Redo, the arrows of the corners on a turned label, and dragging without writing the ZPL on every move.
+  { w.setPrintMode('single'); const keepDz = JSON.stringify(w.eval('dz')); w.dzAdd('box'); await wait(50);
+    const now = () => w.eval('dz'), key = (k, o = {}) => $('dz-svg').dispatchEvent(new w.KeyboardEvent('keydown', { key: k, ctrlKey: true, bubbles: true, cancelable: true, ...o }));
+    const btn = k => w.document.querySelector(`[data-dz-hist="${k}"]`), id = now().elements.at(-1).id, el = () => now().elements.find(e => e.id === id);
+    Object.assign(el(), { x: 60, y: 40, w: 90, h: 60 }); w.dzSelectIds([id]); w.dzChanged(); w.renderDz();
+    w.dzSetLen('x', 80); w.dzSetLen('x', 100);
+    check('after a change Undo is offered, Redo is not', !btn('undo').disabled && btn('redo').disabled);
+    btn('undo').click(); check('Undo takes one change back and offers Redo', el().x === 80 && !btn('redo').disabled, 'x ' + el().x);
+    btn('redo').click(); check('Redo brings it back', el().x === 100 && btn('redo').disabled, 'x ' + el().x);
+    $('dz-svg').focus(); key('z'); key('z'); check('Ctrl+Z works twice in a row', el().x === 60, 'x ' + el().x);
+    key('y'); key('Z', { shiftKey: true }); check('Ctrl+Y and Ctrl+Shift+Z redo', el().x === 100 && $('m-tzpl').value === w.designZpl(now()), 'x ' + el().x);
+    key('z'); w.dzSetLen('x', 70); check('a new change ends Redo', btn('redo').disabled && el().x === 70);
+    const cursor = c => w.document.querySelector(`[data-dz-size="${c}"]`).style.cursor;
+    w.eval('delete dz.turn'); w.renderDzCanvas(); const up = [cursor('nw'), cursor('ne')].join();
+    const turned = ['1', '2'].map(v => { now().turn = v; w.renderDzCanvas(); return [cursor('nw'), cursor('ne')].join(); });
+    check('the arrows on the corners follow a turned label', up === 'nwse-resize,nesw-resize' && turned.every(x => x === 'nesw-resize,nwse-resize'), up + ' / ' + turned);
+    w.eval('delete dz.turn'); w.renderDz();
+    $('dz-svg').scrollIntoView({ block: 'center', behavior: 'instant' });
+    const g = w.document.querySelector(`[data-dz-el="${id}"]`), b = g.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, zpl = $('m-tzpl').value, was = el().x;
+    const P = (type, target, px) => target.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', pointerId: 1, clientX: px, clientY: y }));
+    P('pointerdown', g, x); P('pointermove', w.document, x + 10); P('pointermove', w.document, x + 20);
+    const mid = $('m-tzpl').value === zpl && el().x > was;
+    P('pointerup', w.document, x + 20); check('the ZPL is written when a dragged element is let go', mid && $('m-tzpl').value !== zpl && $('m-tzpl').value === w.designZpl(now()));
+    w.__keep = JSON.parse(keepDz); w.eval('dz = window.__keep; dzTouch = null; dzUndoStack = []; dzRedoStack = []'); w.dzSelectIds([]); w.dzChanged(); w.renderDz(); }
+
+  // Unit of length: label sizes in mm or inch, the fields of an element always in printer dots.
+  { const keepUnit = S().settings.unit, field = k => +$('dz-p-' + k).value, shown = () => { const r = w.document.querySelector('#dz-svg [data-dz-el="' + w.eval('dzSel') + '"] > rect:last-child').getBoundingClientRect(), o = w.document.querySelector('#dz-svg .dz-surround').nextElementSibling.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, o.width]; };
+    w.closeSettings?.(); w.setPrintMode('single'); await wait(100);
+    w.onUnitChange('mm');
+    $('template-select').value = S().templates[0].id; w.onTemplateSelect(); await wait(200);
+    const d = w.eval('dz'); w.dzAdd('box'); const b = d.elements.at(-1); w.dzSelectIds([b.id]); w.renderDzCanvas(); w.renderDzProps();
+    const set = (k, v) => { const f = $('dz-p-' + k); f.value = v; f.dispatchEvent(new w.Event('input', { bubbles: true })); };
+    set('x', '30'); set('y', '15'); set('w', '60');
+    check('the fields of an element are in printer dots', b.x === 30 && b.y === 15 && b.w === 60 && /X \(dots\)/.test($('dz-props').textContent) && !/\((mm|in)\)/.test($('dz-props').textContent));
+    check('the canvas has its grey surround and no ruler', !!w.document.querySelector('#dz-svg .dz-surround[fill="#e7e5e4"]') && !w.document.querySelector('#dz-ruler'));
+    const before = JSON.stringify(d.elements), size = [d.w, d.h].join();
+    w.onUnitChange('in'); await wait(50);
+    check('switching to inch changes the label size, not the element fields or the design', field('x') === 30 && /X \(dots\)/.test($('dz-props').textContent) && JSON.stringify(w.eval('dz').elements) === before && [w.eval('dz').w, w.eval('dz').h].join() === size && Math.abs(+$('m-tlbl-width').value - d.w / 300) < 0.002);
+    w.onUnitChange('mm');
+    const g = S().templates.find(x => x.design?.turn);
+    if (g) { $('template-select').value = g.id; w.onTemplateSelect(); await wait(200); w.dzAdd('box'); const e = w.eval('dz').elements.at(-1); w.dzSelectIds([e.id]); w.renderDzCanvas(); w.renderDzProps();
+      set('x', '120'); set('y', '60'); const [l, top, wide] = shown(), dd = w.eval('dz'), k = wide / dd.h;
+      check('on a turned label X and Y are measured as shown', Math.abs(l / k - 120) < 4 && Math.abs(top / k - 60) < 4, `${(l / k).toFixed(2)}, ${(top / k).toFixed(2)} dots`); }
+    { $('template-select').value = S().templates[0].id; w.onTemplateSelect(); await wait(200); const save = () => $('dz-save').classList.contains('btn-primary');
+      const clean = save(); w.dzAdd('text'); const x = w.eval('dz').elements.at(-1); w.dzSelectIds([x.id]); w.renderDzProps();
+      check('Update design is yellow only with changes to save', !clean && save());
+      const f = $('dz-p-block'), none = !$('dz-p-lines'); f.value = '10'; f.dispatchEvent(new w.Event('input', { bubbles: true })); f.dispatchEvent(new w.Event('change', { bubbles: true }));
+      check('Max. lines shows only for a text block', none && x.block > 0 && !!$('dz-p-lines')); }
+    w.onUnitChange(keepUnit); w.eval('tmplDirty = false'); }
+
+  // Labels taller than wide are shown turned without a question; wide again: upright, unless turned by hand.
+  { const keepMode = S().lastUsed.mode, od = w.openDialog; let asked = 0; w.openDialog = async () => { asked++; return false; };
+    w.setPrintMode('single'); await wait(150);
+    const ts = $('template-select'); ts.value = S().templates.find(t => /Type 1 /.test(t.name)).id; w.onTemplateSelect(); await wait(150);
+    const turn = () => w.eval('dz.turn || ""'); w.eval("dzPreset('own')");
+    w.eval("S.settings.unit === 'mm' ? dzOwn('h', 60) : dzOwn('h', 2.4)"); const tall = turn();
+    w.eval("S.settings.unit === 'mm' ? dzOwn('w', 100) : dzOwn('w', 4)"); const wide = turn();
+    check('a label taller than wide is shown turned without asking, wide again upright', tall === '1' && wide === '' && !asked, [tall, wide, asked].join());
+    w.eval("S.settings.unit === 'mm' ? dzOwn('w', 20) : dzOwn('w', 0.8)"); w.dzTurnView(); w.dzTurnView(); const back = turn();
+    w.eval("S.settings.unit === 'mm' ? dzOwn('h', 70) : dzOwn('h', 2.8)");
+    check('Rotate label view turns it back, and it stays upright', back === '' && turn() === '', back + turn());
+    w.eval("dzPreset('s25x13')"); if (!w.document.querySelector('.dz-turn')) await wait(100);
+    const btn = () => w.document.querySelector('.dz-turn'), tops = () => new Set(['.dz-size-sel', '.dz-turn', '.dz-undo', '.dz-view'].map(q => Math.round(w.document.querySelector(q).getBoundingClientRect().top)));
+    const before = turn(); btn().click(); check('Rotate label view is there for every size and turns a wide label too', !btn().disabled && turn() !== before, before + ' ' + turn());
+    check('size, rotate, undo and Visual / Code stand in one row', tops().size === 1, [...tops()].join());
+    w.eval('tmplDirty = false'); w.openDialog = od; w.setPrintMode(keepMode); await wait(150); }
+
+  // New label: every tile is one button, without links to ready designs; the tour finds the Type 1 tile.
+  { w.openLabelGallery(); const g = $('label-gallery'), tiles = [...g.querySelectorAll('.lg-tile')], t1 = w.eval('tourType1Tile()');
+    check('size tiles have no pre-filled links', tiles.length === 9 && !/pre-filled|empty label/i.test(g.textContent) && tiles.every(b => b.tagName === 'BUTTON' && b.parentElement.classList.contains('grid')), tiles.length);
+    check('the tour rings the Type 1 tile', t1?.parentElement.closest('#label-gallery') === g && /25\.4 × 12\.7/.test(t1.textContent) && /Type 1, 2, 3/.test(t1.textContent), t1?.textContent);
+    w.closeLabelGallery(); }
+
+  // Type 4 factory design: a valid GS1 barcode from the start, on the label and on the saved card.
+  { const d = w.eval('DEFAULTS'), t4 = d.templates.find(x => /^Type 4 /.test(x.name)), single = d.lastUsed.single.fields.find(f => f.token === 'BARCODE').value, svg = w.localLabelSvg(t4).svg;
+    check('Type 4 factory design starts with barcode 12345671234565, also on its card', single === '12345671234565' && t4.design.samples.BARCODE === single && svg.includes('(01)12345671234565') && !svg.includes('${BARCODE}'));
+    check('a placeholder without a sample value still shows as ${…} on the card', /\$\{NAME\}/.test(w.localLabelSvg(d.templates.find(x => /^Type 12 /.test(x.name))).svg)); }
+
+  // Toolbar: one Code button with a list, GHS first in the symbol palette.
+  { const keepMode = S().lastUsed.mode; w.setPrintMode('single'); await wait(150);
+    const ts = $('template-select'); ts.value = S().templates.find(t => /Type 1 /.test(t.name)).id; w.onTemplateSelect(); await wait(150);
+    const btn = m => w.document.querySelector(`#dz-box [data-dz-panel="${m}"]`), panel = () => w.document.querySelector('#dz-box #dz-panel'), types = () => w.eval('dz.elements.map(e => e.type).join()'), before = types();
+    btn('code').click(); await wait(60);
+    check('Code opens a panel with QR code, DataMatrix and Code 128', [...panel().querySelectorAll('[data-dz-add]')].map(b => b.dataset.dzAdd).join() === 'qr,dm,c128' && btn('code').getAttribute('aria-expanded') === 'true');
+    panel().querySelector('[data-dz-add="dm"]').click(); await wait(80);   // click detail 0: like Enter on the keyboard
+    check('a code is added and the panel stays open, as with the symbols', types() === before + ',dm' && !!panel(), types());
+    const fire = (type, el, x, y) => el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, button: type === 'pointermove' ? -1 : 0, clientX: x, clientY: y }));
+    $('dz-svg').scrollIntoView({ block: 'center' }); const b = panel().querySelector('[data-dz-add="c128"]'), q = b.getBoundingClientRect(), l = $('dz-svg').getBoundingClientRect();
+    fire('pointerdown', b, q.left + 5, q.top + 5); fire('pointermove', b, l.left + l.width / 2, l.top + l.height / 2);
+    fire('pointerup', $('dz-svg'), l.left + l.width / 2, l.top + l.height / 2); await wait(80);
+    check('a code can be dragged onto the label', types() === before + ',dm,c128' && !w.document.querySelector('.dz-tool-ghost'), types());
+    btn('add').click(); await wait(60);
+    check('Icon opens its panel instead, one at a time', w.document.querySelectorAll('#dz-box #dz-panel').length === 1 && !!panel().querySelector('[data-dz-sym]') && btn('code').getAttribute('aria-expanded') === 'false');
+    const heads = [...w.document.querySelectorAll('#dz-box .uppercase')].map(x => x.textContent), tiles = w.document.querySelectorAll('#dz-box [data-dz-sym], #dz-box [data-dz-add="ghs"]');
+    check('the GHS pictogram is the first symbol, in the top section', heads.length === 2 && /^GHS, ISO 7000/.test(heads[0]) && tiles[0].dataset.dzAdd === 'ghs', heads.join(' | '));
+    btn('add').click(); await wait(60); check('the same button closes the panel', !panel());
+    const stroke = async () => { const s = $('dz-svg'), z = s.getBoundingClientRect(), x = z.left + z.width / 2, y = z.top + z.height / 2; fire('pointerdown', s, x, y); fire('pointermove', s, x + 30, y + 10); fire('pointerup', s, x + 30, y + 10); await wait(60); };
+    const ring = m => btn(m).getAttribute('aria-expanded') === 'true', n0 = w.eval('dz.elements.length');
+    btn('code').click(); await wait(40); btn('draw').click(); await wait(60);
+    check('Draw opens the pen tools in the same panel, instead of the codes', w.document.querySelectorAll('#dz-box #dz-panel').length === 1 && ring('draw') && !ring('code') && [...panel().querySelectorAll('[data-onclick="dzDrawPen"]')].map(b => b.getAttribute('aria-label')).join() === 'Thin,Medium,Thick', panel().textContent.trim());
+    await stroke(); check('drawing keeps the panel open', ring('draw') && w.eval('dzDraw.strokes.length') === 1);
+    const arrow = k => w.document.querySelector(`[data-dz-hist="${k}"]`); arrow('undo').click(); await wait(40); const undone = w.eval('dzDraw.strokes.length'); arrow('redo').click(); await wait(40);
+    check('the undo and redo arrows of the toolbar work on the drawing', undone === 0 && w.eval('dzDraw.strokes.length') === 1);
+    btn('draw').click(); await wait(250);
+    check('Draw again closes the panel and keeps the drawing', !panel() && w.eval('dzDraw') === null && w.eval('dz.elements.length') === n0 + 1 && !!w.eval('dz.elements.at(-1).strokes'));
+    btn('draw').click(); await wait(40); await stroke(); btn('add').click(); await wait(250);
+    check('Icon while drawing keeps the drawing and opens the symbols', ring('add') && !ring('draw') && w.eval('dz.elements.length') === n0 + 2 && !!panel().querySelector('[data-dz-sym]'));
+    btn('draw').click(); await wait(40); panel().querySelector('button').click(); await wait(80);
+    check('× closes the pen tools; nothing drawn, nothing added', !panel() && w.eval('dz.elements.length') === n0 + 2);
+    // Own icons: a picture with a grey part and a wide empty border becomes a black icon.
+    btn('add').click(); await wait(60);
+    const tile = k => panel().querySelector(`[data-dz-sym="${k}"]`), bits = () => w.eval('dzSelected().bits');
+    for (const k of ['rabbit', 'horse', 'donkey', 'zebrafish', 'fruitfly', 'rat', 'frog', 'worm', 'cells', 'yeast', 'pizza', 'icecream', 'glass', 'cup', 'plasmid', 'dna', 'bacteria', 'virus', 'phage', 'leaf']) {
+      w.eval('dzSelected()'); await w.dzAddSymbol(k);
+      check('icon ' + k + ': has a name and prints as dots', !/sym\./.test(tile(k).title) && w.eval('dzSelected().sym') === k && /[1-9A-F]/.test(bits()), tile(k).title); }
+    await w.dzAddSymbol('noFrost');
+    check('the crossed-out snowflake is no longer offered, a saved design keeps it', !tile('noFrost') && !!tile('snowflake') && w.eval("sanitizeDesign(dz).elements.some(e => e.sym === 'noFrost')"));
+    { const group = k => panel().querySelector(`[data-dz-group="${k}"]`), shown = () => ['hourglass', 'mouse'].map(k => +!!tile(k)).join('');
+      group('iso').click(); await wait(40); const a = shown(), ex = group('iso').getAttribute('aria-expanded'); group('other').click(); await wait(40); const b = shown();
+      btn('add').click(); await wait(40); btn('add').click(); await wait(40); const c = shown();
+      group('iso').click(); await wait(40); group('other').click(); await wait(40);
+      check('a heading closes and opens its group of icons, remembered', [a, b, c, shown()].join() === '01,00,00,11' && ex === 'false' && w.loadState().settings.symClosed.length === 0, [a, b, c, shown(), ex].join()); }
+    const cv = w.document.createElement('canvas'); cv.width = 200; cv.height = 100; const cg = cv.getContext('2d');
+    cg.fillStyle = '#fff'; cg.fillRect(0, 0, 200, 100); cg.fillStyle = '#555'; cg.fillRect(60, 20, 80, 40); cg.fillStyle = '#ccc'; cg.fillRect(0, 80, 200, 20);
+    await w.dzUseImageFile(new w.File([await new Promise(r => cv.toBlob(r))], 'a.png', { type: 'image/png' }));
+    const realAsk = w.askText, realYes = w.askConfirm, icons = () => w.eval('S.ownIcons');
+    w.askText = async () => null; await w.dzSaveOwnIcon(); check('own icon cancelled: nothing is saved', icons().length === 0);
+    w.askText = async () => ' <i>Logo</i> '; await w.dzSaveOwnIcon();
+    const mine = icons()[0];
+    check('an image is saved as an own icon: border and light grey cut off', icons().length === 1 && mine.sw === 80 && mine.sh === 40 && mine.name === '<i>Logo</i>', JSON.stringify(mine).slice(0, 90));
+    check('the own icon stands in the palette, its name as text', !!tile('own:' + mine.code) && tile('own:' + mine.code).title === '<i>Logo</i>' && !panel().querySelector('i'));
+    w.dzSelectIds([]); await w.dzAddSymbol('own:' + mine.code);
+    check('the own icon goes onto the label as plain black', w.eval('dzSelected().size') === 50 && /^(F{12}C0)+$/.test(bits()), bits().slice(0, 40));
+    check('a design with it survives saving', w.eval('sanitizeDesign(dz).elements.at(-1).src === S.ownIcons[0].src'));
+    await w.dzSaveOwnIcon(); check('the same name replaces the icon', icons().length === 1);
+    check('imported icons: PNG pictures and plain values only', w.sanitizeOwnIcons([{ ...mine, x: 1 }, mine, { ...mine, code: 'IAAAA', src: 'https://x.test/a.png' }, { ...mine, code: '"><i>' }, { ...mine, code: 'IBBBB', sw: 1e6 }, null]).length === 1);
+    check('own icons are kept after a reload', JSON.parse(w.localStorage.getItem('lr_state')).ownIcons.length === 1 && w.loadState().ownIcons.length === 1);
+    w.askConfirm = async () => true; const had = w.eval('dz.elements.length'); await w.removeOwnIcon(mine.code);
+    check('× removes the own icon, the label keeps its copy', icons().length === 0 && !tile('own:' + mine.code) && w.eval('dz.elements.length') === had);
+    w.askText = realAsk; w.askConfirm = realYes; btn('add').click(); await wait(40);
+    // Free rotation of pictures, icons and drawings: round handle and angle field
+    { const sel = () => w.eval('dzSelected()'), mid = () => { const e = sel(), p = w.dzPlaced(e); return [e.x + p.w / 2, e.y + p.h / 2]; }, near = (a, b, t = 1.1) => Math.abs(a[0] - b[0]) <= t && Math.abs(a[1] - b[1]) <= t;
+      const knob = () => w.document.querySelector('#dz-svg [data-dz-size="turn"]'), field = () => w.document.getElementById('dz-p-angle');
+      const at = el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      const fire = (type, [x, y], o = {}) => (type === 'pointerdown' ? w.document.elementFromPoint(x, y) || w.document.getElementById('dz-svg') : w.document).dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, pointerType: 'mouse', ...o }));
+      const drag = async (deg, o) => {   // take the handle and go around the centre by deg as shown
+        knob().scrollIntoView({ block: 'center' }); await wait(60);
+        const k = at(knob()), box = w.document.querySelector(`[data-dz-el="${sel().id}"] > rect`), c = at(box), r = deg * Math.PI / 180, v = [k[0] - c[0], k[1] - c[1]];
+        fire('pointerdown', k); fire('pointermove', [c[0] + v[0] * Math.cos(r / 2) - v[1] * Math.sin(r / 2), c[1] + v[0] * Math.sin(r / 2) + v[1] * Math.cos(r / 2)], o);
+        fire('pointermove', [c[0] + v[0] * Math.cos(r) - v[1] * Math.sin(r), c[1] + v[0] * Math.sin(r) + v[1] * Math.cos(r)], o); await wait(60);
+        const seen = w.document.getElementById('dz-turn-angle')?.textContent; fire('pointerup', k, o); await wait(250); return seen; };
+      w.eval('delete dz.turn'); w.renderDz();
+      w.dzSelectIds([]); await w.dzAddSymbol('mouse'); sel().x = 60; sel().y = 50; w.dzChanged(); w.renderDzProps();
+      const c0 = mid(), seen = await drag(30);
+      check('the round handle turns an icon around its centre and shows the angle', sel().deg === 30 && sel().rot === 'N' && near(mid(), c0) && seen === '30°' && field().value === '30', [sel().deg, sel().rot, seen, field().value, mid(), c0].join());
+      check('the turned dots are made from the picture and written to the label', !!sel().turned && w.document.getElementById('m-tzpl').value.includes(w.eval('imgDots(dzSelected()).packed()')));
+      check('a turned icon survives saving', w.eval('(a => designZpl(sanitizeDesign(a)) === designZpl(a))(JSON.parse(JSON.stringify(dz)))'));
+      { const side = () => { const k = at(knob()), c = at(w.document.querySelector(`[data-dz-el="${sel().id}"] > rect`)); return Math.round(Math.atan2(k[0] - c[0], c[1] - k[1]) * 180 / Math.PI); }, s30 = side(), keep = [sel().x, sel().y];
+        await w.dzSetAngle(90); const s90 = side(); w.eval("dz.turn = '1'"); w.renderDz(); const turned = side() === w.dzAngle(sel()) % 360; w.eval('delete dz.turn'); w.renderDz();
+        sel().x = w.eval('dz.w') - w.dzPlaced(sel()).w; w.dzChanged(); const k = knob().getBoundingClientRect(), v = w.document.getElementById('dz-svg').getBoundingClientRect(), edge = side() === 90 && k.left < v.right + 40;
+        await w.dzSetAngle(30); [sel().x, sel().y] = keep; w.dzChanged(); w.renderDzProps();
+        check('the handle stays where the top points to, also at the label edge and on a turned view', Math.abs(s30 - 30) <= 1 && s90 === 90 && turned && edge, [s30, s90, turned, edge].join()); }
+      { const odd = []; for (const view of ['', '1', '2']) for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) for (let a = 0; a < 360; a += 30) {   // in every corner, in every view
+          w.eval(view ? `dz.turn = '${view}'` : 'delete dz.turn'); const e = sel(); w.dzTurnTo(e, a, 100, 60); const p = w.dzPlaced(e), m = 20; e.x = fx ? w.eval('dz.w') - m - p.w : m; e.y = fy ? w.eval('dz.h') - m - p.h : m; w.renderDzCanvas();
+          const g = w.document.querySelector('#dz-svg').getScreenCTM().a, h = w.dzTurner(e, p, g), c = [e.x + p.w / 2, e.y + p.h / 2], out = Math.max(Math.abs(h[0] - c[0]) - p.w / 2, Math.abs(h[1] - c[1]) - p.h / 2) * g;
+          const k = at(knob()), b = at(w.document.querySelector(`[data-dz-el="${e.id}"] > rect`)), shown = (Math.atan2(k[0] - b[0], b[1] - k[1]) * 180 / Math.PI + 360) % 360;
+          if (out < 8 || Math.abs((shown - a + 540) % 360 - 180) > 2) odd.push([view, fx, fy, a, Math.round(out), Math.round(shown)].join('/')); }
+        w.eval('delete dz.turn'); w.renderDz(); await w.dzSetAngle(30); [sel().x, sel().y] = [60, 50]; w.dzChanged(); w.renderDzProps();
+        check('the handle never jumps into the element, in any corner, angle and view', !odd.length, odd.slice(0, 6).join(' ')); }
+      const c0b = mid(); await drag(13); check('it holds at 45°', sel().deg === 45, sel().deg);
+      await drag(32, { shiftKey: true }); check('Shift turns in steps of 15°', sel().deg === 75, sel().deg);
+      const f = field(); f.value = '200'; f.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(200);
+      check('an angle can be typed in', sel().rot === 'I' && sel().deg === 20 && near(mid(), c0b, 2) && !w.document.querySelector('[data-dz-pick^="rot"]'), [sel().rot, sel().deg, mid()].join());
+      { const e = sel(), x = e.x; w.dzAlign('left'); const i = w.eval('imgDots(dzSelected()).ink()'); check('Align uses the printed dots, not the empty corners', i[0] > 0 && e.x + i[0] === w.eval('dz.margin'), [e.x, i].join()); e.x = x; w.dzChanged(); }
+      const wide = w.dzPlaced(sel()).w, was = sel().size; await w.dzImgSet('size', was + 20); check('a new width keeps the angle', sel().deg === 20 && w.dzPlaced(sel()).w > wide && !!sel().turned);
+      w.document.getElementById('dz-p-turn90').click(); await wait(200); check('+90° turns by a quarter', w.dzAngle(sel()) === 290 && field().value === '290', w.dzAngle(sel())); w.dzUndo(); await wait(60);
+      await w.dzSetAngle(90);
+      check('a 90° step makes it straight again', sel().rot === 'R' && !('deg' in sel()) && !('turned' in sel()));
+      w.dzUndo(); await wait(60); check('undo brings the angle back', w.eval('dz.elements.at(-1).deg') === 20);
+      w.dzSelectIds([]); await w.dzAddSymbol('clock'); sel().x = 60; sel().y = 50; w.dzChanged(); w.renderDzProps(); await drag(-60);
+      check('the clock turns too and prints as dots', w.dzAngle(sel()) === 300 && w.eval('designZpl(dz)').includes(`^FO${sel().x},${sel().y}^GFA`), w.dzAngle(sel()));
+      w.eval("dz.turn = '1'"); w.renderDz(); await w.dzSetAngle(0); const up = sel().rot; await drag(90);
+      check('on a label shown turned the angle is as shown', up === 'B' && sel().rot === 'N' && field().value === '90', [up, sel().rot, field().value].join());
+      w.eval('delete dz.turn'); w.renderDz();
+      w.dzDrawStart(); w.eval('dzDraw.strokes.push({ w: 6, pts: [[60, 60], [80, 60], [100, 60], [120, 60]] })'); await w.dzDrawDone(); const dc = mid(); await w.dzSetAngle(40); w.dzDrawEdit();
+      const pts = w.eval('dzDraw.strokes[0].pts'), ang = Math.atan2(pts[3][1] - pts[0][1], pts[3][0] - pts[0][0]) * 180 / Math.PI;
+      check('a turned drawing opens for editing as it is shown', Math.abs(ang - 40) < 1 && near([(pts[0][0] + pts[3][0]) / 2, (pts[0][1] + pts[3][1]) / 2], dc, 2), ang + ' ' + JSON.stringify(pts) + dc);
+      await w.dzDrawDone(); w.dzSelectIds([]); w.dzAdd('text'); w.eval('dzEditing?.finish(true)'); check('text has no round handle', !knob() && !field()); }
+    w.eval('tmplDirty = false'); w.setPrintMode(keepMode); await wait(150); }
+
+  // Network printer (port 9100), with a fake fetch: the web page answers the check, port 9100 never does.
+  { const keepFetch = w.fetch, sent = [], asked = []; let page = 'ok', raw = 'silent';
+    const silent = o => new Promise((_, no) => o.signal.addEventListener('abort', () => no(new w.DOMException('aborted', 'AbortError'))));
+    w.fetch = async (url, o = {}) => {
+      url = String(url);
+      if (url.endsWith(':9100/')) { sent.push({ url, o }); if (raw === 'refused') throw new w.TypeError('Failed to fetch'); return silent(o); }
+      if (/^http:\/\/192\.168\./.test(url)) return page === 'ok' ? new w.Response('') : silent(o);
+      throw new w.TypeError('unexpected ' + url);
+    };
+    w.eval('LAN_SEND_MS = 60; LAN_PROBE_MS = 60;');
+    S().settings.apiKey = ''; w.eval('printers = []');
+    w.askConfirm = async t => { asked.push(t); return false; };
+    const add = async ip => { $('lan-ip').value = ip; await w.lanAdd(); };
+    w.openSettings('connect'); await wait(150);
+    for (const bad of ['8.8.8.8', '192.168.1.999', '172.32.0.1', '192.168.1.5:80', 'evil.com/192.168.1.5', '192.168.01.5', '']) await add(bad);
+    check('only private IPv4 addresses are accepted as network printer', S().lanPrinters.length === 0 && /own network/.test($('lan-status').textContent));
+    await add('192.168.1.50'); await add('192.168.1.50');
+    const id = S().lanPrinters[0]?.id, sel = $('printer-select');
+    { const row = () => $('lan-printers').querySelector('.list-row'), tick = () => row().querySelector('[data-printer-saved]'), inp = row().querySelector('input[data-lid]');
+      check('Add shows it in the new row and puts the cursor in the name field', tick().classList.contains('on') && /Added/.test(tick().textContent) && w.document.activeElement === inp);
+      inp.value = 'BP4x'; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+      const stored = JSON.parse(w.localStorage.getItem('lr_state')).printerNames[id]; await wait(450);
+      check('typing a name stores it at once and says Saved, without a click', stored === 'BP4x' && tick().classList.contains('on') && /Saved/.test(tick().textContent) && /BP4x · 203 dpi is saved/.test($('lan-status').textContent) && w.document.activeElement === inp);
+      w.setPrinterName(id, ''); }
+    check('a network printer is added once, listed and selected without an API key', S().lanPrinters.length === 1 && /^lan-/.test(id) && sel.value === id && /192\.168\.1\.50/.test(sel.selectedOptions[0].textContent) && !$('printer-picker').classList.contains('hidden'));
+    w.setPrinterName(id, '<b>Bench</b>'); w.lanRefresh();
+    check('the name is shown as text, in the list and the dropdown', !$('lan-printers').querySelector('b') && /<b>Bench<\/b>/.test($('lan-printers').textContent) && /<b>Bench<\/b>/.test(sel.selectedOptions[0].textContent));
+    w.closeSettings(); w.setPrintMode('batch'); await wait(150); sel.value = id;
+    const n = w.buildLabels().length, audits = S().auditLog.length;
+    await w.printLabels(); await wait(50);
+    const body = sent.map(x => x.o.body).join('');
+    check('Print sends all labels in one plain request to port 9100', sent.length === 1 && sent[0].url === 'http://192.168.1.50:9100/' && sent[0].o.method === 'POST' && sent[0].o.mode === 'no-cors' && !sent[0].o.headers && (body.match(/\^XA/g) || []).length === n && (body.match(/\^XZ/g) || []).length === n);
+    check('it says sent, not printed, and writes the audit log', /sent to <b>Bench/.test($('print-status').textContent) && /do not confirm/.test($('print-status').textContent) && S().auditLog.length === audits + 1 && S().auditLog[0].printerId === id && !asked.length);
+    // Resolution: by model name or chosen; the sent ZPL fits it, the saved design does not change.
+    { const row = () => $('lan-printers').querySelector('.list-row'), zpl = w.currentTemplate().zpl;
+      { const f = $('label-type-field'), rows = w.printCounts().rows.filter(r => r.lid === id), type = w.loadedLabel(id, w.currentTemplate());
+        check('the label type field shows below the printer, with a suggestion', !f.classList.contains('hidden') && $('label-type').value === type.code && type.from === 'suggested' && /Suggested/.test($('label-type').title));
+        check('labels sent to a network printer are counted', rows.length === 1 && rows[0].printed === n && rows[0].type === type.code);
+        const size = { labelWidth: 2, labelHeight: 1 };
+        check('Type 4 and Type 10: the name decides, else the first of the size, and a choice is remembered for the printer', w.loadedLabel(id, { name: 'Box Type 10', ...size }).code === 'T10' && w.loadedLabel(id, { name: 'Box', ...size }).code === 'T04' && w.loadedLabel(id, { name: 'x', labelWidth: 3, labelHeight: 3 }).code === ''
+          && (S().loadedLabels[id] = { '51x25': 'T10' }, w.loadedLabel(id, { name: 'Box', ...size }).from === 'remembered' && w.loadedLabel(id, { name: 'Box', ...size }).code === 'T10'));
+        const keep = JSON.stringify(w.sanitizeLoadedLabels({ 'usb:T1': { '51x25': 'T04-BL' }, a: { '51x25': '<img>' }, b: { x: 'T04' }, c: 'no' }));
+        check('imported label choices keep only known codes', keep === '{"usb:T1":{"51x25":"T04-BL"}}', keep);
+        delete S().loadedLabels[id]; }
+      check('without a known resolution the label is sent unchanged', /\^MUD,300,300/.test(body) && $('printer-dpi-note').classList.contains('hidden'));
+      w.setPrinterName(id, 'BP4x'); sent.length = 0; await w.printLabels();
+      const b203 = sent.map(x => x.o.body).join(''), pw = z => +/\^PW(\d+)/.exec(z)[1];
+      check('a BP4x shows 203 dpi in the dropdown and the settings', /^BP4x · 203 dpi$/.test(sel.selectedOptions[0].textContent) && /BP4x · 203 dpi/.test(row().textContent) && /203 dpi/.test($('printer-dpi-note').textContent));
+      check('its labels are sent in 203 dpi dots', pw(b203) === Math.round(pw(zpl) * 203 / 300) && !/300,300/.test(b203) && w.currentTemplate().zpl === zpl);
+      w.setPrinterDpi(id, '300'); sent.length = 0; await w.printLabels();
+      check('a chosen resolution counts before the model', /300 dpi/.test(sel.selectedOptions[0].textContent) && /\^MUD,300,300/.test(sent[0].o.body));
+      w.setPrinterDpi(id, ''); w.setPrinterName(id, 'GODEX RT230i'); check('RT230 means 300 dpi', /RT230i · 300 dpi/.test(sel.selectedOptions[0].textContent));
+      w.setPrinterName(id, '<b>Bench</b>'); S().auditLog.splice(0, S().auditLog.length - audits - 1); }
+    sent.length = 0; page = 'silent'; await w.printLabels();
+    check('no answer from the printer: asks first, No sends nothing', asked.length === 1 && !sent.length && /Nothing was sent/.test($('print-status').textContent) && !$('print-btn').disabled && S().auditLog.length === audits + 1);
+    { const link = $('print-status').querySelector('button'); link?.click(); await wait(100);
+      const card = $('lan-card').getBoundingClientRect(), box = w.document.querySelector('.settings-content').getBoundingClientRect();
+      check('the message links to the settings of the network printer', !!link && !$('settings-modal').classList.contains('hidden') && !$('section-connect').classList.contains('hidden') && card.top < box.bottom && card.bottom > box.top, link?.textContent);
+      w.closeSettings(); }
+    w.askConfirm = async () => true; await w.printLabels();
+    check('Print anyway sends', sent.length === 1 && /sent to/.test($('print-status').textContent));
+    page = 'ok'; raw = 'refused'; await w.printLabels();
+    check('a refused connection is not reported as success', /refused or closed/.test($('print-status').textContent) && /may or may not have printed/.test($('print-status').textContent));
+    const big = w.lanChunks([1, 2, 3].map(i => ({ id: 'x' + i, data: 'A'.repeat(25000) }))), huge = w.lanChunks([{ id: 'h', data: 'A'.repeat(90000) }, { id: 's', data: 'B' }]);
+    check('large jobs go out in several requests, whole labels only', big.map(c => c.length).join() === '2,1' && huge.map(c => c.length).join() === '1,1');
+    // Exports: the shared file has no network addresses, the backup does.
+    const files = [], realBlob = w.Blob, realClick = w.HTMLAnchorElement.prototype.click;
+    w.HTMLAnchorElement.prototype.click = () => {};
+    w.Blob = function (p, o) { files.push(p[0]); return new realBlob(p, o); };
+    w.exportState('share'); w.exportState('backup');
+    w.Blob = realBlob; w.HTMLAnchorElement.prototype.click = realClick;
+    check('a shared configuration has no network printer, the backup has', !/192\.168\.1\.50|lan-/.test(files[0]) && /192\.168\.1\.50/.test(files[1]) && w.findBadConfigId(JSON.parse(files[1])) === '');
+    check('bad network printers in an imported file are dropped', w.sanitizeLanPrinters([{ id: 'lan-1', ip: '1.2.3.4' }, { id: 'x"', ip: '10.0.0.1' }, { id: 'lan-2', ip: '10.0.0.2', more: 1 }, null]).map(p => JSON.stringify(p)).join() === '{"id":"lan-2","ip":"10.0.0.2"}');
+    await w.lanForget(id);
+    check('Forget removes the printer and its name', !S().lanPrinters.length && !(id in S().printerNames) && ![...sel.options].some(o => o.value === id));
+    // Find printers: web pages only, never the print port; one device answers only in the second pass.
+    const tried = [], count = {}, up = ['10.1.2.7', '10.1.2.50', '10.1.2.9'];
+    w.fetch = async (url, o = {}) => { url = String(url); tried.push(url); const ip = url.split('/')[2]; count[ip] = (count[ip] || 0) + 1;
+      if (up.includes(ip) && (ip !== '10.1.2.9' || count[ip] > 1)) return new w.Response(''); throw new w.TypeError('Failed to fetch'); };
+    const realGodex = w.lanIsGodex; w.lanIsGodex = async ip => ip === '10.1.2.50';
+    $('lan-ip').value = '10.1.2'; await w.lanFind();
+    const rows = [...$('lan-found').querySelectorAll('.list-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim());
+    check('Find printers lists what answered, the GoDEX first, also from the second pass', rows.length === 3 && /GoDEX label printer 10\.1\.2\.50/.test(rows[0]) && /Other device.*10\.1\.2\.7/.test(rows[1]) && /10\.1\.2\.9/.test(rows[2]) && /3 devices found/.test($('lan-status').textContent) && $('lan-btn').textContent === 'Find printers');
+    check('the search never touches the print port or another network', tried.length > 254 && tried.every(u => /^http:\/\/10\.1\.2\.\d+\/$/.test(u)));
+    $('lan-found').querySelector('[data-onclick="lanAddFound"]').click(); await wait(150);
+    check('Add takes a found printer over', S().lanPrinters.length === 1 && S().lanPrinters[0].ip === '10.1.2.50' && /In the list/.test($('lan-found').querySelector('.list-row').textContent));
+    up.length = 0; up.push('10.1.2.80'); $('lan-ip').value = '10.1.2'; await w.lanFind();
+    check('searching again keeps what was found and adds new devices', w.eval('lanFound').length === 4);
+    // iPhone and Safari on an https page: say why at once, send nothing, add nothing.
+    { const n = S().lanPrinters.length, vendor = w.navigator.vendor, https = w.lanPageHttps, set = v => Object.defineProperty(w.navigator, 'vendor', { configurable: true, get: () => v });
+      set('Apple Computer, Inc.'); const http = w.lanBlocked(); w.lanPageHttps = () => true; tried.length = 0;
+      $('lan-ip').value = ''; await w.lanGo(); const a = $('lan-status').textContent; $('lan-ip').value = '192.168.1.60'; await w.lanGo(); const b = $('lan-status').textContent;
+      const ready = await w.lanReady(S().lanPrinters[0].id);
+      check('a browser that blocks network printers says so for search, add and print', !http && /every browser on iPhone/.test(a) && a === b && ready === false && !tried.length && S().lanPrinters.length === n);
+      set('Google Inc.'); check('Chrome on https is not blocked', !w.lanBlocked()); w.lanPageHttps = https; set(vendor); $('lan-status').textContent = ''; }
+    // One button: what it does follows the field.
+    { const says = v => { $('lan-ip').value = v; $('lan-ip').dispatchEvent(new w.Event('input', { bubbles: true })); return $('lan-btn').textContent; };
+      check('the button searches, or adds once an address is typed', says('') === 'Find printers' && says('192.168.1') === 'Find printers' && says('192.168.1.60') === 'Add printer' && says('192,168,1,60') === 'Add printer');
+      $('lan-btn').click(); await wait(150);
+      check('it adds the typed address, also with commas from a phone keyboard', S().lanPrinters.some(p => p.ip === '192.168.1.60') && $('lan-btn').textContent === 'Find printers' && !$('lan-ip').value);
+      says('10.1.2'); const f = w.fetch; w.fetch = (u, o) => new Promise((ok, no) => o.signal.addEventListener('abort', () => no(new w.DOMException('x', 'AbortError'))));
+      const run = w.lanGo(); await wait(50); const during = $('lan-btn').textContent; says('10.1.2.99'); w.lanGo(); await run; await wait(100);
+      check('during a search it stops it; a typed address ends the search and is added', during === 'Stop' && S().lanPrinters.some(p => p.ip === '10.1.2.99') && /10\.1\.2\.99/.test($('lan-status').textContent) && $('lan-btn').textContent === 'Find printers');
+      w.fetch = f; for (const ip of ['192.168.1.60', '10.1.2.99']) { w.askConfirm = async () => true; await w.lanForget(S().lanPrinters.find(p => p.ip === ip).id); } }
+    // A printer that misses the two quick passes, and whose logo gets lost once, is found by the patient one.
+    { const keep = w.eval('lanFound'), n = {}, f = w.fetch; let logo = 0; w.eval('lanFound = []');
+      w.fetch = async u => { const ip = String(u).split('/')[2]; n[ip] = (n[ip] || 0) + 1; if (ip === '10.1.2.77' && n[ip] > 2) return new w.Response(''); throw new w.TypeError('x'); };
+      w.lanIsGodex = async () => ++logo > 1; $('lan-ip').value = '10.1.2'; await w.lanFind();
+      check('without a label printer a third, patient pass looks again, and the logo is asked twice', w.eval('lanFound').length === 1 && w.eval('lanFound')[0].godex && n['10.1.2.5'] === 3);
+      w.__keep = keep; w.eval('lanFound = window.__keep'); w.fetch = f; w.lanIsGodex = async ip => ip === '10.1.2.50'; }
+    tried.length = 0; $('lan-ip').value = '8.8.8'; await w.lanFind();
+    check('public networks are not searched', !tried.length && /was not found/.test($('lan-status').textContent));
+    // Behind two routers: the far one answers (slowly), the near one only fails (https with its own certificate); a printer saved elsewhere does not decide.
+    { const was = w.eval('[LAN_PROBE_MS, LAN_FIND_MS]'), f = w.fetch; w.eval('LAN_PROBE_MS = 300; LAN_FIND_MS = 30; lanFound = []'); $('lan-ip').value = ''; tried.length = 0;
+      w.lanIsGodex = async ip => ip === '192.168.1.138';
+      w.fetch = (url, o = {}) => new Promise((ok, no) => { const ip = String(url).split('/')[2]; tried.push(ip); o.signal?.addEventListener('abort', () => no(new w.DOMException('x', 'AbortError')));
+        if (ip === '192.168.178.1') setTimeout(() => ok(new w.Response('')), 120); else if (ip === '192.168.1.1') no(new w.TypeError('Failed to fetch')); else if (ip === '192.168.1.138') ok(new w.Response('')); });
+      await w.lanFind();
+      check('Find printers searches the nearest network that reacts, not the one of a saved printer or a far router', w.eval('lanFound').some(x => x.ip === '192.168.1.138' && x.godex) && /192\.168\.1\.x/.test($('lan-status').textContent) && !tried.includes('192.168.178.77') && !tried.includes('10.1.2.77'));
+      w.lanIsGodex = async () => false; tried.length = 0; w.eval('lanFound = []'); await w.lanFind();
+      check('without a label printer there the next network is searched too', tried.includes('192.168.178.77') && /192\.168\.1\.x, 192\.168\.178\.x, (none|not) recognised/.test($('lan-status').textContent));
+      w.fetch = async () => { throw new w.TypeError('Failed to fetch'); }; await w.lanFind();
+      check('every address failing at once (offline, no access) says the network was not found', /was not found/.test($('lan-status').textContent));
+      w.eval(`LAN_PROBE_MS = ${was[0]}; LAN_FIND_MS = ${was[1]}`); w.fetch = f; }
+    $('lan-ip').value = ''; w.eval('lanFound = []'); w.askConfirm = async () => true; await w.lanForget(S().lanPrinters[0].id); w.lanIsGodex = realGodex;
+    w.fetch = keepFetch; }
 
   // Sharing templates: link, text line and picture carry the same packed design; no server.
   { w.askConfirm = async () => true; w.closeSettings?.();
@@ -454,6 +849,8 @@ const clickHandler = (name, nth = 0) => {
       check('a designer label travels without its ZPL and gets it back from the design; hand-edited ZPL travels along', inner.zpl === undefined && back.zpl === src.zpl && back2.zpl === edited.zpl); }
     const pic = await w.sharePicture(src, packed);
     check('the share picture shows the label without Labelary (drawn in the browser)', !w.labelaryOn() && pic.label === true);
+    { const turned = S().templates.find(x => x.design?.turn), tp = turned && await w.sharePicture(turned, await w.packTemplate(turned));
+      check('a turned label (GHS) is on its share picture', !turned || tp.label === true); }
     const png = new Uint8Array(await pic.blob.arrayBuffer());
     check('the share picture is a PNG with the template inside', png[1] === 80 && w.pngText(png, 'fluics-print-studio-template') === packed);
     check('cut-off text gives a clear message, other text none', /damaged or incomplete/.test(await w.unpackTemplate(packed.slice(0, 40)).catch(e => e.message)) && (await w.unpackTemplate('just a note')) === null);
@@ -623,7 +1020,7 @@ const clickHandler = (name, nth = 0) => {
     w.closeSettings(); }
 
   localStorage.removeItem('lr_server_templates');
-  localStorage.removeItem('lr_state');
+  localStorage.removeItem('lr_state'); localStorage.removeItem('lr_print_counts');
   const failed = results.filter(r => !r).length;
   document.getElementById('summary').innerHTML = failed
     ? `<strong class="fail">${failed} of ${results.length} checks failed</strong>`

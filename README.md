@@ -12,12 +12,15 @@ Print labels on FLUICS online label printers from your browser: one label, a bat
 
 Optional: import `examples/print-studio-config-example.json` (gear icon, General, Configuration file) for example templates and bundles.
 
-Everything you configure (Cloud Print Access Key, templates, bundles, audit log) is stored only in this browser on this device. Export the configuration to back it up or move it to another computer. Exports contain the Cloud Print Access Key: keep them private.
+Everything you configure (Cloud Print Access Key, templates, bundles, audit log) is stored only in this browser on this device. **Export** saves the setup to share with others, without the key, the audit log, entered values and notes. **Private backup** contains all of them: keep it private.
+
+The Cloud Print Access Key is only sent to print-api.fluics.com. If you open the downloaded file directly, other HTML files on your computer can read the browser storage in Chrome and Edge; with a key, use a web server or https://studio.fluics.com/print/index.html.
 
 ## Supported browsers
 
-Current versions of Chrome, Edge, Firefox and Safari, on computers, phones and tablets. Two features need Chrome or Edge:
+Current versions of Chrome, Edge, Firefox and Safari, on computers, phones and tablets. These features need Chrome or Edge:
 
+- printing to a network printer by its IP address (experimental, tested with the FLUICS RT230 in Chrome and Edge on Mac, Windows and Android)
 - USB printing (Mac, Linux, ChromeOS, Android with a USB-OTG cable)
 - the team folder for sharing designs
 
