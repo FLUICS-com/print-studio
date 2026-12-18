@@ -327,15 +327,18 @@ function loadApp() {
   w.askConfirm = async m => { pdfAsked = m; return false; };
   await w.saveLabelsPdf();
   check('PDF export is made in the browser: no question, nothing sent to Labelary', !pdfAsked && !requests.includes('LABELARY') && /\.pdf$/.test(pdfFile || '') && /PDF with 1 label exported/.test(status()), status());
-  // ZPL the drawing cannot show completely: asks before Labelary makes the PDF.
+  // ZPL the drawing cannot show completely: asks before saving without it; Labelary only while its preview is on.
   const keepZpl = S.templates.find(t => t.id === 'tpl-test').zpl;
   S.templates.find(t => t.id === 'tpl-test').zpl = '^FO10,10^BDN,2,1^FD400638133393^FS';
   pdfFile = null;
   await w.saveLabelsPdf();
-  check('a part the drawing cannot show: asks first, Cancel makes no PDF and sends nothing', /cannot draw everything/.test(pdfAsked) && /\^BD/.test(pdfAsked) && !requests.includes('LABELARY') && !pdfFile && /No PDF made/.test(status()), status());
+  check('a part the drawing cannot show: asks first, Cancel makes no PDF and sends nothing', /cannot draw everything/.test(pdfAsked) && /\^BD/.test(pdfAsked) && !/Labelary/.test(pdfAsked) && !requests.includes('LABELARY') && !pdfFile && /No PDF made/.test(status()), status());
   w.askConfirm = async m => { pdfAsked = m; return true; };
   await w.saveLabelsPdf();
-  check('agreeing lets Labelary make this PDF, the preview stays off', requests.includes('LABELARY') && w.labelaryOn() === false, status());
+  check('agreeing saves the PDF without the part, nothing is sent', !!pdfFile && !requests.includes('LABELARY') && w.labelaryOn() === false, status());
+  S.settings.labelaryEnabled = true;
+  await w.saveLabelsPdf();
+  check('with the Labelary preview on, Labelary makes this PDF after asking', /Labelary/.test(pdfAsked) && requests.includes('LABELARY'), status());
   S.templates.find(t => t.id === 'tpl-test').zpl = keepZpl;
   w.HTMLAnchorElement.prototype.click = keepClick;
   S.settings.labelaryEnabled = true;

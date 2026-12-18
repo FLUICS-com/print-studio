@@ -242,7 +242,7 @@
                 <option value="">Choose a label design…</option>
               </select>
             </div>
-            <button type="button" id="tmpl-edit-link" onclick="editInSinglePrint(document.getElementById('template-select').value)" class="hidden text-sm text-blue-600 hover:underline whitespace-nowrap" title="Opens this design in Single Print &amp; Designer" data-i18n="design.edit" data-i18n-attr="title:design.editTip">View or edit</button>
+            <button type="button" id="tmpl-edit-link" onclick="editInSinglePrint(document.getElementById('template-select').value)" class="hidden btn-secondary text-sm whitespace-nowrap shrink-0" title="Opens this design in Single Print &amp; Designer" data-i18n="design.edit" data-i18n-attr="title:design.editTip">View or edit</button>
             <div id="tmpl-tokens" class="hidden flex-1 min-w-0 text-xs text-gray-500 leading-relaxed" aria-live="polite"></div>
           </div>
           <div id="printer-field">
@@ -338,7 +338,22 @@
 
               <!-- Three equal ways to a table (hidden once data is loaded) -->
               <div id="paste-source-input">
-                <div class="grid gap-3 sm:grid-cols-3">
+                <!-- Opened through Print list in a spreadsheet: one step left -->
+                <div id="paste-link" class="hidden mb-3 px-4 py-3 rounded-xl border border-[#ffe000] bg-[#fffbe0] text-sm text-gray-800" role="status">
+                  <p class="font-semibold" data-i18n="link.stepTitle">Now bring in your rows</p>
+                  <ol class="mt-1 list-decimal pl-5 leading-relaxed">
+                    <li data-i18n="link.step1">Go back to the spreadsheet and click a filled cell.</li>
+                    <li id="paste-link-keys"></li>
+                    <li data-i18n="link.step3">Come back here and click Paste rows.</li>
+                  </ol>
+                  <p id="paste-link-note" class="mt-2 font-medium text-amber-800 empty:hidden"></p>
+                  <div class="flex flex-wrap items-center gap-3 mt-3">
+                    <button type="button" id="paste-link-go" onclick="pasteLinkRows()" class="btn-primary text-sm" data-i18n="link.pasteRows">Paste rows</button>
+                    <button type="button" onclick="leaveLinkPaste()" class="btn-ghost text-sm" data-i18n="link.otherWays">Other ways</button>
+                  </div>
+                  <p class="text-xs text-gray-600 mt-2" data-i18n="link.someRows">Only some labels? Copy just those rows instead.</p>
+                </div>
+                <div id="paste-tiles" class="grid gap-3 sm:grid-cols-3">
                   <button type="button" id="table-fill" onclick="createManualTable()" class="table-tile rounded-xl border border-gray-200 bg-white hover:border-gray-400 transition-colors flex flex-col items-center text-center p-4">
                     <svg class="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/></svg>
                     <span class="font-semibold text-gray-800 text-sm mt-2" data-i18n="table.fill">Fill in a table</span>
@@ -363,6 +378,7 @@
                     onpaste="setTimeout(ingestPasteText, 0)"></textarea>
                   <button type="button" onclick="ingestPasteText()" class="btn-secondary text-xs mt-2" data-i18n="table.useText">Use pasted text</button>
                 </div>
+                <p id="paste-link-offer" class="text-xs text-gray-600 mt-3"><span data-i18n="link.offer">Printing from the same spreadsheet again and again?</span> <button type="button" onclick="spreadsheetFile(document.getElementById('template-select').value)" class="text-blue-600 hover:underline" data-i18n="link.get">Get a spreadsheet with print links for this design</button></p>
                 <p id="paste-source-status" class="text-xs text-gray-500 mt-2 empty:hidden" role="status"></p>
               </div>
 
@@ -423,7 +439,7 @@
                 <div id="labelary-container" class="relative bg-gray-100 rounded-lg flex items-center justify-center min-h-32 p-4 text-sm text-gray-500 italic cursor-pointer" title="Click to render this label" onclick="onLabelaryContainerClick()">
                   Choose a label design and fill in the form to render a label
                 </div>
-                <p id="labelary-credit" class="text-xs text-gray-500 mt-1.5 text-right"></p>
+                <p id="labelary-credit" class="text-xs text-gray-500 mt-1.5 text-right empty:hidden"></p>
               </div>
             </div>
           </div>
@@ -450,7 +466,7 @@
             </div>
             <div id="single-warning-slot"></div>
             <div id="single-printer-slot" class="mt-3"></div>
-            <!-- Labelary picture of the label as it will print: a second, independent check next to the canvas -->
+            <!-- Labelary picture of the label, only while its preview is switched on in the settings -->
             <div id="single-preview-slot" class="mt-3 min-w-0"></div>
             <div id="single-actions-slot" class="mt-3"></div>
           </div>
@@ -469,7 +485,7 @@
           <button onclick="printLabels()" id="print-btn" class="w-full sm:w-auto px-5 py-2.5 bg-[#ffe000] hover:bg-[#f2d400] text-gray-800 text-sm font-semibold rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             Print Labels
           </button>
-          <button onclick="saveLabelsPdf()" id="pdf-btn" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Render all labels with Labelary and download them as a PDF, one label per page">
+          <button onclick="saveLabelsPdf()" id="pdf-btn" class="w-full sm:w-auto px-5 py-2.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="All labels as a PDF file, one label per page" data-i18n-attr="title:pdf.tip">
             Save label as PDF
           </button>
         </div>
@@ -586,7 +602,7 @@
             <div class="flex items-start justify-between gap-4">
               <div>
                 <p id="labelary-title" class="text-sm font-medium text-gray-700 mb-0.5">Labelary preview for every label</p>
-                <p class="text-sm text-gray-500">Labels are drawn in the browser. Switched on, <a href="https://labelary.com" target="_blank" class="underline hover:text-gray-600">Labelary</a>, a third-party service, renders every label in the Print column instead: the label code, including the values printed on it, is sent to their servers (<a href="https://labelary.com/terms.html" target="_blank" class="underline hover:text-gray-600">Terms of Service</a>). Off by default; the app asks before the first use.</p>
+                <p class="text-sm text-gray-500">Labels are drawn in the browser. Switched on, <a href="https://labelary.com" target="_blank" class="underline hover:text-gray-600">Labelary</a>, a third-party service, renders every label in the Print column instead: the label code, including the values printed on it, is sent to their servers (<a href="https://labelary.com/terms.html" target="_blank" class="underline hover:text-gray-600">Terms of Service</a>). Off by default; the app asks once when you switch it on.</p>
               </div>
               <label class="flex items-center cursor-pointer shrink-0 mt-0.5">
                 <div class="relative">
@@ -748,14 +764,14 @@
         <button type="button" onclick="closeHelp()" class="panel-close" data-i18n-attr="title:panel.closeTip" title="Close (Esc)"><span data-i18n="panel.close">Close</span><span class="text-xl leading-none" aria-hidden="true">&times;</span></button>
       </div>
       <div class="help overflow-auto px-6 py-5" id="help-content">
-<h2 class="text-base font-semibold text-gray-900 mb-2">FLUICS PRINT Studio v1.21: User Manual</h2>
+<h2 class="text-base font-semibold text-gray-900 mb-2">FLUICS PRINT Studio v1.22: User Manual</h2>
 <p>PRINT Studio is a single HTML file that runs in your browser and sends label print jobs to FLUICS online label printers. Nothing is installed and no data is stored on a server: the configuration, the pasted data and the audit log live in your browser's local storage. Only the finished label content is sent to the printer: through the FLUICS PRINT cloud API, by USB or over your network.</p>
 <p>PRINT Studio is open source under the MIT License. Source code and the latest version are at https://github.com/FLUICS-com/print-studio; the complete FLUICS PRINT API documentation (Swagger) is at https://printers.fluics.com/fluics/printapi-docs/prod/. The software is provided as is, without warranty. Always make a test print and check the content of every printed label (text, dates, numbers, barcodes and QR codes) before you use it. You are responsible for the content of your labels; to the extent permitted by law, FLUICS GmbH accepts no liability for incorrect, incomplete or unreadable label content or for any damage resulting from it.</p>
 <h3>1. Requirements</h3>
 <ul>
 <li>A current browser (Chrome, Edge, Firefox or Safari). The app runs from the file itself (double-click <code>index.html</code>), from any web server, and on phones or tablets via a server URL (see Installation below).</li>
 <li>A FLUICS Cloud Print Access Key. Request one at connect@fluics.com.</li>
-<li>Internet access for printing, for <strong>Check with Labelary</strong> and the optional Labelary preview, and for the first load of the Excel reader and of the barcode drawing in the label designer. Copy and paste and CSV files also work offline.</li>
+<li>Internet access for printing, and for the first load of the Excel reader and of the barcode drawing in the label designer. Copy and paste and CSV files also work offline.</li>
 </ul>
 <h3>2. Installation and first start</h3>
 <p>The app is one file with no server-side code. Three ways to run it:</p>
@@ -857,7 +873,7 @@
 <p>Designs are made for 300 dpi. For a printer with another resolution (203 or 600 dpi) PRINT Studio converts the label when printing, so it keeps its size in mm: positions, texts, shapes and pictures. QR codes, DataMatrix codes and barcodes consist of whole printer dots, so they can come out somewhat larger or smaller; the line below the printer says by how much. Text in the printer's own fixed-width fonts prints in the nearest size the printer has. The preview, the PDF and the canvas show the label as designed. Make a test print and scan the codes.</p>
 <p><strong>Code</strong> shows the ZPL code the design produces, or the code of a design written in ZPL. You can change it and print it as shown. Width and height above the code are used for the preview in the Print column; the resolution is always 300 dpi.</p>
 <ul>
-<li>ZPL that was not made in the designer (pasted, or changed by hand) is <strong>converted</strong> when you switch to <strong>Visual</strong>: texts (also text blocks with their line spacing, <code>^FH</code> escapes, <code>^LH</code> offsets, font widths and the printer fonts A to H), QR codes, DataMatrix (also GS1 with an escape character), Code 128 (with its text line, also GS1-128), boxes, lines, circles, ellipses and pictures (<code>^GFA</code>, also compressed) are taken over. A printer font keeps its letter as a third choice under <strong>Font</strong>. Other barcodes (EAN-13, EAN-8, UPC-A, UPC-E, Code 39, Code 93, Code 11, Codabar, Interleaved and Industrial 2 of 5, PDF417, Aztec) become pictures of their dots: they print the same, but their content cannot be changed. A yellow note lists what was <strong>left out</strong> (for example MaxiCode and other barcode types, those barcodes when filled from a placeholder, stored graphics, <code>^PQ</code> copies, <code>~</code> printer commands) and what was <strong>changed</strong> (for example fonts stored in the printer become the scalable font 0, <code>^FT</code> baselines become top edges, darkness and speed become the designer's standard <code>^MD30</code> and <code>^PR2</code>). Check the label before saving; <strong>Back to the original ZPL</strong> in the note undoes the conversion. Staying in the ZPL view keeps the code exactly as it is.</li>
+<li>ZPL that was not made in the designer (pasted, or changed by hand) is <strong>converted</strong> when you switch to <strong>Visual</strong>: texts (also text blocks with their line spacing, <code>^FH</code> escapes, <code>^LH</code> offsets, font widths and the printer fonts A to H, measures in mm or inches with <code>^MU</code>, right alignment in <code>^FO</code>, the label shift <code>^LS</code> and labels printed upside down with <code>^POI</code>), QR codes, DataMatrix (also GS1 with an escape character), Code 128 (with its text line, also GS1-128), boxes, lines, circles, ellipses and pictures (<code>^GFA</code>, also compressed) are taken over. A printer font keeps its letter as a third choice under <strong>Font</strong>. Other barcodes (EAN-13, EAN-8, UPC-A, UPC-E, Code 39, Code 93, Code 11, Codabar, Interleaved and Industrial 2 of 5, PDF417, Aztec) become pictures of their dots: they print the same, but their content cannot be changed. A yellow note lists what was <strong>left out</strong> (for example MaxiCode and other barcode types, those barcodes when filled from a placeholder, stored graphics, mirrored labels <code>^PM</code>, half resolution <code>^JMB</code>, special characters in other character sets than <code>^CI28</code>, <code>^PQ</code> copies, <code>~</code> printer commands) and what was <strong>changed</strong> (for example fonts stored in the printer become the scalable font 0, <code>^FT</code> baselines become top edges, darkness and speed become the designer's standard <code>^MD30</code> and <code>^PR2</code>). Check the label before saving; <strong>Back to the original ZPL</strong> in the note undoes the conversion. Staying in the ZPL view keeps the code exactly as it is.</li>
 <li><strong>Pasted ZPL</strong> may contain <code>^XA</code> and <code>^XZ</code>, they are removed. Code with more than one label is refused. Commands that can change the printer or its stored data (for example <code>^JUS</code>) are named in a warning. Every <code>${NAME}</code> becomes a field under Print. The printer settings (<code>^MT</code>, <code>^MD</code>, <code>^PR</code>, <code>^PW</code>, <code>^LH</code>) are printed as pasted: add those of your other designs if they are missing.</li>
 <li>In pasted ZPL, a word that is wider than its <code>^FB</code> text block is split by the printer, which can print an extra character there (seen as ð on a FLUICS printer). Designed labels avoid this.</li>
 </ul>
@@ -865,7 +881,7 @@
 <p>The first row of the designer holds the name and <strong>one Save button</strong>; designs are saved in this browser, not on the print server. The button is yellow while there is something to save. After printing a design with unsaved changes, the same button is also offered below the print message. If you close or reload the page without saving, your changes are there again the next time you open PRINT Studio in this browser, still unsaved: save them, or click <strong>Back to the saved version</strong> (<strong>Discard</strong> for a new label). They are not part of an exported configuration. A new label has <strong>Save as new design</strong>. For a saved one it says <strong>Update design</strong> (overwrites it) while the name is unchanged, and <strong>Save as new design</strong> (keeps it and adds a new one) as soon as you change the name. If you change the label size and the name mentions a FLUICS label type that no longer fits (for example <em>Type 4</em> on a 25.4 × 12.7 mm label), a yellow hint under the name says so and offers the corrected name (<em>Use "Type 1 …"</em>); the name is never changed without that click, and the corrected name saves a new design next to the old one. Renaming a design is done under Settings, My label designs. Saved designs are available in all print modes. <strong>Share</strong> next to it passes the design on (see <em>Sharing label designs</em> in 4.3). <strong>Manage saved designs…</strong>, the last entry of the <strong>Load Saved Design</strong> list, opens Settings, My label designs, for copying, sorting and deleting.</p>
 <h4>Print</h4>
 <p>One field per placeholder of the label, named after it (<em>NAME</em> for <code>${NAME}</code>). The small switch on the right of each name changes between text and date. The values appear on the canvas while you type and are remembered. <strong>Identical labels</strong> prints the label 1 to 100 times; for more, use Batch Print. They go to the printer as copies (<code>^PQ</code>), up to 10 per print job, all jobs in one request: 25 labels are 3 jobs (10, 10, 5), which the printer runs without a pause between labels. From 11 on, the labels are numbered like in Batch Print, so a print range works and a print result names the labels that did not print (for example <em>Labels 11-20 were not printed</em>). From 20 on, a hint next to the field links to Batch Print, which also numbers the labels. Leave it empty to use the number in the ZPL code, if there is one, otherwise 1. The field empties itself when you change the label or the print mode.</p>
-<p>Below follow the <strong>printer</strong>, the <strong>label preview</strong> and <strong>Print label</strong> / <strong>Save label as PDF</strong>. The preview is drawn in your browser; <strong>Check with Labelary</strong> below it renders the actual ZPL as a second, independent check (see 3.5).</p>
+<p>Below follow the <strong>printer</strong>, the <strong>label preview</strong> and <strong>Print label</strong> / <strong>Save label as PDF</strong>. The preview is drawn in your browser (see 3.5).</p>
 <h3>3.2 Batch Print</h3>
 <p>Batch Print prints <strong>Number of labels</strong> copies of one label. The number is the first field of the Print box. <strong>Placeholders</strong> on the left are defined row by row, and the table of labels follows below it: the selected design has exactly one row per placeholder, the placeholder name on the left, its value on the right. Each row has a kind; the switch for it shows at the end of the row when you point at it (on touch screens always):</p>
 <ul>
@@ -886,6 +902,21 @@
 <p>A yellow note above the table names cells that may have lost something on the way: numbers with more than 15 digits (Excel keeps only 15; format the column as Text before entering them), values the spreadsheet shortened (1.2E+17 or ####), and CSV files in an older character set (check ä, ö, ü, µ; better save as <em>CSV UTF-8</em> in Excel).</p>
 <p><strong>First row contains column names</strong> shows above a pasted or uploaded table. Leave it ticked when your first row is a header. Untick it if the data starts immediately; the columns are then called Column A, B, C. Switching it after loading keeps every column's assignment (the columns do not move). The app remembers the setting for the next paste or upload, also after <strong>Remove data</strong> and after reloading the page.</p>
 <p>After loading, the box shows the source (Clipboard or file name), the number of rows and columns and the table, with the buttons <strong>View original data</strong> and <strong>Remove data</strong> below it. <strong>View original data</strong> shows, read-only, exactly what was pasted or read from the file: every row with its Excel row number and column letter, the header row marked in blue, before any change you make in the table (the first 300 rows are shown). Use it to check what the app actually received, for example when a value looks different in the table. It is kept when you reload the page, but not written to configuration exports. <strong>Remove data</strong> deletes the table, including cells you changed, after asking, and shows the three tiles again: use it to start over or to load other data. Your column assignments are remembered (see below), so a sheet with the same column names is mapped the same way again.</p>
+<h4>Print links for Excel and Google Sheets</h4>
+<p>For printing from the same spreadsheet again and again, let PRINT Studio make one for your design: click the table icon <strong>Use in Excel or Google Sheets</strong> on a design card (Settings, My label designs), or <strong>Get a spreadsheet with print links for this design</strong> below the three tiles. An .xlsx file is saved. Open it in Excel, or upload it to Google Drive and open it in Google Sheets. It has one column per placeholder, an example row and a second sheet with instructions.</p>
+<ul>
+<li><strong>One label:</strong> click <strong>Print</strong> in its row. PRINT Studio opens the design in Single Print with the values filled in. Check the label, then print.</li>
+<li><strong>Many labels:</strong> click <strong>Print list</strong> in the first row. PRINT Studio opens Table Print and shows the steps: go back to the spreadsheet, click a filled cell, press Ctrl+A / Cmd+A and Ctrl+C / Cmd+C, then click <strong>Paste rows</strong> in PRINT Studio. Empty rows and the Print column are left out. For only some labels, copy just those rows, with or without the header row. The browser may ask once whether PRINT Studio may read the copied text. The link cannot carry the rows itself, it would get too long.</li>
+</ul>
+<p>A link only fills in values, it never prints. Placeholders that are not in the link are named below the label, so you can check them. Good to know:</p>
+<ul>
+<li><strong>The design must be saved in the browser that opens the link.</strong> The link carries a short code of the design, not the design itself. Colleagues need the design too: share it with them after you made the spreadsheet (see <strong>Sharing label designs</strong>), or save it to the team folder. Sharing keeps the code; <strong>Clone</strong> makes a design without it.</li>
+<li><strong>PRINT Studio must be open on a web address</strong>, not as a file on your computer. A file keeps its own designs and a spreadsheet cannot open it.</li>
+<li><strong>Excel allows 255 characters in such a link.</strong> Longer rows show <em>Too long, use Print list</em> instead of <strong>Print</strong>.</li>
+<li><strong>Dates</strong>: type them as YYYY-MM-DD. They are printed in your date format. Date cells from Excel work too. Google Sheets passes a date as the cell shows it, so use that format there as well.</li>
+<li>The values are in the link after <code>#</code>, a part browsers do not send to the web server. PRINT Studio removes them from the address bar after reading. The browser may still keep the link in its history.</li>
+<li>Placeholder renamed or added? Make a new spreadsheet.</li>
+</ul>
 <h4>Columns and rows</h4>
 <p>This is the table that will be printed. Two things happen here:</p>
 <p><strong>Column mapping.</strong> Above every column there is a dropdown listing the <strong>placeholders of the selected label design</strong>, by name, for example <em>PRODUCT_NAME</em> or <em>BATCH_ID</em>. Pick the placeholder the column fills. Only the placeholders of the selected design are offered; a column still set to a placeholder the design does not have is marked <em>(not in this design)</em>. Columns whose header matches a placeholder or a variable name (in English or German, for example Produkt, Charge, Test, Datum, Name) are mapped automatically; check the result and correct it where needed. Mapped columns are shown with a blue header, ignored columns are grey. Each placeholder can be taken from one column only. <strong>Your choices are remembered</strong> by column name: when you paste or upload a sheet with the same column names again (also after reloading the page or clicking Clear, and in any column order), the columns get the same placeholders, and a column you set to <em>Ignore column</em> stays ignored. Your own choice always wins over the automatic matching. Without a header row the choices are remembered by column position.</p>
@@ -911,9 +942,8 @@
 <h3>3.5 Preview</h3>
 <p>The preview shows exactly the labels that will be sent, one row per label, after all counters and copies have been expanded. The number of labels is shown next to the heading <strong>Labels</strong> and on the Print button.</p>
 <p>The table of labels sits in the left column (Batch Print and Label Bundles; in Table Print the grid itself is the list of labels); the label preview is in the Print column on the right, filled with the values of the label. Use ‹ › to step through the labels.</p>
-<p><strong>Drawn in the browser</strong> (the default). The preview follows every change at once and sends nothing. Shapes, pictures, symbols, QR codes and DataMatrix codes match the printer. Text uses a substitute font, so its exact line breaks can differ slightly. ZPL from elsewhere is converted first, including EAN, UPC, Code 39 and the other barcodes the designer takes over as pictures; what the drawing cannot show (for example MaxiCode barcodes) is named below the picture.</p>
-<p><strong>Check with Labelary.</strong> Below the preview, <strong>Check with Labelary</strong> renders the shown label with labelary.com, the way the printer would. Use it for ZPL from elsewhere and to check exact text line breaks. The label code, including the values printed on it, is sent to labelary.com; the first time, PRINT Studio asks before sending. Only the label you check is sent. <strong>Back to the drawing</strong>, another label or any change returns to the drawing.</p>
-<p><strong>Labelary preview always on.</strong> The <strong>Preview</strong> switch under Settings, General shows Labelary's picture instead of the drawing for every label. To keep the number of requests low, typing then never triggers a render: the picture is refreshed when you move on to the next field or click it, and stays dimmed with <em>Content changed. Click to render</em> until then.</p>
+<p><strong>Drawn in the browser</strong> (the default). The preview follows every change at once and sends nothing. Shapes, pictures, symbols, QR codes and DataMatrix codes match the printer. Text uses a substitute font, so its exact line breaks can differ slightly. ZPL from elsewhere is converted first, including EAN, UPC, Code 39 and the other barcodes the designer takes over as pictures; what the drawing cannot show (for example MaxiCode barcodes) is named below the picture; check it with a test print.</p>
+<p><strong>Labelary preview</strong> (optional, off by default). The <strong>Preview</strong> switch under Settings, General shows the picture of labelary.com, an external service, instead of the drawing for every label. The label code, including the values printed on it, is sent there; PRINT Studio asks once before. To keep the number of requests low, typing then never triggers a render: the picture is refreshed when you move on to the next field or click it, and stays dimmed with <em>Content changed. Click to render</em> until then.</p>
 <p>A yellow warning appears when a design placeholder has no value, for example <em>BATCH_ID (empty in 3 of 25)</em>. Fix the data or the mapping before printing. More than 100 labels are sent in several requests automatically; a red note appears when a job has more than 1,000 labels, which is more than one job may print.</p>
 <h3>3.6 Printing</h3>
 <p>Select design and printer, check the preview, click <strong>Print</strong>. The button shows the number of labels. The result is shown below the button and written to the audit log, also when the print fails.</p>
@@ -929,7 +959,7 @@
 - Large jobs are sent in several requests of at most 100 labels and 100 copies. If a request fails, the following ones are not sent and the message lists the labels to print again.
 - A value used inside a ZPL command of the design (for example <code>^PQ${COPIES}</code>) may not contain <code>^</code>, <code>~</code> or a line break; such a job is refused instead of printing something else. Values in text fields may contain any character: <code>^</code>, <code>~</code> and <code>\</code> are printed literally (the app adds <code>^FH</code> and hex escapes, and respects an <code>^FH</code> indicator that the design already sets).</p>
 <p>Values are printed exactly as entered: characters that ZPL would treat as commands (<code>^</code>, <code>~</code>, <code>\</code>) are escaped automatically, so a value like <code>A^B</code> prints as <code>A^B</code>.</p>
-<p><strong>Save label as PDF</strong> downloads <code>fluics-print-studio-labels-&lt;date_time&gt;.pdf</code> with the same labels, one per page, at the design's label size. Use it when no printer is connected, to print on an office printer, or to archive a job. PRINT Studio makes the PDF itself, from the drawing in the browser (see 3.5) at the label's printer resolution, black and white like the printed dots; nothing is sent out and it works offline. If the labels hold something the drawing cannot show (for example a MaxiCode barcode in ZPL from elsewhere), PRINT Studio names it and asks whether Labelary may make this PDF instead; the label code, including the values printed on it, is then sent to labelary.com. PDF exports are written to the audit log with <em>PDF file</em> as printer.</p>
+<p><strong>Save label as PDF</strong> downloads <code>fluics-print-studio-labels-&lt;date_time&gt;.pdf</code> with the same labels, one per page, at the design's label size. Use it when no printer is connected, to print on an office printer, or to archive a job. PRINT Studio makes the PDF itself, from the drawing in the browser (see 3.5) at the label's printer resolution, black and white like the printed dots; nothing is sent out and it works offline. If the labels hold something the drawing cannot show (for example a MaxiCode barcode in ZPL from elsewhere), PRINT Studio names it and asks whether to save the PDF without it. With the Labelary preview switched on in the settings, it asks whether Labelary may make this PDF instead. PDF exports are written to the audit log with <em>PDF file</em> as printer.</p>
 <table>
 <thead>
 <tr>
@@ -1007,8 +1037,8 @@
 </ul>
 <h3>4.3 My label designs</h3>
 <p><strong>Edit ZPL with care.</strong> The design is sent to the printer as is. Keep the printer settings in the design (<code>^MT</code>, <code>^MD</code>, <code>^PR</code>, <code>^PW</code>, <code>^MU</code>: media type, darkness, speed, width, units) as delivered with your printer setup; changing them can spoil labels or misalign the printer. Check every change in the preview. Usage is under your own responsibility. If you need a new or adapted design, write to support@fluics.com or order one at https://fluics.com/product/custom-template/. Labels and ribbons for the FLUICS printers: https://fluics.com/labels.</p>
-<p>A label design (a <em>template</em> in the FLUICS print API) is the ZPL code of one label plus its size (width, height, printer resolution); designs made in the designer also keep their design and open on the canvas (see 3.1). To learn ZPL, the Code view of the designer links to Labelary's <a target="_blank" class="text-blue-600 underline" href="https://labelary.com/zpl.html">introduction with examples</a> and Zebra's <a target="_blank" class="text-blue-600 underline" href="https://docs.zebra.com/us/en/printers/software/zpl-pg.html">ZPL programming guide</a> with the complete command reference. Write <code>${NAME}</code> where a value should be printed. Below the ZPL editor all placeholders are listed: the ones used in this design first, then the ones used in your other designs; <strong>click a placeholder to insert it at the cursor</strong>. Two names have a built-in role: the date placeholder opens as a date row and the counter placeholder as a running number (their chips say so when you point at them). The placeholder dropdowns of Batch Print, Table Print and Label Bundles offer the placeholders of the selected design. Drag a design card by its grip (the six dots before <strong>Edit</strong>) to change the order of the designs, which is the order of the design dropdowns; this works with mouse and touch. With the keyboard, focus the grip and use the arrow keys.  Do not include <code>^XA</code> and <code>^XZ</code>, the API adds them. Every design card in the overview shows the label drawn in the browser, like the designer canvas (placeholders shown as <code>${…}</code>); nothing is sent out, and Labelary is not needed. ZPL not made in the designer is drawn as far as the designer can convert it; what it cannot draw is named below the picture (<em>Not drawn: …</em>). The printer's own font differs slightly; check the rendered preview in the Print column or a test print before printing many labels.</p>
-<p>The section lists the designs <strong>Saved in this browser</strong>; label designs stored on the FLUICS print server are not loaded. If FLUICS set a printer to print only the designs stored for it on the server, PRINT Studio refuses to print on that printer with a message. Every card shows the label drawing and when the design was last saved (YYYY-MM-DD hh:mm; designs saved before PRINT Studio kept this show <em>Saved before</em> and the date it first noted them, until their next save); the ZPL code is in Single Print &amp; Designer, under <strong>Code</strong>. Designs are edited in <strong>Single Print &amp; Designer</strong>: a click on the label, or <strong>Edit</strong>, closes the settings and opens the design there, in the Visual or the Code view. The buttons on a card are icons (hold the pointer over one to see its name): <strong>Edit</strong>, <strong>Rename</strong>, <strong>Clone</strong>, <strong>Share</strong>, <strong>Save to folder</strong> or <strong>Update in folder</strong> (only with a team folder), and <strong>Delete</strong>. <strong>Rename</strong> gives a design a new name in place. <strong>Clone</strong> makes a copy right below the original, named <em>… (copy)</em>; edit it with <strong>Edit</strong>. <strong>+ New design</strong> starts a new label design in Single Print &amp; Designer. In Single Print &amp; Designer, <strong>Manage saved designs</strong> below the Save button opens this manager; an open design stays as it is.</p>
+<p>A label design (a <em>template</em> in the FLUICS print API) is the ZPL code of one label plus its size (width, height, printer resolution); designs made in the designer also keep their design and open on the canvas (see 3.1). To learn ZPL, the Code view of the designer links to Zebra's <a target="_blank" class="text-blue-600 underline" href="https://docs.zebra.com/us/en/printers/software/zpl-pg.html">ZPL programming guide</a> with the complete command reference. Write <code>${NAME}</code> where a value should be printed. Below the ZPL editor all placeholders are listed: the ones used in this design first, then the ones used in your other designs; <strong>click a placeholder to insert it at the cursor</strong>. Two names have a built-in role: the date placeholder opens as a date row and the counter placeholder as a running number (their chips say so when you point at them). The placeholder dropdowns of Batch Print, Table Print and Label Bundles offer the placeholders of the selected design. Drag a design card by its grip (the six dots before <strong>Edit</strong>) to change the order of the designs, which is the order of the design dropdowns; this works with mouse and touch. With the keyboard, focus the grip and use the arrow keys.  Do not include <code>^XA</code> and <code>^XZ</code>, the API adds them. Every design card in the overview shows the label drawn in the browser, like the designer canvas (placeholders shown as <code>${…}</code>); nothing is sent out. ZPL not made in the designer is drawn as far as the designer can convert it; what it cannot draw is named below the picture (<em>Not drawn: …</em>). The printer's own font differs slightly; check the rendered preview in the Print column or a test print before printing many labels.</p>
+<p>The section lists the designs <strong>Saved in this browser</strong>; label designs stored on the FLUICS print server are not loaded. If FLUICS set a printer to print only the designs stored for it on the server, PRINT Studio refuses to print on that printer with a message. Every card shows the label drawing and when the design was last saved (YYYY-MM-DD hh:mm; designs saved before PRINT Studio kept this show <em>Saved before</em> and the date it first noted them, until their next save); the ZPL code is in Single Print &amp; Designer, under <strong>Code</strong>. Designs are edited in <strong>Single Print &amp; Designer</strong>: a click on the label, or <strong>Edit</strong>, closes the settings and opens the design there, in the Visual or the Code view. The buttons on a card are icons (hold the pointer over one to see its name): <strong>Edit</strong>, <strong>Rename</strong>, <strong>Clone</strong>, <strong>Share</strong>, <strong>Save to folder</strong> or <strong>Update in folder</strong> (only with a team folder), <strong>Use in Excel or Google Sheets</strong> (see 3.3), and <strong>Delete</strong>. <strong>Rename</strong> gives a design a new name in place. <strong>Clone</strong> makes a copy right below the original, named <em>… (copy)</em>; edit it with <strong>Edit</strong>. <strong>+ New design</strong> starts a new label design in Single Print &amp; Designer. In Single Print &amp; Designer, <strong>Manage saved designs</strong> below the Save button opens this manager; an open design stays as it is.</p>
 <p><strong>Sharing label designs.</strong> <strong>Share</strong> on a design card (or <strong>Share</strong> next to Save in Single Print &amp; Designer) passes a saved design on in several ways, all without a server and without an account:</p>
 <ul>
 <li><strong>Copy link</strong>: copies the design name and a link to the design. Paste it into a chat or email with Cmd+V (Windows: Ctrl+V). The link opens PRINT Studio and offers the design on any device; the design sits after <code>#t=</code> in the link, a part browsers do not send to the web server. Designs with pictures make long links: Slack refuses links over a few thousand characters, Teams and email take them.</li>
@@ -1030,6 +1060,12 @@
 <p><strong>Several tabs</strong> of the same browser work together: designs, bundles, settings and the audit log saved in one tab appear in the others. What you type for printing stays separate in each tab. If the same design is changed in two tabs, the one saved last counts.</p>
 <h3>6. Versions and updates</h3>
 <p>Releases are published in the GitHub repository <a target="_blank" class="text-blue-600 underline" href="https://github.com/FLUICS-com/print-studio">FLUICS-com/print-studio</a>, each as a tag (<code>v1.0</code>, <code>v1.1</code>, …) with the app (<code>index.html</code>), this manual and an example configuration. The version is shown in the footer and is written into every exported configuration (<code>appVersion</code>) and into every audit entry. Newer versions read configurations exported from older versions; the settings are converted automatically on import. To update: export your configuration in the old version, open the new file, import the configuration. If both files are opened from the same folder in the same browser, they share the stored settings, so the new version picks them up without an import. After an update, the app shows once a short note on what changed since the version you used last.</p>
+<p><strong>Version 1.22</strong> (December 2026):</p>
+<ul>
+<li><strong>Print links for Excel and Google Sheets</strong>: PRINT Studio makes a spreadsheet for a design. A link in each row opens that label filled in, and the print list link opens Table Print for all rows.</li>
+<li>The Labelary preview is now only an option under Settings, General. <strong>Save label as PDF</strong> asks before it leaves out something the browser cannot draw.</li>
+<li>Pasted ZPL is drawn closer to the print: labels turned by 180° (<code>^POI</code>), shifted labels (<code>^LS</code>), sizes in mm or inches (<code>^MU</code>) and right alignment in <code>^FO</code>. Mirrored labels, half resolution and special characters in other character sets are named as left out.</li>
+</ul>
 <p><strong>Version 1.21</strong> (December 2026):</p>
 <ul>
 <li><strong>Printer in your network</strong> (experimental): prints to a ZPL label printer by its IP address, without a Cloud Print Access Key. <strong>Find printers</strong> searches the network. See 4.1.</li>
@@ -1415,6 +1451,12 @@
  *     migration step: customers import configs exported from old versions.
  *
  * Changelog:
+ *   v122 Version 1.22: print links for Excel and Google Sheets (#p=CODE&NAME=value
+ *        opens one label, #table=CODE&NAME a print list), ready spreadsheet from a
+ *        design; designs carry a short code (t.code); Labelary only as an option in
+ *        the settings, the PDF asks before leaving out what cannot be drawn; pasted
+ *        ZPL: ^MU, ^LS, ^PO and right-aligned ^FO drawn, ^PM, ^JM and other
+ *        character sets named; the share window closes on a click beside it.
  *   v121 Version 1.21: network printers by IP address with Find printers
  *        (experimental); printed labels counted by printer, label type and colour;
  *        Paste to Print is now Table Print, with typed tables; unsaved design
@@ -1609,7 +1651,7 @@
  *
  * State shape (see DEFAULTS for the authoritative structure):
  *   S.settings       : API key, Labelary toggle
- *   S.templates[]    : ZPL templates: { id, name, zpl, labelWidth, labelHeight, labelDpmm, design?, savedAt? (ms), savedBefore? (last save unknown, before savedAt) }
+ *   S.templates[]    : ZPL templates: { id, name, zpl, labelWidth, labelHeight, labelDpmm, design?, code? (short code for print links, travels with a shared design), savedAt? (ms), savedBefore? (last save unknown, before savedAt) }
  *                       design = label designer source, valid only while it generates exactly zpl (designOf)
  *   S.variables[]    : known placeholders, name only: { key, label } (label → ZPL token; keys date, user, counter carry a role)
  *   S.printerNames   : map of LID → custom display name
@@ -1664,7 +1706,7 @@
 // ── State ──────────────────────────────────────────────────────────────────────
 
 /** App version. Bump together with the release tag (vX.Y). */
-const APP_VERSION = '1.21';
+const APP_VERSION = '1.22';
 
 /**
  * What changed, shown once to existing users when they open a newer version
@@ -1672,6 +1714,11 @@ const APP_VERSION = '1.21';
  * Add the entry of a new version before releasing it.
  */
 const WHATS_NEW = {
+  '1.22': [
+    'Print from Excel or Google Sheets: make a spreadsheet for a design (table icon on the design card under Settings). Its links open one label or the whole list, ready to print.',
+    'The Labelary preview is now only an option under Settings, General. Labels are drawn in the browser.',
+    'Pasted ZPL is drawn closer to the print: labels turned by 180°, shifted labels, sizes in mm or inches and right-aligned text. What cannot be drawn is named.',
+  ],
   '1.21': [
     'Print to a ZPL label printer in your network, no Cloud Print Access Key needed (experimental): Settings, Connect printer, Find printers.',
     'Unsaved design changes are still there after closing the page, and after printing you can save them with one click.',
@@ -2051,6 +2098,50 @@ const I18N = {
     'share.pasteLinkAsk': 'Paste the shared link. A shared picture can be dropped anywhere on the page, or opened with "Open picture".',
     'share.pasteLinkTitle': 'Add a shared design',
     'share.pasteLinkOk': 'Add',
+    'preview.drawn': 'Drawn in the browser',
+    'preview.drawnEmpty': 'Drawn in the browser · fields still empty',
+    'preview.notDrawn': 'Not shown here: {list}. Make a test print to check them.',
+    'preview.failed': 'The label could not be drawn ({error}). Make a test print to check it.',
+    'pdf.tip': 'All labels as a PDF file, one label per page',
+    'pdf.partsTitle': 'Save the PDF without these parts?',
+    'pdf.partsAsk': 'PRINT Studio cannot draw everything on these labels. Missing in the PDF: {list}.\n\nPrinting on a label printer is not affected.',
+    'pdf.partsOk': 'Save anyway',
+    'pdf.partsNo': 'No PDF made: parts of the label would be missing.',
+    'pdf.failed': 'No PDF made: PRINT Studio cannot draw this label.',
+    'link.use': 'Use in Excel or Google Sheets',
+    'link.offer': 'Printing from the same spreadsheet again and again?',
+    'link.get': 'Get a spreadsheet with print links for this design',
+    'link.chooseDesign': 'Choose a label design first.',
+    'link.noPlaceholders': 'This design has no placeholders, so there is nothing to fill in from a spreadsheet.',
+    'link.fileTitle': 'Open PRINT Studio on the web first',
+    'link.file': 'This PRINT Studio is open as a file. Links in a spreadsheet only work with PRINT Studio on a web address.\n\nOpen it there, add this design with Share, and get the spreadsheet there.',
+    'link.savedTitle': 'Spreadsheet saved',
+    'link.saved': 'Open it from your downloads in Excel or Google Sheets.\n\nFill in a row and click Print.',
+    'link.sheet': 'Labels', 'link.howTo': 'How to', 'link.print': 'Print', 'link.printList': 'Print list', 'link.tooLong': 'Too long, use Print list', 'link.example': 'Example',
+    'link.help1': 'Print labels from this spreadsheet with PRINT Studio. Design: {name}',
+    'link.help2': 'Fill in one row per label. The column names are the placeholders of the design, do not change them.',
+    'link.help3': 'One label: click Print in its row. PRINT Studio opens with the values filled in. Check the label, then print.',
+    'link.help4': 'Many labels: click Print list in the first row. PRINT Studio shows how to copy the list and paste it.',
+    'link.help5': 'More rows: copy the last Print cell down. Your own spreadsheet: paste the rows here, or copy the Print cells there and adjust the columns.',
+    'link.help6': 'Dates: type them as YYYY-MM-DD. All cells are text, so leading zeros stay.',
+    'link.help7': 'The design must be saved in the browser that opens the link. Colleagues: share the design with them in PRINT Studio. A link never prints by itself.',
+    'link.unknownTitle': 'Design not found',
+    'link.unknown': 'The label design of this print link ({code}) is not saved in this browser. Open the link in the browser that has it, or ask for the design to be shared again (Share on the design card) and add it here.',
+    'link.filled': 'Filled in from your spreadsheet. Check the label, then print.',
+    'link.missing': 'Not in the link, please check: {names}.',
+    'link.extra': 'Not in this design: {names}.',
+    'link.stepTitle': 'Now bring in your rows',
+    'link.step1': 'Go back to the spreadsheet and click a filled cell.',
+    'link.step2': 'Press {all}, then {copy}. This copies the whole list.',
+    'link.step3': 'Come back here and click Paste rows.',
+    'link.someRows': 'Only some labels? Copy just those rows instead.',
+    'link.otherWays': 'Other ways',
+    'link.pasteRows': 'Paste rows',
+    'link.noRows': 'Nothing from this spreadsheet is copied yet. Please do steps 1 and 2 first.',
+    'link.noClipboard': 'The browser did not allow reading the copied rows. Press {keys} instead.',
+    'link.replaceTitle': 'Start a new list?',
+    'link.replace': 'The table from {source} is still here. Remove it and paste new rows?',
+    'link.replaceOk': 'New list',
     'share.noDesignInText': 'No PRINT Studio label design found in this text.',
     'share.noDesignInPicture': 'This picture holds no PRINT Studio label design. Share pictures carry one, also when pasted; screenshots, photos and JPEG copies lose it.',
   },
@@ -2361,6 +2452,50 @@ const I18N = {
     'share.pasteLinkAsk': 'Fügen Sie den geteilten Link ein. Ein geteiltes Bild kann irgendwo auf die Seite gezogen oder mit "Bild öffnen" geöffnet werden.',
     'share.pasteLinkTitle': 'Geteiltes Design hinzufügen',
     'share.pasteLinkOk': 'Hinzufügen',
+    'preview.drawn': 'Im Browser gezeichnet',
+    'preview.drawnEmpty': 'Im Browser gezeichnet · Felder noch leer',
+    'preview.notDrawn': 'Hier nicht gezeigt: {list}. Prüfen Sie es mit einem Testdruck.',
+    'preview.failed': 'Das Etikett ließ sich nicht zeichnen ({error}). Prüfen Sie es mit einem Testdruck.',
+    'pdf.tip': 'Alle Etiketten als PDF-Datei, ein Etikett pro Seite',
+    'pdf.partsTitle': 'PDF ohne diese Teile speichern?',
+    'pdf.partsAsk': 'PRINT Studio kann nicht alles auf diesen Etiketten zeichnen. Im PDF fehlt: {list}.\n\nDer Druck auf einem Etikettendrucker ist davon nicht betroffen.',
+    'pdf.partsOk': 'Trotzdem speichern',
+    'pdf.partsNo': 'Kein PDF erstellt: Teile des Etiketts würden fehlen.',
+    'pdf.failed': 'Kein PDF erstellt: PRINT Studio kann dieses Etikett nicht zeichnen.',
+    'link.use': 'In Excel oder Google Sheets verwenden',
+    'link.offer': 'Drucken Sie immer wieder aus derselben Tabelle?',
+    'link.get': 'Tabelle mit Drucklinks für dieses Design herunterladen',
+    'link.chooseDesign': 'Wählen Sie zuerst ein Etikettendesign.',
+    'link.noPlaceholders': 'Dieses Design hat keine Platzhalter, aus einer Tabelle lässt sich also nichts einfügen.',
+    'link.fileTitle': 'Öffnen Sie PRINT Studio zuerst im Web',
+    'link.file': 'Dieses PRINT Studio ist als Datei geöffnet. Links in einer Tabelle funktionieren nur mit PRINT Studio unter einer Webadresse.\n\nÖffnen Sie es dort, fügen Sie dieses Design mit Teilen hinzu und laden Sie die Tabelle dort herunter.',
+    'link.savedTitle': 'Tabelle gespeichert',
+    'link.saved': 'Öffnen Sie die Datei aus Ihren Downloads in Excel oder Google Sheets.\n\nFüllen Sie eine Zeile aus und klicken Sie auf Drucken.',
+    'link.sheet': 'Etiketten', 'link.howTo': 'Anleitung', 'link.print': 'Drucken', 'link.printList': 'Liste drucken', 'link.tooLong': 'Zu lang, Liste drucken nutzen', 'link.example': 'Beispiel',
+    'link.help1': 'Etiketten aus dieser Tabelle mit PRINT Studio drucken. Design: {name}',
+    'link.help2': 'Füllen Sie pro Etikett eine Zeile aus. Die Spaltennamen sind die Platzhalter des Designs, ändern Sie sie nicht.',
+    'link.help3': 'Ein Etikett: Klicken Sie in der Zeile auf Drucken. PRINT Studio öffnet sich mit den Werten. Prüfen Sie das Etikett, dann drucken Sie.',
+    'link.help4': 'Viele Etiketten: Klicken Sie in der ersten Zeile auf Liste drucken. PRINT Studio zeigt, wie Sie die Liste kopieren und einfügen.',
+    'link.help5': 'Mehr Zeilen: Kopieren Sie die letzte Zelle Drucken nach unten. Eigene Tabelle: Fügen Sie die Zeilen hier ein, oder kopieren Sie die Zellen Drucken dorthin und passen Sie die Spalten an.',
+    'link.help6': 'Datum: im Format JJJJ-MM-TT eingeben, zum Beispiel 2026-12-18. Alle Zellen sind Text, führende Nullen bleiben erhalten.',
+    'link.help7': 'Das Design muss in dem Browser gespeichert sein, der den Link öffnet. Teilen Sie es in PRINT Studio mit Kollegen. Ein Link druckt nie von selbst.',
+    'link.unknownTitle': 'Design nicht gefunden',
+    'link.unknown': 'Das Etikettendesign dieses Drucklinks ({code}) ist nicht in diesem Browser gespeichert. Öffnen Sie den Link in dem Browser, der es hat, oder lassen Sie sich das Design noch einmal teilen (Teilen auf der Designkarte) und fügen Sie es hier hinzu.',
+    'link.filled': 'Aus Ihrer Tabelle ausgefüllt. Prüfen Sie das Etikett, dann drucken Sie.',
+    'link.missing': 'Nicht im Link, bitte prüfen: {names}.',
+    'link.extra': 'Nicht in diesem Design: {names}.',
+    'link.stepTitle': 'Jetzt Ihre Zeilen einfügen',
+    'link.step1': 'Gehen Sie zurück zur Tabelle und klicken Sie auf eine ausgefüllte Zelle.',
+    'link.step2': 'Drücken Sie {all}, dann {copy}. Das kopiert die ganze Liste.',
+    'link.step3': 'Kommen Sie hierher zurück und klicken Sie auf Zeilen einfügen.',
+    'link.someRows': 'Nur einige Etiketten? Kopieren Sie nur diese Zeilen.',
+    'link.otherWays': 'Andere Wege',
+    'link.pasteRows': 'Zeilen einfügen',
+    'link.noRows': 'Aus dieser Tabelle ist noch nichts kopiert. Bitte zuerst die Schritte 1 und 2.',
+    'link.noClipboard': 'Der Browser hat das Lesen der kopierten Zeilen nicht erlaubt. Drücken Sie stattdessen {keys}.',
+    'link.replaceTitle': 'Neue Liste beginnen?',
+    'link.replace': 'Die Tabelle aus {source} ist noch da. Entfernen und neue Zeilen einfügen?',
+    'link.replaceOk': 'Neue Liste',
     'share.noDesignInText': 'In diesem Text ist kein PRINT Studio Etikettendesign.',
     'share.noDesignInPicture': 'Dieses Bild enthält kein PRINT Studio Etikettendesign. Teilen-Bilder tragen eines, auch eingefügt; Screenshots, Fotos und JPEG-Kopien verlieren es.',
   },
@@ -3840,6 +3975,7 @@ const labelOwnColor = type => type[0] !== 'T' ? '' : ['T01', 'T08', 'T10', 'T11'
 const countNum = v => Math.max(0, Math.min(1e9, parseInt(v, 10) || 0));
 
 /** Live application state. Loaded from localStorage on startup. */
+const DESIGN_CODE_RE = /^[A-Z2-9]{5}$/;   // code of a design in print links
 const HAD_STATE = (() => { try { return !!localStorage.getItem('lr_state'); } catch { return false; } })();   // an existing user (for the update note)
 /**
  * Several tabs: each holds its own S, so a plain save would undo what another tab saved. syncRaw is
@@ -4034,6 +4170,7 @@ function loadState({ strict = false } = {}) {
       delete t.lblWidth; delete t.lblHeight; delete t.lblDpmm;
       // Designs from before the save time was kept: their last save is unknown, only that it was
       // before now. The card says "Saved before …" until the next save.
+      if (t.code !== undefined && !DESIGN_CODE_RE.test(t.code)) delete t.code;
       if (!t.savedAt) { t.savedAt = Date.now(); t.savedBefore = true; Object.defineProperty(s, 'stampedNow', { value: true }); }
     });
     delete s.settings?.lblWidth;
@@ -4414,9 +4551,8 @@ function labelaryUrl(dpmm, wIn, hIn, index) {
  * and throws with Labelary's own error text otherwise.
  * @returns {Promise<Blob>}
  */
-/** allowOnce: the user agreed to this one request (a PDF export) while the preview stays off. */
-async function labelaryFetch(url, zpl, accept = 'image/png', allowOnce = false) {
-  if (!labelaryOn() && !allowOnce) throw new Error('The label preview (Labelary) is switched off');
+async function labelaryFetch(url, zpl, accept = 'image/png') {
+  if (!labelaryOn()) throw new Error('The label preview (Labelary) is switched off');
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(url, { method: 'POST', headers: { 'Accept': accept, 'Content-Type': 'application/x-www-form-urlencoded' }, body: zpl });
     if (res.ok) return res.blob();
@@ -4568,11 +4704,6 @@ function labelaryOn() {
 const LABELARY_CONSENT_TEXT = 'With the Labelary preview on, every label in the Print column is rendered by Labelary (labelary.com), an external service, instead of being drawn in the browser. '
   + 'For every preview the label code, including the values printed on it, is sent to labelary.com.\n\n'
   + 'Show the Labelary picture for every label?';
-
-/** Asked once, the first time Check with Labelary is clicked. */
-const LABELARY_CHECK_TEXT = 'Labelary (labelary.com) is an external service that renders labels as the printer would. '
-  + 'The label code, including the values printed on it, is sent to labelary.com, only when you click Check with Labelary.\n\n'
-  + 'Check this label with Labelary?';
 
 /** Asked before a PDF is made by Labelary because the drawing would leave parts out. */
 const LABELARY_PDF_TEXT = 'The browser cannot draw everything on these labels (%LOST%). Labelary (labelary.com), an external service, can: '
@@ -4833,7 +4964,7 @@ async function packTemplate(t) {
   // A designer label whose ZPL is exactly what the design makes travels without the ZPL (30 to 40 % shorter links);
   // unpackTemplate makes it again. Versions before 1.21 refuse such a link with a clear message.
   const rebuilt = design && designZpl(design) === (t.zpl || '');
-  const o = { v: 1, name: t.name, ...(rebuilt ? {} : { zpl: t.zpl || '' }), w: t.labelWidth, h: t.labelHeight, dpmm: t.labelDpmm, ...(design ? { design } : {}) };
+  const o = { v: 1, name: t.name, ...(rebuilt ? {} : { zpl: t.zpl || '' }), w: t.labelWidth, h: t.labelHeight, dpmm: t.labelDpmm, ...(t.code ? { code: t.code } : {}), ...(design ? { design } : {}) };
   return SHARE_PREFIX + b64uEncode(await shareDeflate(new TextEncoder().encode(JSON.stringify(o))));
 }
 
@@ -4854,7 +4985,7 @@ async function unpackTemplate(text) {
   const design = o.design ? sanitizeDesign(o.design) : null;
   const name = String(o.name ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Shared design';
   return { name, zpl: o.zpl.slice(0, 1e6), labelWidth: num(o.w, 0.1, 40, 1), labelHeight: num(o.h, 0.1, 40, 0.5),
-    labelDpmm: [6, 8, 12, 24].includes(Number(o.dpmm)) ? Number(o.dpmm) : 12, ...(design ? { design } : {}) };
+    labelDpmm: [6, 8, 12, 24].includes(Number(o.dpmm)) ? Number(o.dpmm) : 12, ...(DESIGN_CODE_RE.test(o.code) ? { code: o.code } : {}), ...(design ? { design } : {}) };
 }
 
 /** Where share links open PRINT Studio: this page, or the public app when opened from disk. */
@@ -5076,6 +5207,7 @@ async function openShareTemplate(id) {
   el('share-slack').innerHTML = SHARE_LOGOS.slack;
   el('share-teams').innerHTML = `${SHARE_LOGOS.teams} Teams`;
   el('share-status').textContent = '';
+  el('share-dialog').onmousedown = closeOnBackdrop;
   el('share-dialog').showModal();
 }
 
@@ -5209,6 +5341,7 @@ async function shareFromHash() {
   await importSharedText(text);
 }
 window.addEventListener('hashchange', shareFromHash);
+window.addEventListener('hashchange', () => printLinkFromHash());
 
 // Pasting a share text or a share picture anywhere outside a text field adds the template.
 document.addEventListener('paste', ev => {
@@ -5230,6 +5363,219 @@ document.addEventListener('drop', ev => {
   const f = [...ev.dataTransfer.files].find(x => /^image\/(png|jpeg|gif|webp)$/.test(x.type));
   if (f) openSharedPicture(f);
 });
+
+// ── Print links: printing from Excel and Google Sheets ──
+//
+// spreadsheetFile() saves an .xlsx for one design: a column per placeholder, a Print link per row and
+// Print list in the first row. The links carry the short code of the design (t.code):
+//   #p=CODE&NAME=value&…   Single Print with the values of one row
+//   #table=CODE&NAME&…     Table Print, ready to paste; the names are the column order
+// Values stay behind the #, so they are not sent to the web server. A link never prints.
+// In the values the formula writes % # & as %25 %23 %26; Excel and Google Sheets encode the rest. Excel
+// allows 255 characters in HYPERLINK(), so longer rows show a hint. Excel passes date cells as numbers.
+const PRINT_LINK_RE = /^#(p|table)=/;
+const PRINT_LINK_MAX = 255, PRINT_LINK_ROWS = 200;
+let pasteLinkCols = null;   // opened through Print list: { code, names }
+
+/** Short code of a design, made on first use. */
+function designCode(t) {
+  if (!t.code) {
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', taken = new Set(S.templates.map(x => x.code));
+    do t.code = [...crypto.getRandomValues(new Uint8Array(5))].map(n => abc[n % 32]).join(''); while (taken.has(t.code));
+    save();
+    renderTemplates();   // the team folder may need the new version
+  }
+  return t.code;
+}
+/** %XX back to text; a lone % (typed by hand, or left by a spreadsheet) stays. */
+function linkText(s) {
+  return String(s).replace(/(%[0-9a-f]{2})+/gi, m => { try { return decodeURIComponent(m); } catch { return m; } });
+}
+/** Parts of a print link. @returns {{list:boolean, code:string, names:string[], values:object}|null} */
+function parsePrintLink(hash) {
+  const m = /^#(p|table)=([^&|]*)&?(.*)$/s.exec(String(hash || ''));
+  if (!m) return null;
+  const out = { list: m[1] === 'table', code: linkText(m[2]).trim().toUpperCase().slice(0, 20), names: [], values: {} };
+  for (const part of m[3] ? m[3].split('&') : []) {
+    const i = part.indexOf('='), name = linkText(i < 0 ? part : part.slice(0, i));
+    if (!/^\w{1,64}$/.test(name) || out.names.includes(name)) continue;
+    out.names.push(name);
+    out.values[name] = i < 0 ? '' : linkText(part.slice(i + 1)).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 2000);
+  }
+  return out;
+}
+/** Date from a link: 46374 (Excel) or YYYY-MM-DD; '' for anything else, which prints as it is. */
+function linkDate(v) {
+  if (/^\d{5}([.,]\d+)?$/.test(v)) return new Date(Date.UTC(1899, 11, 30 + parseInt(v, 10))).toISOString().slice(0, 10);
+  return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : '';
+}
+/**
+ * Pasted rows after Print list: the whole sheet, or rows with or without the header. null: another table.
+ * width: the columns to keep; the Print column and empty ones (whole rows were copied) are left out.
+ */
+function printLinkColumns(names, rows) {
+  if (!rows.length || !names.length) return null;
+  const known = new Set(names.map(normHeader)), hits = rows[0].filter(h => known.has(normHeader(h))).length;
+  const n = names.length, used = rows.reduce((w, r) => { let i = r.length; while (i > w && !String(r[i - 1] ?? '').trim()) i--; return Math.max(w, i); }, 0);
+  if (hits === n || (hits > 1 && hits >= used - 1)) return { header: true, names, width: names.every((x, i) => normHeader(x) === normHeader(rows[0][i])) ? n : used };
+  return rows[0].length >= n && used <= n + 1 ? { header: false, names, width: n } : null;   // + 1: the Print column
+}
+/** Newest design with this code; a colleague may have added an updated version. */
+function designByCode(code) { return S.templates.filter(t => t.code === code).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0]; }
+
+async function printLinkFromHash() {
+  if (!PRINT_LINK_RE.test(location.hash)) return;
+  const link = parsePrintLink(location.hash);
+  history.replaceState(null, '', location.pathname + location.search);   // values do not stay in the address bar
+  if (link) await openPrintLink(link);
+}
+async function openPrintLink(link) {
+  let t = designByCode(link.code);
+  if (!t) {   // perhaps in the team folder, which is read at the start
+    await Promise.race([TF_READY, new Promise(r => setTimeout(r, 3000))]).catch(() => {});
+    const shared = tfState === 'ready' && tfEntries.find(e => e.template.code === link.code)?.template;
+    if (shared) { if (!await addSharedTemplate(shared)) return; t = designByCode(link.code); }
+  }
+  if (!t) { showMessage(tr('link.unknown', { code: link.code || '?' }), { title: tr('link.unknownTitle') }); return; }
+  const openHere = tmplHost === 'print' && tmplEditId === t.id;
+  if ((link.list || !openHere) && !leaveTemplateEditor(() => openPrintLink(link))) return;
+  closeHelp(); closeSettings();
+  if (link.list) openPrintList(t, link); else openPrintRow(t, link);
+}
+function openPrintRow(t, link) {
+  editInSinglePrint(t.id);
+  renderFieldRows('single');
+  const tokens = templateTokens(currentTemplate()), fields = singleState().fields;
+  for (const name of link.names) {
+    const f = tokens.includes(name) && fields.find(x => x.token === name), v = link.values[name];
+    if (!f) continue;
+    const iso = isDateToken(name) || f.kind === 'date' ? linkDate(v) : '';
+    if (iso) Object.assign(f, { kind: 'date', date: iso, today: false });
+    else Object.assign(f, { kind: 'static', value: v });
+  }
+  save();
+  renderFieldRows('single');
+  clearLabelaryCache();
+  refreshPreview();
+  const missing = tokens.filter(x => !link.names.includes(x)), extra = link.names.filter(x => !tokens.includes(x));
+  setStatus([tr('link.filled'), missing.length && tr('link.missing', { names: missing.join(', ') }), extra.length && tr('link.extra', { names: extra.join(', ') })].filter(Boolean).join(' '), 'info');
+}
+async function openPrintList(t, link) {
+  setPrintMode('paste');
+  document.getElementById('template-select').value = t.id;
+  onTemplateSelect();
+  pasteLinkCols = { code: link.code, names: link.names };
+  const P = pasteState();
+  if (P.headers.length) {
+    if (P.rows.some(r => r.some(v => String(v).trim())) && !await askConfirm(tr('link.replace', { source: P.source || tr('table.title') }), { title: tr('link.replaceTitle'), ok: tr('link.replaceOk') })) return;
+    S.lastUsed.paste = null; pasteWorkbook = null; pasteOriginalOpen = false;
+    save(); renderPastePane(); clearLabelaryCache(); refreshPreview();
+  }
+  setPasteStatus('');
+  renderLinkPaste();
+  document.getElementById('paste-link-go').focus();
+}
+/** The step after Print list: shown until rows are there or another design is chosen. */
+function renderLinkPaste() {
+  const on = !!pasteLinkCols && !pasteState().headers.length && pasteLinkCols.code === tmplById(document.getElementById('template-select').value)?.code;
+  document.getElementById('paste-link').classList.toggle('hidden', !on);
+  document.getElementById('paste-link-offer').classList.toggle('hidden', on);
+  document.getElementById('paste-tiles').classList.toggle('hidden', on);
+  document.getElementById('paste-link-note').textContent = '';
+  const key = k => pasteKeys().replace(/V$/, k);
+  document.getElementById('paste-link-keys').textContent = tr('link.step2', { all: key('A'), copy: key('C') });
+}
+/** Other ways: back to the three tiles. */
+function leaveLinkPaste() { pasteLinkCols = null; renderLinkPaste(); document.getElementById('table-fill').focus(); }
+/** Paste rows: read the copied cells; the browser may ask first. */
+async function pasteLinkRows() {
+  const say = text => { document.getElementById('paste-link-note').textContent = text; };
+  let text;
+  try { text = await navigator.clipboard.readText(); } catch { say(tr('link.noClipboard', { keys: pasteKeys() })); return; }
+  const rows = text.trim() ? parseDelimited(text, detectDelimiter(text)) : [];
+  if (!pasteLinkCols || !printLinkColumns(pasteLinkCols.names, rows)) { say(tr('link.noRows')); return; }
+  loadPastedText(text);
+}
+
+/** Save the spreadsheet with print links for a saved design. */
+function spreadsheetFile(id) {
+  const t = S.templates.find(x => x.id === id);
+  if (!t) return showMessage(tr('link.chooseDesign'));
+  const names = templateTokens(t);
+  if (!names.length) return showMessage(tr('link.noPlaceholders'));
+  // Opened as a file, the links would go to the web version, which keeps its own designs.
+  if (!/^https?:$/.test(location.protocol)) return showMessage(tr('link.file'), { title: tr('link.fileTitle') });
+  const code = designCode(t), file = `${sharePictureName(t).replace(/\.print-studio\.png$/, '')}-labels.xlsx`;
+  const samples = t.design?.samples || {};
+  const first = names.map(n => isDateToken(n) ? todayIso() : String(samples[n] || tr('link.example')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([spreadsheetBytes({ base: shareBase(), code, names, first, title: t.name })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = file;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  showMessage(tr('link.saved'), { title: tr('link.savedTitle') });
+}
+/** Address of one row as a spreadsheet formula, without the equals sign. */
+function printLinkFormula(base, code, names, row) {
+  const val = i => { const c = colLetter(i) + row; return `SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(${c},"%","%25"),"#","%23"),"&","%26")`; };
+  return `"${base}#p=${code}"` + names.map((n, i) => `&"&${n}="&${val(i)}`).join('');
+}
+function spreadsheetBytes({ base, code, names, first, title }) {
+  const x = v => String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const n = names.length, last = colLetter(n), head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const cell = (ref, v, st) => `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  const q = v => v.replace(/"/g, '""');
+  const rows = Array.from({ length: PRINT_LINK_ROWS }, (_, i) => {
+    const r = i + 2, url = printLinkFormula(base, code, names, r), cells = `${colLetter(0)}${r}:${colLetter(n - 1)}${r}`;
+    const f = `IF(COUNTA(${cells})=0,"",IF(LEN(${url})>${PRINT_LINK_MAX},"${q(tr('link.tooLong'))}",HYPERLINK(${url},"${q(tr('link.print'))}")))`;
+    if (f.length > 8000) return `<row r="${r}">${i ? '' : first.map((v, c) => cell(colLetter(c) + r, v, 1)).join('')}${cell(last + r, tr('link.tooLong'), 0)}</row>`;   // Excel allows 8192 characters in a formula
+    return `<row r="${r}">${first.map((v, c) => i ? `<c r="${colLetter(c)}${r}" s="1"/>` : cell(colLetter(c) + r, v, 1)).join('')}<c r="${last}${r}" s="3" t="str"><f>${x(f)}</f><v>${i ? '' : x(tr('link.print'))}</v></c></row>`;
+  }).join('');
+  const list = `table=${code}${names.map(v => '&' + v).join('')}`;
+  const sheet1 = `${head}<worksheet xmlns="${ns}" xmlns:r="${rel}"><sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="${n}" width="22" style="1" customWidth="1"/><col min="${n + 1}" max="${n + 1}" width="28" customWidth="1"/></cols><sheetData><row r="1">${names.map((v, c) => cell(colLetter(c) + 1, v, 2)).join('')}${cell(last + 1, tr('link.printList'), 4)}</row>${rows}</sheetData><hyperlinks><hyperlink ref="${last}1" r:id="rId1" location="${x(list)}"/></hyperlinks></worksheet>`;
+  const help = [tr('link.help1', { name: title }), tr('link.help2'), tr('link.help3'), tr('link.help4'), tr('link.help5'), tr('link.help6'), tr('link.help7')].map((v, i) => `<row r="${i + 1}">${cell('A' + (i + 1), v, i ? 6 : 5)}</row>`).join('');
+  const sheet2 = `${head}<worksheet xmlns="${ns}"><cols><col min="1" max="1" width="100" customWidth="1"/></cols><sheetData>${help}</sheetData></worksheet>`;
+  // Cell styles: 0 plain, 1 text, 2 column name, 3 link, 4 link in the first row, 5 title, 6 wrapped text
+  const styles = `${head}<styleSheet xmlns="${ns}"><fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Arial"/></font><font><b/><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE000"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="7"><xf xfId="0"/><xf xfId="0" numFmtId="49" applyNumberFormat="1"/><xf xfId="0" numFmtId="49" fontId="1" fillId="2" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf xfId="0" fontId="2" applyFont="1"/><xf xfId="0" fontId="3" fillId="2" applyFont="1" applyFill="1"/><xf xfId="0" fontId="1" applyFont="1" applyAlignment="1"><alignment wrapText="1"/></xf><xf xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.', rels = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  return zipStored({
+    '[Content_Types].xml': `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${type}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/></Types>`,
+    '_rels/.rels': `${head}<Relationships xmlns="${rels}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `${head}<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="${x(tr('link.sheet'))}" sheetId="1" r:id="rId1"/><sheet name="${x(tr('link.howTo'))}" sheetId="2" r:id="rId2"/></sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>`,
+    'xl/_rels/workbook.xml.rels': `${head}<Relationships xmlns="${rels}"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/worksheets/sheet1.xml': sheet1,
+    'xl/worksheets/_rels/sheet1.xml.rels': `${head}<Relationships xmlns="${rels}"><Relationship Id="rId1" Type="${rel}/hyperlink" Target="${x(base)}" TargetMode="External"/></Relationships>`,
+    'xl/worksheets/sheet2.xml': sheet2,
+    'xl/styles.xml': styles,
+  });
+}
+/** A ZIP file without compression. @param {Object<string,string>} files */
+function zipStored(files) {
+  const enc = new TextEncoder(), parts = [], dir = [];
+  let at = 0;
+  const rec = (sig, name, data, crc, extra) => {   // local header (30 bytes) or directory entry (46 bytes)
+    const b = new Uint8Array(extra === null ? 30 : 46), dv = new DataView(b.buffer), o = extra === null ? 4 : 6;
+    dv.setUint32(0, sig, true);
+    if (extra !== null) dv.setUint16(4, 20, true);
+    dv.setUint16(o, 20, true); dv.setUint16(o + 2, 0x0800, true);   // names are UTF-8
+    dv.setUint16(o + 8, 0x21, true);   // date 1980-01-01
+    dv.setUint32(o + 10, crc, true); dv.setUint32(o + 14, data.length, true); dv.setUint32(o + 18, data.length, true); dv.setUint16(o + 22, name.length, true);
+    if (extra !== null) dv.setUint32(42, extra, true);
+    return b;
+  };
+  for (const [path, text] of Object.entries(files)) {
+    const name = enc.encode(path), data = enc.encode(text), crc = crc32(data);
+    parts.push(rec(0x04034b50, name, data, crc, null), name, data);
+    dir.push(rec(0x02014b50, name, data, crc, at), name);
+    at += 30 + name.length + data.length;
+  }
+  const size = dir.reduce((a, b) => a + b.length, 0), end = new Uint8Array(22), dv = new DataView(end.buffer), count = dir.length / 2;
+  dv.setUint32(0, 0x06054b50, true); dv.setUint16(8, count, true); dv.setUint16(10, count, true); dv.setUint32(12, size, true); dv.setUint32(16, at, true);
+  const out = new Uint8Array(at + size + 22);
+  let pos = 0;
+  for (const b of [...parts, ...dir, end]) { out.set(b, pos); pos += b.length; }
+  return out;
+}
 
 // ── Team folder ────────────────────────────────────────────────────────────────
 //
@@ -5388,6 +5734,7 @@ function tfSync(t) {
   const e = tfEntries.find(x => x.file === file) || tfEntries.find(x => x.template.name === t.name);
   if (!e) return 'missing';
   const f = e.template;
+  if (t.code && !f.code) return 'changed';   // print links need the code in the folder too
   return f.zpl === t.zpl && +f.labelWidth === +t.labelWidth && +f.labelHeight === +t.labelHeight ? 'same' : 'changed';
 }
 
@@ -5953,6 +6300,7 @@ const CARD_ICONS = {
   clone: 'M8 8V5a2 2 0 012-2h9a2 2 0 012 2v9a2 2 0 01-2 2h-3M5 8h9a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9a2 2 0 012-2z',
   share: 'M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13',
   folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM12 16v-6m0 0l-3 3m3-3l3 3',
+  sheet: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14',
   delete: 'M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3',
 };
 function cardIconBtn(fn, id, label, icon, cls = 'text-gray-500 hover:text-gray-900 hover:bg-gray-100') {
@@ -7165,7 +7513,7 @@ async function printLabelsInner() {
 //
 // Without a printer the labels can be saved as a PDF instead. PRINT Studio writes it
 // itself: one page per label, the built-in drawing as the printer's dots. Only when the
-// drawing would leave something out is the PDF made by Labelary (after asking), at most
+// drawing would leave something out and the Labelary preview is on does Labelary make it (after asking), at most
 // 50 labels per request, merged with pdf-lib (loaded from a CDN on first use).
 
 /** Load pdf-lib once. */
@@ -7256,7 +7604,7 @@ async function labelaryLabelsPdf(tmpl, zplList, progress) {
   const blobs = [];
   for (let i = 0; i < zplList.length; i += 50) {
     if (i) await new Promise(r => setTimeout(r, 400)); // stay under Labelary's rate limit
-    blobs.push(await labelaryFetch(url, zplList.slice(i, i + 50).map(z => `^XA${z}^XZ`).join('\n'), 'application/pdf', true));
+    blobs.push(await labelaryFetch(url, zplList.slice(i, i + 50).map(z => `^XA${z}^XZ`).join('\n'), 'application/pdf'));
     progress(Math.min(i + 50, zplList.length));
   }
   if (blobs.length === 1) return blobs[0];
@@ -7271,7 +7619,7 @@ async function labelaryLabelsPdf(tmpl, zplList, progress) {
 
 /**
  * Save the labels of the current preview as a PDF: drawn in the browser, or by Labelary
- * when the design holds something the drawing cannot show (after asking). Logged in the audit log.
+ * when its preview is on and the design holds something the drawing cannot show (after asking). Logged in the audit log.
  */
 async function saveLabelsPdf() {
   if (printMode === 'single' && dzDraw) return setStatus('Not saved: the drawing is not finished. Click Done in the drawing bar first.', 'error');
@@ -7286,11 +7634,14 @@ async function saveLabelsPdf() {
   const zplList = labels.map(l => subst(tmpl.zpl, l, pdfIssues));
   if (pdfIssues.length) return setStatus(`No PDF made: ${pdfIssues[0]}`, 'error');
   let probe;
-  try { probe = localPreview(tmpl, labels[0]); } catch { probe = { lost: ['this label'] }; }
+  try { probe = localPreview(tmpl, labels[0]); } catch { probe = { failed: true, lost: ['this label'] }; }
   if (probe.codes && !window.bwipjs) {   // barcodes are drawn once bwip-js is there: try again with it
     try { await loadBarcodeLib(); probe = localPreview(tmpl, labels[0]); } catch { /* the probe stands */ }
   }
-  const viaLabelary = probe.lost?.length > 0;
+  const viaLabelary = probe.lost?.length > 0 && labelaryOn();
+  if (!viaLabelary && probe.failed) return setStatus(tr('pdf.failed'), 'error');
+  if (!viaLabelary && probe.lost?.length && !await askConfirm(tr('pdf.partsAsk', { list: probe.lost.join('; ') }), { title: tr('pdf.partsTitle'), ok: tr('pdf.partsOk') }))
+    return setStatus(tr('pdf.partsNo'), 'info');
   if (viaLabelary && !await askConfirm(LABELARY_PDF_TEXT.replace('%LOST%', probe.lost.join('; ')), { title: 'Make the PDF with Labelary?', ok: 'Make it with Labelary' }))
     return setStatus('No PDF made: the drawing in the browser would leave parts of the label out.', 'info');
   const btn = document.getElementById('pdf-btn');
@@ -7327,32 +7678,14 @@ async function saveLabelsPdf() {
 let labelaryIndex = 0;
 
 
-/** Full ZPL of the label the user asked Labelary to check while the Labelary preview is off (null: show the drawing). */
-let labelaryCheckZpl = null;
-
-/** Line below the picture: what drew it, and the way to the other one. */
+/** Line below the picture: what drew it. */
 function setLabelaryCredit(mode) {
   const el = document.getElementById('labelary-credit');
   if (!el) return;
   const lab = '<a href="https://labelary.com" target="_blank" rel="noopener" class="underline hover:text-gray-600">Labelary</a>';
-  const btn = (fn, text) => `<button type="button" onclick="${fn}" class="text-blue-600 hover:underline">${text}</button>`;
   el.innerHTML = !mode ? '' : mode === 'labelary' ? `Rendered by ${lab} · <button type="button" onclick="openSettings('general')" class="underline hover:text-gray-600">Preview settings</button>`
-    : mode === 'checked' ? `Rendered by ${lab} · ${btn('backToDrawing()', 'Back to the drawing')}`
-    : mode === 'canvas' ? `The canvas shows the label · ${btn('checkWithLabelary()', 'Check with Labelary')}`
-    : mode === 'empty' ? 'Drawn in the browser · fields still empty'
-    : `Drawn in the browser · ${btn('checkWithLabelary()', 'Check with Labelary')}`;
+    : esc(tr(mode === 'empty' ? 'preview.drawnEmpty' : 'preview.drawn'));
 }
-
-/** Labelary renders the label as the printer would; for ZPL from elsewhere and exact line breaks. Asks once before sending. */
-async function checkWithLabelary() {
-  if (!S.settings.labelaryConsent) {
-    if (!await askConfirm(LABELARY_CHECK_TEXT, { title: 'Send label content to Labelary?', ok: 'Check' })) return;
-    S.settings.labelaryConsent = true; save();
-  }
-  labelaryCheckZpl = currentLabelZpl();
-  requestLabelaryRender();
-}
-function backToDrawing() { labelaryCheckZpl = null; renderLabelaryPreview(); }
 
 /**
  * Move through the label list in visual preview mode.
@@ -7450,21 +7783,20 @@ async function renderLabelaryPreview() {
 
   // Labelary requires the full ZPL document including ^XA/^XZ wrappers.
   const zpl = `^XA${subst(tmpl.zpl, labels[labelaryIndex])}^XZ`;
-  const checking = !labelaryOn();
+  const drawn = !labelaryOn();
   // Single Print, Visual view: the canvas is the drawing, a second one beside Print is not needed.
   const onCanvas = printMode === 'single' && !!dz;
-  container.classList.toggle('hidden', checking && onCanvas && labelaryCheckZpl !== zpl);
-  if (checking && labelaryCheckZpl !== zpl) {
-    labelaryCheckZpl = null;   // changed or another label: back to the drawing
+  container.classList.toggle('hidden', drawn && onCanvas);
+  if (drawn) {
     container.title = '';
     container.classList.remove('cursor-pointer');
     container.innerHTML = onCanvas ? '' : localPreviewHtml(tmpl, labels[labelaryIndex], () => renderLabelaryPreview());
-    setLabelaryCredit(onCanvas ? 'canvas' : 'drawing');
+    setLabelaryCredit(onCanvas ? '' : 'drawing');
     return;
   }
   container.classList.add('cursor-pointer');
   container.title = 'Click to render this label';
-  setLabelaryCredit(checking ? 'checked' : 'labelary');
+  setLabelaryCredit('labelary');
 
   if (labelaryCache.has(zpl)) {
     // Cache hit: update src in place to avoid a DOM replacement flicker.
@@ -7497,7 +7829,7 @@ async function renderLabelaryPreview() {
   const url = labelaryUrl(tmpl.labelDpmm || 12, tmpl.labelWidth || 1, tmpl.labelHeight || 0.5, 0);
 
   try {
-    if (!labelaryInflight.has(zpl)) labelaryInflight.set(zpl, labelaryFetch(url, zpl, 'image/png', checking).finally(() => labelaryInflight.delete(zpl)));
+    if (!labelaryInflight.has(zpl)) labelaryInflight.set(zpl, labelaryFetch(url, zpl).finally(() => labelaryInflight.delete(zpl)));
     const blob = await labelaryInflight.get(zpl);
     const imgUrl = labelaryCache.get(zpl) || URL.createObjectURL(blob);
     labelaryCache.set(zpl, imgUrl);
@@ -7529,7 +7861,7 @@ function applyLabelarySetting() {
 
 /** Click on the image field: renders the label again with Labelary while its picture is shown. */
 async function onLabelaryContainerClick() {
-  if (!labelaryOn() && !labelaryCheckZpl) return;   // the drawing needs no click
+  if (!labelaryOn()) return;   // the drawing needs no click
   clearLabelaryCache();
   requestLabelaryRender();
 }
@@ -8192,11 +8524,16 @@ function draftList() {
   } catch { /* storage blocked */ }
   return list.sort((a, b) => b.at - a.at);
 }
-/** At the start: bring back this tab's changes, or the newest of a tab that is closed. */
-async function draftRestore(list) {
+/** At the start: bring back this tab's changes, or the newest of a tab that is closed. later: a print link opens now, they wait for the next start. */
+async function draftRestore(list, later = false) {
   let open = [];
   try { open = (await navigator.locks.query()).held.map(l => l.name); } catch { /* not supported: every entry counts as closed */ }
   try { navigator.locks.request(DRAFT_KEY + DRAFT_TAB, () => new Promise(() => {})).catch(() => {}); } catch { /* not supported */ }   // held as long as this tab is open
+  if (later) {
+    const own = list.find(x => x.tab === DRAFT_TAB);   // its entry is gone by now (draftList)
+    if (own) try { localStorage.setItem(DRAFT_KEY + uid(), JSON.stringify(own)); } catch { /* storage full */ }
+    return;
+  }
   const d = list.find(x => x.tab === DRAFT_TAB) || list.find(x => !open.includes(DRAFT_KEY + x.tab));
   if (!d || tmplDirty) return;
   if (printMode !== 'single') setPrintMode('single');
@@ -8274,6 +8611,7 @@ function renderTemplates() {
           ${cardIconBtn('cloneTemplate', t.id, 'Clone: make a copy', 'clone')}
           ${cardIconBtn('openShareTemplate', t.id, 'Share as link or picture', 'share')}
           ${folderBtn}
+          ${cardIconBtn('spreadsheetFile', t.id, esc(tr('link.use')), 'sheet')}
           ${cardIconBtn('deleteTemplate', t.id, 'Delete', 'delete', 'text-red-600 hover:text-red-700 hover:bg-red-50')}
         </div>
       </div>
@@ -8325,7 +8663,7 @@ function cloneTemplate(id) {
   let name = `${src.name} (copy)`, n = 2;
   while (names.has(name)) name = `${src.name} (copy ${n++})`;
   const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), name, savedAt: Date.now() };
-  delete copy.savedBefore;
+  delete copy.savedBefore; delete copy.code;   // a print link opens the original
   S.templates.splice(i + 1, 0, copy);
   save();
   initPrintTab();
@@ -8463,10 +8801,11 @@ function drawnDesign(t) {
   const own = designOf(t);
   if (own) return { d: own, lost: [], libNeeded: false };
   const dots = 25.4 * (t.labelDpmm || 12);
-  const conv = zplToDesign(t.zpl, Math.round((t.labelWidth || 1) * dots), Math.round((t.labelHeight || 0.5) * dots));
+  const conv = zplToDesign(t.zpl, Math.round((t.labelWidth || 1) * dots), Math.round((t.labelHeight || 0.5) * dots), designDpi(t));
   conv.design.elements.forEach(e => { if (e.type === 'img') e.src = imgPreview(e); });
   const d = { v: 1, w: conv.design.w, h: conv.design.h, margin: 0, elements: [], samples: {} };
   d.elements = sanitizeDesign({ ...d, elements: conv.design.elements })?.elements || [];
+  zplSettle(conv, d);
   return { d, lost: conv.lost, libNeeded: conv.codes };
 }
 
@@ -8501,9 +8840,9 @@ function localPreview(t, vars) {
 function localPreviewHtml(t, vars, redraw) {
   let r;
   try { r = localPreview(t, vars); }
-  catch (e) { return `<span class="text-red-600 text-sm not-italic">The label could not be drawn (${esc(e.message)}). Check with Labelary.</span>`; }
+  catch (e) { return `<span class="text-red-600 text-sm not-italic">${esc(tr('preview.failed', { error: e.message }))}</span>`; }
   if (r.codes && !window.bwipjs && redraw) loadBarcodeLib().then(redraw, () => {});
-  const lost = r.lost?.length ? `<p class="text-xs text-amber-700 not-italic mt-1.5">Not drawn here: ${esc(r.lost.join('; '))}. Check with Labelary to see them.</p>` : '';
+  const lost = r.lost?.length ? `<p class="text-xs text-amber-700 not-italic mt-1.5">${esc(tr('preview.notDrawn', { list: r.lost.join('; ') }))}</p>` : '';
   return `<div class="w-full not-italic"><div class="flex">${r.svg.replace('class="w-full min-h-0 flex-1"', 'class="w-full h-auto"')}</div>${lost}</div>`;
 }
 
@@ -8517,7 +8856,7 @@ function openAddTemplate() {
 
 /** Explanations below every ZPL code field (template editor and ZPL view of Single Print). */
 function zplHelp() {
-  return `<p class="text-xs text-gray-500 mt-4 leading-relaxed border-t border-gray-100 pt-3">Learning ZPL: <a href="https://labelary.com/zpl.html" target="_blank" class="text-blue-600 underline">introduction with examples</a> (Labelary) · <a href="https://docs.zebra.com/us/en/printers/software/zpl-pg.html" target="_blank" class="text-blue-600 underline">Zebra ZPL programming guide</a> (complete command reference).</p>
+  return `<p class="text-xs text-gray-500 mt-4 leading-relaxed border-t border-gray-100 pt-3">Learning ZPL: <a href="https://docs.zebra.com/us/en/printers/software/zpl-pg.html" target="_blank" class="text-blue-600 underline">Zebra ZPL programming guide</a> (complete command reference).</p>
     <p class="text-xs text-gray-500 mt-2 leading-relaxed">Edit ZPL with care and do not alter printer settings. Use at your own risk. Need help with the design? Write to <a href="mailto:support@fluics.com" class="text-blue-600 underline">support@fluics.com</a> or order a custom label design at <a href="https://fluics.com/product/custom-template/" target="_blank" class="text-blue-600 underline">fluics.com/product/custom-template</a>.</p>`;
 }
 
@@ -8718,6 +9057,7 @@ function onTemplateSelect() {
   refreshPreview();
   syncPrintDesigner();
   if (printMode === 'single') { renderFieldRows('single'); refreshPreview(); }
+  renderLinkPaste();
 }
 
 /** What the design canvas shows and how to use it (help text). */
@@ -9186,17 +9526,24 @@ function gfaDecompress(data, bpr, total) {
  * listed in lost (left out) or approx (taken over, but not exactly).
  * @returns {{design: object, lost: string[], approx: string[]}}
  */
-function zplToDesign(zpl, w0, h0) {
+function zplToDesign(zpl, w0, h0, dpi = 300) {
   const s = String(zpl).replace(/\r/g, ''), els = [], lost = new Set(), approx = new Set();
   let codes = false;   // barcodes left out until the barcode drawing is loaded
-  const st = { lh: [0, 0], fo: null, ft: false, font: null, cf: { f: '0', h: 30, w: 0 }, fb: null, fh: '', fr: false, bc: null, by: { w: 2, h: 10 }, pw: 0, ll: 0 };
+  const st = { lh: [0, 0], fo: null, ft: false, font: null, cf: { f: '0', h: 30, w: 0 }, fb: null, fh: '', fr: false, bc: null, by: { w: 2, h: 10 }, pw: 0, ll: 0, u: 1, k: 1, ls: 0, right: false, flip: false, ci: 28 };
+  const right = [];   // ids of elements whose position is their right edge
   const int = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : d; };
+  const dot = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(n * st.u) : d; };   // a length in the units of ^MU
+  const mod = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(1, Math.round(n * st.k)) : d; };   // bar width or module: always dots
   const next = k => { const a = s.indexOf('^', k), b = s.indexOf('~', k); return Math.min(a < 0 ? s.length : a, b < 0 ? s.length : b); };
   const at = () => st.fo || (lost.add('fields without a position (^FO)'), null);
   const ink = c => st.fr ? 'X' : String(c || 'B').toUpperCase() === 'W' ? 'W' : 'B';
-  const add = e => els.push({ id: 'e' + els.length, rot: 'N', data: '', ...e });
+  const add = e => {
+    if (st.right) right.push('e' + els.length);
+    else if (e.x < 0) { lost.add('content left of the label edge (^LS), shown at the edge'); e.x = 0; }
+    els.push({ id: 'e' + els.length, rot: 'N', data: '', ...e });
+  };
   const shape = e => { const p = at(); if (p) add({ x: p[0], y: p[1], ...e }); };
-  const reset = () => { st.fo = null; st.ft = false; st.font = null; st.fb = null; st.fh = ''; st.fr = false; st.bc = null; };
+  const reset = () => { st.fo = null; st.ft = false; st.font = null; st.fb = null; st.fh = ''; st.fr = false; st.bc = null; st.right = false; };
   const field = raw => {
     const p = at();
     if (!p) return;
@@ -9205,6 +9552,7 @@ function zplToDesign(zpl, w0, h0) {
       const esc = st.fh.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       data = data.replace(new RegExp(`(?:${esc}[0-9A-Fa-f]{2})+`, 'g'), m => { try { return decodeURIComponent(m.replace(new RegExp(esc, 'g'), '%')); } catch { return m; } });
     }
+    if (st.ci !== 28 && (st.ci > 0 && st.ci < 13 || /[^\x00-\x7f]/.test(data) || st.fh && data.includes(st.fh))) lost.add(`character set ^CI${st.ci} (special characters can differ)`);
     if (st.fb) data = data.replace(/\\&/g, '\n');
     const b = st.bc, o = st.font?.o || 'N';
     if (b?.type === 'pic') {   // other barcodes: a picture of their dots
@@ -9261,12 +9609,12 @@ function zplToDesign(zpl, w0, h0) {
       const lead = /^[NRIB]/i.test(p), o = lead ? p[0].toUpperCase() : 'N', r = (lead ? p.slice(1) : p).replace(/^,/, '').split(',');
       const fira = /(^|:)F\.TTF$/i.test((r[2] || '').trim());
       if (!fira) approx.add(`font file ${(r[2] || '').trim() || '?'} (shown and printed as the scalable font 0)`);
-      st.font = { f: fira ? 'fira' : '0', o, h: int(r[0], st.cf.h), w: int(r[1], 0) };
+      st.font = { f: fira ? 'fira' : '0', o, h: dot(r[0], st.cf.h), w: dot(r[1], 0) };
       continue;
     }
     if (c0 === 'A') {
       const lead = /^[NRIB]/i.test(p), o = lead ? p[0].toUpperCase() : 'N', r = (lead ? p.slice(1) : p).replace(/^,/, '').split(',');
-      st.font = { f: code[1], o, h: int(r[0], st.cf.h), w: int(r[1], 0) };
+      st.font = { f: code[1], o, h: dot(r[0], st.cf.h), w: dot(r[1], 0) };
       continue;
     }
     switch (code) {
@@ -9275,44 +9623,55 @@ function zplToDesign(zpl, w0, h0) {
         if (pos) add({ type: 'ghs', x: pos[0], y: pos[1], rot: m[2], data: m[4], size: +m[1], slot: +m[3] });
         break;
       }
-      case 'XA': case 'XZ': case 'CI': case 'MU': case 'LS': case 'PO': case 'PM': case 'MM': case 'MN': case 'JM': break;
+      case 'XA': case 'XZ': case 'MM': case 'MN': break;
+      case 'MU': {   // units; dots can be meant for another resolution (^MUD,200,300)
+        const m = (a[0] || 'D').trim().toUpperCase(), from = int(a[1], 0), to = int(a[2], 0);
+        st.k = m === 'D' && [150, 200, 300].includes(from) && [300, 600].includes(to) ? to / from : 1;
+        st.u = m === 'I' ? dpi : m === 'M' ? dpi / 25.4 : st.k;
+        break;
+      }
+      case 'LS': st.ls = dot(a[0], 0); break;
+      case 'PO': st.flip = (a[0] || '').trim().toUpperCase() === 'I'; break;
+      case 'CI': st.ci = int(a[0], 0); break;
+      case 'PM': if ((a[0] || '').trim().toUpperCase() === 'Y') lost.add('mirrored label (^PM)'); break;
+      case 'JM': if ((a[0] || '').trim().toUpperCase() === 'B') lost.add('half resolution (^JM), which prints everything twice as large'); break;
       case 'MT': if (a[0] && a[0].toUpperCase() !== 'T') approx.add('media type ^MT (the designer uses thermal transfer, ^MTT)'); break;
       case 'MD': if (int(a[0], 30) !== 30) approx.add(`darkness ^MD${a[0]} (the designer uses ^MD30)`); break;
       case 'PR': if (int(a[0], 2) !== 2) approx.add(`print speed ^PR${a[0]} (the designer uses ^PR2)`); break;
       case 'PQ': if (int(a[0], 1) > 1) lost.add('copies ^PQ (set Identical labels when printing)'); break;
-      case 'PW': st.pw = int(a[0], 0); break;
-      case 'LL': st.ll = int(a[0], 0); break;
-      case 'LH': st.lh = [int(a[0], 0), int(a[1], 0)]; break;
-      case 'FO': case 'FT': st.fo = [int(a[0], 0) + st.lh[0], int(a[1], 0) + st.lh[1]]; st.ft = code === 'FT'; break;
-      case 'CF': st.cf = { f: (a[0] || st.cf.f)[0].toUpperCase(), h: int(a[1], st.cf.h), w: int(a[2], 0) }; break;
+      case 'PW': st.pw = dot(a[0], 0); break;
+      case 'LL': st.ll = dot(a[0], 0); break;
+      case 'LH': st.lh = [dot(a[0], 0), dot(a[1], 0)]; break;
+      case 'FO': case 'FT': st.fo = [dot(a[0], 0) + st.lh[0] - st.ls, dot(a[1], 0) + st.lh[1]]; st.ft = code === 'FT'; st.right = int(a[2], 0) === 1; break;
+      case 'CF': st.cf = { f: (a[0] || st.cf.f)[0].toUpperCase(), h: dot(a[1], st.cf.h), w: dot(a[2], 0) }; break;
       case 'FB': {
         const al = (a[3] || 'L').toUpperCase();
-        st.fb = { w: int(a[0], 0), lines: Math.min(20, Math.max(1, int(a[1], 1))), gap: Math.max(0, int(a[2], 0)), align: al === 'C' || al === 'R' ? al : 'L' };
-        if (int(a[2], 0) < 0) approx.add('negative line spacing in text blocks (^FB): set to 0');
+        st.fb = { w: dot(a[0], 0), lines: Math.min(20, Math.max(1, int(a[1], 1))), gap: Math.max(0, dot(a[2], 0)), align: al === 'C' || al === 'R' ? al : 'L' };
+        if (dot(a[2], 0) < 0) approx.add('negative line spacing in text blocks (^FB): set to 0');
         if (al === 'J') approx.add('justified text blocks: left aligned');
         break;
       }
       case 'FH': st.fh = p[0] || '_'; break;
       case 'FR': st.fr = true; break;
       case 'FS': reset(); break;
-      case 'BY': st.by = { w: int(a[0], st.by.w), r: parseFloat(a[1]) || st.by.r || 3, h: int(a[2], st.by.h) }; break;
-      case 'BQ': st.bc = { type: 'qr', size: int(a[2], 2) }; break;
-      case 'BX': st.bc = { type: 'dm', rot: /^[NRIB]$/i.test(a[0]) ? a[0].toUpperCase() : 'N', size: int(a[1], 5), esc: a[6] || '' }; break;
+      case 'BY': st.by = { w: mod(a[0], st.by.w), r: parseFloat(a[1]) || st.by.r || 3, h: dot(a[2], st.by.h) }; break;
+      case 'BQ': st.bc = { type: 'qr', size: mod(a[2], 2) }; break;
+      case 'BX': st.bc = { type: 'dm', rot: /^[NRIB]$/i.test(a[0]) ? a[0].toUpperCase() : 'N', size: mod(a[1], 5), esc: a[6] || '' }; break;
       case 'BC':
-        st.bc = { type: 'c128', rot: /^[NRIB]$/i.test(a[0]) ? a[0].toUpperCase() : 'N', height: int(a[1], st.by.h), size: st.by.w, hri: (a[2] || 'Y').toUpperCase() === 'Y', mode: (a[5] || 'N').toUpperCase() };
+        st.bc = { type: 'c128', rot: /^[NRIB]$/i.test(a[0]) ? a[0].toUpperCase() : 'N', height: dot(a[1], st.by.h), size: st.by.w, hri: (a[2] || 'Y').toUpperCase() === 'Y', mode: (a[5] || 'N').toUpperCase() };
         if ((a[3] || 'N').toUpperCase() === 'Y') approx.add('the readable line above Code 128 (^BC …,Y,Y): drawn below');
         break;
       case 'GB': {
-        const w = int(a[0], 1), h = int(a[1], 1), t = Math.max(1, int(a[2], 1)), r = Math.min(8, Math.max(0, int(a[4], 0)));
+        const w = dot(a[0], 1), h = dot(a[1], 1), t = Math.max(1, dot(a[2], 1)), r = Math.min(8, Math.max(0, int(a[4], 0)));
         if (h <= t && h * 4 < w) shape({ type: 'line', dir: 'h', w, h: 80, t: h, ink: ink(a[3]) });   // thin and long: a line
         else if (w <= t && w * 4 < h) shape({ type: 'line', dir: 'v', w: 200, h, t: w, ink: ink(a[3]) });
         else shape({ type: 'box', w: Math.max(w, 1), h: Math.max(h, 1), t, fill: t * 2 >= Math.min(w, h) ? '1' : '', round: r, ink: ink(a[3]) });
         break;
       }
-      case 'GD': shape({ type: 'line', dir: (a[4] || 'R').toUpperCase() === 'L' ? 'd' : 'u', w: int(a[0], 1), h: int(a[1], 1), t: int(a[2], 1), ink: ink(a[3]) }); break;
-      case 'GC': { const d = int(a[0], 3), t = int(a[1], 1); shape({ type: 'box', w: d, h: d, t, fill: t * 2 >= d ? '1' : '', round: 8, ink: ink(a[2]) }); break; }
+      case 'GD': shape({ type: 'line', dir: (a[4] || 'R').toUpperCase() === 'L' ? 'd' : 'u', w: dot(a[0], 1), h: dot(a[1], 1), t: dot(a[2], 1), ink: ink(a[3]) }); break;
+      case 'GC': { const d = dot(a[0], 3), t = dot(a[1], 1); shape({ type: 'box', w: d, h: d, t, fill: t * 2 >= d ? '1' : '', round: 8, ink: ink(a[2]) }); break; }
       case 'GE': {
-        const w = int(a[0], 3), h = int(a[1], 3), t = int(a[2], 1);
+        const w = dot(a[0], 3), h = dot(a[1], 3), t = dot(a[2], 1);
         shape({ type: 'box', w, h, t, fill: t * 2 >= Math.min(w, h) ? '1' : '', round: 0, ellipse: '1', ink: ink(a[3]) });
         break;
       }
@@ -9321,6 +9680,7 @@ function zplToDesign(zpl, w0, h0) {
         if (!m || /^:(Z64|B64):/i.test(m[3])) { lost.add('pictures that are not ASCII hex (^GFB, ^GFC, Z64, B64)'); break; }
         if (!pos) break;
         const total = int(m[1], 0), bpr = Math.max(1, int(m[2], 1));
+        if (st.k !== 1) lost.add('the larger size of pictures (^MU)');
         if (st.fr) approx.add('inverted pictures (^FR): printed normally');
         add({ type: 'img', x: pos[0], y: pos[1], size: bpr * 8, sw: bpr * 8, sh: Math.max(1, Math.round(total / bpr)), threshold: 128, bits: gfaDecompress(m[3], bpr, total) });
         break;
@@ -9328,7 +9688,7 @@ function zplToDesign(zpl, w0, h0) {
       case 'XG': case 'IM': case 'DG': case 'DF': case 'XF': case 'FN': case 'DY': lost.add(`stored graphics or formats (^${code})`); break;
       default:
         if (c0 === 'B') {
-          const spec = zplBarcode(code, a, st.by);
+          const spec = zplBarcode(code, a, st.by, dot, mod);
           st.bc = spec ? { type: 'pic', code, spec } : { type: null };
           if (!spec) lost.add(`barcodes of type ^${code}`);
         }
@@ -9339,7 +9699,7 @@ function zplToDesign(zpl, w0, h0) {
   // GHS pictograms on a GHS label size: shown turned, with the label's diamonds, as designed
   const ghsSize = els.some(e => e.type === 'ghs') && Object.values(DZ_PRESETS).find(p => p.ghs && p.w === design.w && p.h === design.h);
   if (ghsSize) { design.turn = '1'; design.ghs = ghsSize.ghs; design.margin = ghsSize.margin; }
-  return { design, lost: [...lost], approx: [...approx], codes };
+  return { design, lost: [...lost], approx: [...approx], codes, right, flip: st.flip };
 }
 
 /**
@@ -9348,10 +9708,10 @@ function zplToDesign(zpl, w0, h0) {
  * narrow and wide bars, whose wide bars are ^BY's ratio (2nd value, 3 if left out) times the narrow ones.
  * @returns {object|null} null for barcodes that are not drawn
  */
-function zplBarcode(code, a, by) {
+function zplBarcode(code, a, by, dot = v => parseInt(v, 10), mod = dot) {
   const yes = (v, d) => (v || d).toUpperCase() === 'Y';
   const rot = /^[NRIB]$/i.test(a[0] || '') ? a[0].toUpperCase() : 'N', w = by.w, r = by.r || 3;
-  const lin = (bcid, h, f, extra = {}) => ({ bcid, rot, w, r, h: parseInt(a[h], 10) || by.h, hri: yes(a[f], 'Y'), ...extra });
+  const lin = (bcid, h, f, extra = {}) => ({ bcid, rot, w, r, h: dot(a[h]) || by.h, hri: yes(a[f], 'Y'), ...extra });
   switch (code) {
     case 'B1': return lin('code11', 2, 3, { two: true, opts: { includecheck: true } });   // the printer always adds check digits
     case 'B2': return lin('interleaved2of5', 1, 2, { two: true, opts: { includecheck: yes(a[4], 'N') } });
@@ -9363,10 +9723,44 @@ function zplBarcode(code, a, by) {
     case 'B9': return lin('upce', 1, 2, { ean: true });
     case 'BK': return lin('rationalizedCodabar', 2, 3, { two: true, start: (a[5] || 'A').toUpperCase(), stop: (a[6] || 'A').toUpperCase() });
     case 'BI': return lin('industrial2of5', 1, 2, { two: true });
-    case 'B7': return { bcid: 'pdf417', rot, w, row: parseInt(a[1], 10) || by.h, opts: { eclevel: Math.min(8, parseInt(a[2], 10) || 0), ...(parseInt(a[3], 10) ? { columns: parseInt(a[3], 10) } : {}) } };
-    case 'BO': case 'B0': return { bcid: 'azteccode', rot, w: parseInt(a[1], 10) || 3, opts: { format: 'compact' }, more: { format: 'full' } };   // compact when the content fits, as the printer does
+    case 'B7': return { bcid: 'pdf417', rot, w, row: dot(a[1]) || by.h, opts: { eclevel: Math.min(8, parseInt(a[2], 10) || 0), ...(parseInt(a[3], 10) ? { columns: parseInt(a[3], 10) } : {}) } };
+    case 'BO': case 'B0': return { bcid: 'azteccode', rot, w: mod(a[1]) || 3, opts: { format: 'compact' }, more: { format: 'full' } };   // compact when the content fits, as the printer does
   }
   return null;
+}
+
+/**
+ * Second step after zplToDesign, when sizes are known: elements placed by their right edge (^FO…,1) and
+ * labels printed turned by 180° (^PO I). d holds the checked elements; their ids are those of conv.
+ * Text with a placeholder gets a block up to the label edge, so any value keeps its fixed side.
+ */
+function zplSettle(conv, d) {
+  if (!conv.flip && !conv.right.length) return;
+  const keep = dz, vars = dzFixedVars, turn = { N: 'I', I: 'N', R: 'B', B: 'R' };
+  dz = d;
+  dzFixedVars = Object.fromEntries(d.elements.flatMap(e => [...String(e.data).matchAll(/\$\{(\w+)\}/g)].map(m => [m[1], m[0]])));
+  try {
+    d.elements.forEach(e => {
+      const right = conv.right.includes(e.id), open = /\$\{\w+\}/.test(e.data), flat = e.rot === 'N' || e.rot === 'I';
+      if (!right && !conv.flip) return;
+      if (open && e.type === 'text' && !e.block && (flat || conv.flip)) {
+        const edge = e.x;
+        e.block = Math.max(1, !flat ? d.h - e.y : right ? edge : d.w - edge);
+        e.lines = 1;
+        e.align = (e.rot === 'N' || e.rot === 'R') === (flat && right) ? 'R' : 'L';
+      } else if (open && ['qr', 'dm', 'c128'].includes(e.type)) conv.approx.push('codes with placeholders: their position can differ with the value');
+      const p = dzPlaced(e);
+      let x = right ? e.x - p.w : e.x, y = e.y;
+      if (conv.flip) {
+        x = d.w - x - p.w; y = d.h - y - p.h;
+        if (e.type === 'qr') conv.approx.push('QR codes on a turned label (^PO): kept upright, they scan the same');
+        else if (e.type !== 'box' && e.type !== 'line') e.rot = turn[e.rot];
+      }
+      if (x < -2 || y < -2) conv.lost.push('content beyond the label edge, shown at the edge');
+      e.x = Math.max(0, Math.round(x)); e.y = Math.max(0, Math.round(y));
+    });
+    conv.approx = [...new Set(conv.approx)]; conv.lost = [...new Set(conv.lost)];
+  } finally { dz = keep; dzFixedVars = vars; }
 }
 
 /**
@@ -10380,7 +10774,8 @@ function dzOpen(replace = false) {
     // left out or changed and a way back to the original code.
     const orig = ta.value, conv = orig.trim() && !replace ? zplToDesign(orig, w, h) : null;
     // Other barcodes become pictures drawn by bwip-js: load it first, then convert again.
-    if (conv?.codes && !dzLibTried) { dzLibTried = true; loadBarcodeLib().catch(() => {}).then(() => dzOpen(replace)); return; }
+    const sized = conv && (conv.flip || conv.right.length) && !window.bwipjs && conv.design.elements.some(e => ['qr', 'dm', 'c128'].includes(e.type));   // their size is needed
+    if ((conv?.codes || sized) && !dzLibTried) { dzLibTried = true; loadBarcodeLib().catch(() => {}).then(() => dzOpen(replace)); return; }
     const W = conv ? conv.design.w : w, H = conv ? conv.design.h : h;
     // A size rounded to 0.1 mm still means the FLUICS label it is.
     const p = conv?.design.ghs ? Object.values(DZ_PRESETS).find(x => x.ghs === conv.design.ghs)
@@ -10390,6 +10785,7 @@ function dzOpen(replace = false) {
     if (conv) {
       conv.design.elements.forEach(e => { if (e.type === 'img') e.src = imgPreview(e); });   // a picture's source is its own dots
       dz.elements = sanitizeDesign({ ...dz, elements: conv.design.elements }).elements;
+      zplSettle(conv, dz);
       dzImport = { orig, lost: conv.lost, approx: conv.approx, count: dz.elements.length };
     }
     ta.value = designZpl(dz);
@@ -12794,6 +13190,7 @@ const UI_HANDLERS = {
   tfSaveDesign: id => tfSaveDesign(id),
   cancelEditTemplate: () => cancelEditTemplate(),
   saveTemplate: () => saveTemplate(),
+  spreadsheetFile: id => spreadsheetFile(id),
   savePrintedDesign: () => savePrintedDesign(),
   dzPickImage: replace => dzPickImage(replace === true),
   dzImgSet: (key, value) => dzImgSet(key, value),
@@ -12879,6 +13276,13 @@ const UI_HANDLERS = {
  * mean no. Do not use the browser's own confirm, alert and prompt functions.
  */
 let dialogQueue = Promise.resolve();
+/** A press on the gray around a dialog closes it, like Cancel. */
+function closeOnBackdrop(ev) {
+  const dlg = ev.currentTarget;
+  if (ev.target !== dlg) return;
+  const b = dlg.getBoundingClientRect();
+  if (ev.clientX < b.left || ev.clientX > b.right || ev.clientY < b.top || ev.clientY > b.bottom) dlg.close('');
+}
 function openDialog({ title, text, ok = tr('dialog.ok'), cancel = tr('dialog.cancel'), danger = false, input = null, color = null }) {
   const run = () => new Promise(resolve => {
     const el = id => document.getElementById(id);
@@ -12896,11 +13300,7 @@ function openDialog({ title, text, ok = tr('dialog.ok'), cancel = tr('dialog.can
     dlg.returnValue = '';
     cancelBtn.onclick = () => dlg.close('');
     dlg.oncancel = () => { dlg.returnValue = ''; };
-    dlg.onmousedown = ev => {
-      if (ev.target !== dlg) return;
-      const b = dlg.getBoundingClientRect();
-      if (ev.clientX < b.left || ev.clientX > b.right || ev.clientY < b.top || ev.clientY > b.bottom) dlg.close('');
-    };
+    dlg.onmousedown = closeOnBackdrop;
     dlg.onclose = () => { const yes = dlg.returnValue === 'ok'; resolve(input === null ? yes : !yes ? null : color === null ? field.value : { text: field.value, color: el('app-dialog-color').value }); };
     dlg.showModal();
     if (input !== null) { field.focus(); field.select(); } else (danger ? cancelBtn : okBtn).focus();   // a stray Enter never deletes
@@ -13487,10 +13887,12 @@ function onPasteSheetChange(sheetName) { if (sheetName) ingestSheet(sheetName); 
  */
 function ingestRows(raw, source, notes = []) {
   const P = pasteState();
-  const width = raw.reduce((w, r) => Math.max(w, r.length), 0); // no spread: large pastes would overflow the call stack
-  const padded = raw.map(r => Array.from({ length: width }, (_, i) => String(r[i] ?? '').trim()));
-  P.hasHeader = document.getElementById('paste-has-header')?.checked !== false;
-  S.lastUsed.pasteHasHeader = P.hasHeader;
+  // Opened through Print list: the link names the columns, so copied rows need no header row.
+  const cols = pasteLinkCols && pasteLinkCols.code === tmplById(document.getElementById('template-select').value)?.code ? printLinkColumns(pasteLinkCols.names, raw) : null;
+  const width = cols ? cols.width : raw.reduce((w, r) => Math.max(w, r.length), 0); // no spread: large pastes would overflow the call stack
+  const padded = raw.map(r => Array.from({ length: width }, (_, i) => String(r[i] ?? '').trim())).filter(r => !cols || r.some(v => v));
+  P.hasHeader = cols ? cols.header : document.getElementById('paste-has-header')?.checked !== false;
+  if (!cols) S.lastUsed.pasteHasHeader = P.hasHeader;
   // What was actually read, for "View original data" (edits never touch it).
   P.raw = padded.slice(0, PASTE_RAW_MAX).map(r => r.slice());   // own copy: edits to P.rows must not reach it
   P.rawTotal = padded.length;
@@ -13499,7 +13901,7 @@ function ingestRows(raw, source, notes = []) {
     P.headers = padded[0].map((h, i) => h || `Column ${colLetter(i)}`);
     P.rows = padded.slice(1);
   } else {
-    P.headers = Array.from({ length: width }, (_, i) => `Column ${colLetter(i)}`);
+    P.headers = Array.from({ length: width }, (_, i) => cols?.names[i] || `Column ${colLetter(i)}`);
     P.rows = padded;
   }
   P.source = source;
@@ -13508,7 +13910,8 @@ function ingestRows(raw, source, notes = []) {
   P.rows.forEach((row, i) => row.forEach((v, ci) => { if (/^(-?\d([.,]\d+)?E\+(1[1-9]|[2-9]\d)|#{3,})$/i.test(v)) short.push(colLetter(ci) + (i + (P.hasHeader ? 2 : 1))); }));
   P.notes = short.length ? [...notes, tr('table.shortened', { cells: cellList(short) })] : notes;
   P.mapping = P.headers.map(() => null);
-  autoMapPasteColumns(applyPasteMemory());
+  if (cols && !cols.header) { const ok = new Set(placeholderChoices().map(c => c.tok)); P.mapping = P.headers.map((h, i) => i < cols.names.length && ok.has(h) ? h : null); }
+  else autoMapPasteColumns(applyPasteMemory());
   save();
   setPasteStatus('');
   renderPastePane();
@@ -13829,6 +14232,7 @@ function renderPastePane() {
   renderTemplateTokens();
   document.getElementById('paste-source-input').classList.toggle('hidden', loaded);
   if (loaded) togglePasteBox(false);
+  renderLinkPaste();
   document.getElementById('paste-header-row').classList.toggle('hidden', !loaded || P.source === MANUAL_SOURCE);   // an own table has its columns from the design
   document.getElementById('paste-source-summary').classList.toggle('hidden', !loaded);
   document.getElementById('paste-grid-card').classList.toggle('hidden', !loaded);
@@ -14175,7 +14579,7 @@ if (location.protocol === 'file:') {   // Chrome and Edge: one storage for all l
 if (!HAD_STATE) { S.lastUsed.template = ''; if (S.lastUsed.byMode?.single) S.lastUsed.byMode.single.template = ''; }   // the other modes keep their demo templates
 const KEPT_DRAFTS = draftList();   // before initPrintTab, which opens the saved design
 initPrintTab();
-draftRestore(KEPT_DRAFTS);
+draftRestore(KEPT_DRAFTS, PRINT_LINK_RE.test(location.hash));
 showWhatsNew();
 if (!HAD_STATE && !tourState().seen) tourOffer();
 updateTourBtn();
@@ -14185,7 +14589,8 @@ if (S.settings.apiKey) loadPrinters();
 usbRefresh();   // USB printers allowed earlier in this browser
 lanRefresh();   // network printers added earlier
 shareFromHash();   // opened through a share link
-tfInit();   // the template folder chosen earlier
+const TF_READY = tfInit();   // the template folder chosen earlier
+printLinkFromHash();   // opened through a link in a spreadsheet
 
 // Close modals when clicking the backdrop (outside the modal box).
 document.getElementById('settings-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); });

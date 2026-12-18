@@ -263,6 +263,24 @@ t('foreign ZPL: unknown parts are listed, not dropped silently', () => {
   assert.ok(r.codes, 'EAN-13 waits for the barcode drawing');
 });
 
+t('foreign ZPL: units (^MU), label shift (^LS), turned labels and right alignment', () => {
+  const box = (z, dpi) => { const e = zplToDesign(z, 600, 300, dpi).design.elements[0]; return [e.x, e.y, e.w, e.h, e.t]; };
+  assert.deepEqual(box('^MUI^FO.2,.4^GB.5,.2,.02^FS'), [60, 120, 150, 60, 6]);
+  assert.deepEqual(box('^MUM^FO25.4,0^GB12.7,25.4,2.54^FS', 203), [203, 0, 102, 203, 20]);
+  assert.deepEqual(box('^MUD,150,300^FO40,20^GB60,20,2^FS'), [80, 40, 120, 40, 4]);
+  assert.deepEqual(box('^MTT^MUD,300,300^FO40,20^GB60,20,2^FS'), [40, 20, 60, 20, 2]);
+  assert.deepEqual(box('^LS30^FO40,20^GB60,20,2^FS'), [10, 20, 60, 20, 2]);
+  const off = zplToDesign('^LS50^FO40,20^GB60,20,2^FS', 600, 300); assert.equal(off.design.elements[0].x, 0); assert.match(off.lost.join(), /\^LS/);
+  const r = zplToDesign('^POI^FO300,30,1^A0N,40^FDa^FS^FO1,1^A0N,40^FDb^FS', 600, 300);
+  assert.deepEqual([r.flip, r.right], [true, ['e0']]);   // placed by zplSettle once sizes are known
+  assert.equal(zplToDesign('^POI^PON^FO1,1^A0N,40^FDb^FS', 600, 300).flip, false);
+});
+t('foreign ZPL: mirror, half resolution and other character sets are named', () => {
+  const lost = z => zplToDesign(z, 600, 300).lost.join();
+  assert.match(lost('^PMY^FO1,1^A0N,40^FDa^FS'), /mirrored/); assert.match(lost('^JMB^FO1,1^A0N,40^FDa^FS'), /half resolution/);
+  assert.match(lost('^CI27^FO1,1^A0N,40^FH^FD_E4^FS'), /\^CI27/); assert.match(lost('^CI7^FO1,1^A0N,40^FDa^FS'), /\^CI7/);
+  assert.equal(lost('^PMN^JMA^CI0^CI28^FO1,1^A0N,40^FDä^FS') + lost('^CI27^FO1,1^A0N,40^FDa^FS'), '');
+});
 t('foreign ZPL: printer fonts, font width, line spacing and ellipses are kept', () => {
   const r = zplToDesign('^FO1,1^AEN,42^FDE^FS^FO1,60^A0N,80,60^FB400,3,12,L^FDwide^FS^FO1,200^GE120,60,4^FS^FO1,1^CFB,22^FDb^FS', 600, 300);
   const [e, w, g, b] = r.design.elements;
@@ -368,6 +386,36 @@ t('600 dpi doubles, mm or inch units are left alone', () => {
   assert.equal(zplForDpi('^FO10,20^A0N,30^FDa^FS', { from: 300, to: 600, w: 300, h: 150 }), '^FO20,40^A0N,60^FDa^FS');
   const n = []; assert.equal(zplForDpi('^MUM^FO10,20^FDa^FS', D203, n), '^MUM^FO10,20^FDa^FS'); assert.equal(n.length, 1);
 });
+{
+  const L = new Function(html.match(/const CRC_TABLE = .*\n/)[0] + "const PRINT_LINK_MAX = 255, PRINT_LINK_ROWS = 3, tr = k => k;\n"
+    + ['linkText', 'parsePrintLink', 'linkDate', 'normHeader', 'printLinkColumns', 'crc32', 'colLetter', 'printLinkFormula', 'zipStored', 'spreadsheetBytes'].map(n => { const i = html.indexOf(`function ${n}(`), e = html.indexOf('\n', i); return html[e - 1] === '}' ? html.slice(i, e) : fn(n); }).join('\n')
+    + '\nreturn { parsePrintLink, linkDate, printLinkColumns, printLinkFormula, spreadsheetBytes };')();
+  t('print link: values as Excel and Google Sheets encode them', () => {
+    const p = L.parsePrintLink('#p=abc23&NAME=50%25%20%231%20%26%20%C3%BC&LOT=a=b&DATE=46374&NAME=again');
+    assert.deepEqual([p.list, p.code, p.names, p.values], [false, 'ABC23', ['NAME', 'LOT', 'DATE'], { NAME: '50% #1 & \u00fc', LOT: 'a=b', DATE: '46374' }]);
+    assert.equal(L.parsePrintLink('#p=ABC23&A=100%').values.A, '100%');          // a lone % stays
+    assert.equal(L.parsePrintLink('#p=ABC23&A=%FF').values.A, '%FF');            // not UTF-8
+    assert.deepEqual(L.parsePrintLink('#p=ABC23&<b>=1&${X}=2').names, []);       // only placeholder names
+    assert.equal(L.parsePrintLink('#p=ABC23&A=x%0Ay%00z').values.A, 'x y z');
+    assert.deepEqual(L.parsePrintLink('#table=ABC23&A&B').names, ['A', 'B']);
+    assert.equal(L.parsePrintLink('#t=abc'), null);
+  });
+  t('print link: dates as number or text', () => assert.deepEqual(['46374', '46374.5', '2026-12-18', '18.12.2026', '2026-13-01', ''].map(L.linkDate), ['2026-12-18', '2026-12-18', '2026-12-18', '', '', '']));
+  t('print list: rows with and without the header', () => {
+    const c = (...rows) => { const r = L.printLinkColumns(['A', 'B', 'C'], rows); return r && r.header; };
+    assert.deepEqual([c(['A', 'B', 'C', 'Print list']), c(['1', '2', '3', 'Print']), c(['1', '2', '3']), c(['1', '2']), c(['C', 'A'])], [true, false, false, null, true]);
+    assert.equal(L.printLinkColumns(['A', 'B', 'C'], [['A', 'B', 'C', 'Print list', '', ''], ['1', '2', '3', 'Print', '', '']]).width, 3);
+    assert.equal(L.printLinkColumns(['A', 'B', 'C'], [['1', '', '', 'Print', '', '', '']]).width, 3);   // whole rows
+    assert.equal(c(['1', '2', '3', '4', '5']), null);
+  });
+  t('spreadsheet: the formula and the parts of the file', () => {
+    assert.equal(L.printLinkFormula('https://x/', 'ABC23', ['A'], 2), '"https://x/#p=ABC23"&"&A="&SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A2,"%","%25"),"#","%23"),"&","%26")');
+    const make = names => Buffer.from(L.spreadsheetBytes({ base: 'https://x/', code: 'ABC23', names, first: names.map(() => 'a<b'), title: 'T & "t"' })).toString('utf8');
+    const few = make(['A', 'B']), many = make(Array.from({ length: 60 }, (_, i) => 'PLACEHOLDER_' + i));
+    assert.ok(few.startsWith('PK') && few.includes('a&lt;b') && few.includes('table=ABC23&amp;A&amp;B') && few.includes('<f>IF(COUNTA(A2:B2)=0'));
+    assert.ok(!many.includes('<f>') && many.includes('link.tooLong'), 'no formula longer than Excel allows');
+  });
+}
 t('placeholders in the default designs and the example configuration are in capitals', () => {
   const i = html.indexOf('const DEFAULTS = {') + 17, defaults = JSON.parse(html.slice(i, html.indexOf('\n};\n', i) + 2));
   const example = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8'));

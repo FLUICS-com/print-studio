@@ -296,6 +296,19 @@ const clickHandler = (name, nth = 0) => {
     w.dzAdd('text'); const tx = d.elements.at(-1); w.dzSelectIds([tx.id]); w.renderDzProps(); w.dzPick('ink', 'X');
     check('text colour Invert prints as ^FR before the font and survives the import check', new RegExp('\\^FO' + tx.x + ',' + tx.y + '\\^FR\\^A0N,').test(w.designZpl(d)) && w.sanitizeDesign(JSON.parse(JSON.stringify(d))).elements.at(-1).ink === 'X' && /Invert/.test(w.document.querySelector('[data-dz-pick="ink"]').textContent));
     check('pasted ZPL with inverted text keeps it inverted', w.zplToDesign('^XA^PW400^FO10,10^FR^A0N,30^FDHi^FS^XZ').design.elements[0].ink === 'X');
+    { // Pasted ZPL with ^PO I, right alignment and units: the ink lands where the printer puts it (boxes compared with Labelary, 12 dots/mm)
+      if (!w.bwipjs) await w.loadBarcodeLib();
+      const T = '^FO40,30^A0N,40^FDDemo^FS^FO40,90^GB120,40,3^FS^FO250,90^A0R,30^FDab^FS', bad = [];
+      const ink = async zpl => { const d = await w.labelDots({ id: 'x', name: 'x', zpl, labelWidth: 404 / 304.8, labelHeight: 152 / 304.8, labelDpmm: 12 }, {}), row = Math.ceil(d.w / 8), b = [1e4, 1e4, 0, 0];
+        for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (!(d.bits[y * row + (x >> 3)] & (128 >> (x & 7)))) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x + 1); b[3] = Math.max(b[3], y + 1); }
+        return b; };
+      for (const [zpl, want] of [['^POI' + T, [124, 22, 364, 122]], ['^LS30' + T, [10, 30, 250, 130]], ['^MUM^FO5,4^A0N,4^FDDemo^FS^FO5,9^GB12,4,0.4^FS', [60, 48, 204, 152]],
+        ['^FO300,30,1^A0N,40^FDDemo^FS^FO300,90,1^GB120,40,3^FS', [180, 30, 300, 130]], ['^FO300,20,1^A0R,40^FDDemo^FS', [269, 23, 300, 111]],
+        ['^POI^FO40,20^BY2^BCN,60,N^FDABC123^FS^FO300,20^BQN,2,3^FDLA,demo^FS', [41, 59, 364, 132]]]) {
+        const b = await ink(zpl); if (b.some((v, i) => Math.abs(v - want[i]) > 3)) bad.push(zpl + ' ' + b); }
+      check('pasted ZPL: turned, shifted, right-aligned and mm labels are drawn as printed', !bad.length, bad.join(' | '));
+      const conv = z => w.drawnDesign({ zpl: z, labelWidth: 2, labelHeight: 1, labelDpmm: 12 }).d, [a, b] = [conv('^FO300,30,1^A0N,40^FD${X}^FS').elements[0], conv('^POI^FO40,30^A0N,40^FD${X}^FS')];
+      check('text from a placeholder keeps its fixed side for any value', a.x === 0 && a.block === 300 && a.align === 'R' && b.elements[0].rot === 'I' && b.elements[0].x === 0 && b.elements[0].block === b.w - 40 && b.elements[0].align === 'L', JSON.stringify([a, b.elements[0]])); }
     { const key = Object.keys(w.dzSymbols()).find(k => w.dzSymbols()[k].svg), size = w.symbolSize(key), r = await w.symbolRaster(key, '', size);
       const sd = { v: 1, w: 400, h: 200, margin: 20, samples: {}, elements: [{ id: 's1', type: 'img', x: 30, y: 30, rot: 'N', data: '', size, sw: r.sw, sh: r.sh, bits: r.bits, threshold: 128, sym: key, ink: 'W' }] };
       const z = w.designZpl(sd), old = w.designZpl(sd, false, false, true);
@@ -896,22 +909,14 @@ const clickHandler = (name, nth = 0) => {
       const box = $('labelary-container'), credit = () => $('labelary-credit').textContent;
       const keep = [S().settings.labelaryConsent, S().settings.labelaryEnabled]; S().settings.labelaryConsent = false; S().settings.labelaryEnabled = false;
       w.renderLabelaryPreview(); await wait(50);
-      check('Labelary off: the Print column draws the label in the browser, with Check with Labelary', !!box.querySelector('svg') && /Drawn in the browser/.test(credit()) && /Check with Labelary/.test(credit()));
-      const rf = w.fetch, ask = w.askConfirm; let calls = 0, asked = 0;
-      const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
-      w.fetch = async (url) => { if (/labelary/.test(url)) calls++; return new w.Response(new w.Blob([png], { type: 'image/png' })); };
-      w.askConfirm = async () => { asked++; return false; };
-      await w.checkWithLabelary(); await wait(50);
-      check('Check with Labelary asks first; Cancel sends nothing', asked === 1 && calls === 0 && !!box.querySelector('svg'));
-      w.askConfirm = async () => { asked++; return true; };
-      await w.checkWithLabelary(); await wait(150);
-      check('after the OK, only this label is sent; the automatic preview stays off', calls === 1 && !!box.querySelector('img') && /Back to the drawing/.test(credit()) && !w.labelaryOn() && S().settings.labelaryConsent === true);
-      await w.checkWithLabelary(); await wait(50);
-      check('a second Check does not ask again', asked === 2);
-      w.labelaryNav(1); await wait(50);
-      check('another label (or changed content) goes back to the drawing', !!box.querySelector('svg') && /Check with Labelary/.test(credit()));
-      w.fetch = rf; w.askConfirm = ask; [S().settings.labelaryConsent, S().settings.labelaryEnabled] = keep; w.labelaryNav(-1); }
-    $('share-dialog').close();
+      check('Labelary off: the Print column draws the label in the browser and does not name Labelary', !!box.querySelector('svg') && credit() === 'Drawn in the browser' && !/labelary/i.test($('pdf-btn').title));
+      w.setPrintMode('single'); await wait(100);
+      check('Single Print does not offer Labelary either', !/labelary/i.test(w.document.getElementById('single-workspace').innerText) && !w.checkWithLabelary);
+      w.setPrintMode('batch'); await wait(100);
+      [S().settings.labelaryConsent, S().settings.labelaryEnabled] = keep; w.renderLabelaryPreview(); }
+    { const d = $('share-dialog'), press = (x, y) => d.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, clientX: x, clientY: y })), b = d.getBoundingClientRect();
+      press(b.left + 5, b.top + 5); const inside = d.open; press(b.left - 5, b.top + 5);
+      check('a click in the gray closes the share dialog, a click inside does not', inside && !d.open); }
     // Template folder (a synced cloud folder), with an in-memory folder in place of the browser's.
     { const files = new Map();
       const dir = { kind: 'directory', name: 'Lab templates',
@@ -1015,6 +1020,51 @@ const clickHandler = (name, nth = 0) => {
         check('switched on again, new prints are copied', /Later print/.test(file()));
         S().auditLog = keepLog; w.eval('tfDir = null'); }
       w.closeSettings(); }
+    { // Print links from a spreadsheet
+      const t = S().templates.find(x => w.templateTokens(x).length > 2 && w.templateTokens(x).some(n => w.isDateToken(n))), dlg = () => $('app-dialog-text').textContent, shut = () => $('app-dialog').close(''), files = [];
+      const oc = w.HTMLAnchorElement.prototype.click; w.HTMLAnchorElement.prototype.click = function () { files.push(this.download); };
+      w.spreadsheetFile(t.id); await wait(100); w.HTMLAnchorElement.prototype.click = oc;
+      const code = t.code, names = w.templateTokens(t);
+      check('Use in a spreadsheet saves an .xlsx and gives the design a short code', /-labels\.xlsx$/.test(files[0]) && /^[A-Z2-9]{5}$/.test(code) && /downloads/.test(dlg())); shut();
+      w.spreadsheetFile(t.id); await wait(50); shut();
+      check('the code stays', t.code === code);
+      const packed = await w.packTemplate(t), back = await w.unpackTemplate(packed);
+      check('the code travels with a shared design', back.code === code);
+      w.setPrintMode('batch'); const prints = S().auditLog.length;
+      w.location.hash = `#p=${code}&` + names.map(n => n + '=' + (w.isDateToken(n) ? '46374' : '50%25 %23' + n)).join('&') + '&NOPE=1'; await wait(500);
+      const f = n => S().lastUsed.single.fields.find(x => x.token === n), plain = names.find(n => !w.isDateToken(n)), date = names.find(n => w.isDateToken(n));
+      check('a Print link opens Single Print with the values', w.eval('printMode') === 'single' && f(plain).value === '50% #' + plain && (!date || f(date).date === '2026-12-18'), JSON.stringify(S().lastUsed.single.fields).slice(0, 200));
+      check('it prints nothing, names unknown placeholders and leaves the address bar', S().auditLog.length === prints && /NOPE/.test($('print-status').textContent) && w.location.hash === '');
+      S().lastUsed.paste = null;
+      w.location.hash = `#table=${code}&${names.join('&')}`; await wait(500);
+      check('Print list opens Table Print, ready to paste', w.eval('printMode') === 'paste' && !$('paste-link').classList.contains('hidden') && $('paste-link-offer').classList.contains('hidden'));
+      { let clip = 'just a note'; Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { readText: async () => { if (clip === null) throw new Error('denied'); return clip; } } });
+        const press = async () => { $('paste-link-go').click(); await wait(60); return $('paste-link-note').textContent; };
+        const note = await press(); clip = null; const denied = await press();
+        check('Paste rows: other text or a refused clipboard loads nothing and says so', /Nothing from this/.test(note) && /did not allow/.test(denied) && !S().lastUsed.paste?.headers?.length);
+        clip = names.map((n, i) => 'c' + i).join('\t') + '\tPrint\n'; await press();
+        check('Paste rows loads the copied rows and the step goes away', S().lastUsed.paste.rows.length === 1 && S().lastUsed.paste.rows[0][0] === 'c0' && $('paste-link').classList.contains('hidden'));
+        S().lastUsed.paste = null; w.renderPastePane();
+        clip = [...names, 'Print list'].join('\t') + '\n' + [1, 2].map(r => names.map(n => n + r).join('\t') + '\tPrint').join('\n') + ('\n' + '\t'.repeat(names.length)).repeat(198); await press();
+        check('the whole sheet copied: only the filled rows, without the Print column', S().lastUsed.paste.rows.length === 2 && JSON.stringify(S().lastUsed.paste.mapping) === JSON.stringify(names) && S().lastUsed.paste.rows[1][0] === names[0] + '2');
+        S().lastUsed.paste = null; w.renderPastePane(); const hid = $('paste-tiles').classList.contains('hidden'); w.leaveLinkPaste();
+        check('Other ways brings back the three tiles', hid && !$('paste-tiles').classList.contains('hidden') && $('paste-link').classList.contains('hidden'));
+        w.eval(`pasteLinkCols = ${JSON.stringify({ code, names })}`); delete w.navigator.clipboard; }
+      w.loadPastedText(names.map((n, i) => 'v' + i).join('\t') + '\tPrint'); await wait(80);
+      check('rows without a header are matched in the order of the link', JSON.stringify(S().lastUsed.paste.mapping) === JSON.stringify(names) && S().lastUsed.paste.rows.length === 1);
+      w.location.hash = '#p=ZZZZZ&A=1'; await wait(3600);
+      check('an unknown code says so and changes nothing', /ZZZZZ/.test(dlg()) && w.eval('printMode') === 'paste'); shut();
+      // As from Excel: the link opens a new page
+      const openNew = async hash => { await new Promise(r => { const f = document.getElementById('app'); f.onload = () => { w = f.contentWindow; r(); }; f.src = '../index.html?t=' + Date.now() + hash; }); await wait(500); };
+      S().lastUsed.paste = null; w.save(); await openNew(`#table=${code}&${names.join('&')}`);
+      check('Print list in a new page: Table Print with the right design', w.eval('printMode') === 'paste' && $('template-select').value === t.id && w.location.hash === '', w.eval('printMode') + ' ' + dlg());
+      w.setPrintMode('batch'); $('template-select').value = S().templates.find(x => x.id !== t.id).id; w.onTemplateSelect(); w.save();
+      await openNew(`#p=${code}&${plain}=0001`);
+      check('Print in a new page: Single Print with the right design and value', w.eval('printMode') === 'single' && $('template-select').value === t.id && f(plain).value === '0001', w.eval('printMode') + ' ' + dlg());
+      const n = S().templates.length; w.cloneTemplate(t.id); await wait(100);
+      const clone = S().templates[S().templates.findIndex(x => x.id === t.id) + 1];
+      check('a clone has no code', S().templates.length === n + 1 && !clone.code);
+      S().templates = S().templates.filter(x => x !== clone); S().lastUsed.paste = null; w.eval("setPasteStatus('')"); w.save(); w.initPrintTab(); w.renderTemplates(); }
     w.openSettings('templates'); await wait(150);
     check('every local template has a Share button', [...$('templates-list').querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Share as link or picture').length === S().templates.length && /Add a shared design/.test($('templates-list').textContent));
     w.closeSettings(); }
