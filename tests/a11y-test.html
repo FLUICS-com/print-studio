@@ -47,7 +47,7 @@ function unnamed(w) {
   await view('Single Print with a design', () => { w.setPrintMode('single'); const t = w.eval('S.templates')[0]; $('template-select').value = t.id; w.onTemplateSelect(); });
   for (const type of ['text', 'qr', 'line', 'box', 'ghs']) if (w.eval(`dz?.elements.some(e => e.type === '${type}')`)) await view('Designer with ' + type, () => w.eval(`dzSelectIds([dz.elements.find(e => e.type === '${type}').id]); renderDzCanvas(); renderDzProps()`));
   await view('Label sizes', () => w.openLabelGallery()); w.closeLabelGallery();
-  for (const s of ['connect', 'general', 'templates', 'audit', 'notes']) await view('Settings ' + s, () => w.openSettings(s));
+  for (const s of ['connect', 'general', 'templates', 'labels', 'audit', 'notes']) await view('Settings ' + s, () => w.openSettings(s));
   await view('Network printer and devices found', () => { w.eval("S.lanPrinters = [{ id: 'lan-x', ip: '10.1.2.3' }]; lanFound = [{ ip: '10.1.2.3', godex: true }, { ip: '10.1.2.4', godex: false }]"); w.lanRefresh(); w.openSettings('connect'); });
   w.closeSettings(); await view('User manual', () => w.openHelp()); w.closeHelp();
   localStorage.clear();

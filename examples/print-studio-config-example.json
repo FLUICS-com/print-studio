@@ -4,7 +4,6 @@
   "settings": {
     "apiKey": "",
     "baseUrl": "https://print-api.fluics.com/latest",
-    "labelaryEnabled": true,
     "dateFormat": "DDMonYY",
     "unit": "mm"
   },
@@ -20,7 +19,7 @@
         "v": 1,
         "w": 300,
         "h": 150,
-        "margin": 20,
+        "margin": 8,
         "elements": [
           {
             "id": "e0",
@@ -127,7 +126,7 @@
         "v": 1,
         "w": 300,
         "h": 150,
-        "margin": 20,
+        "margin": 8,
         "elements": [
           {
             "id": "e0",

@@ -85,7 +85,7 @@ const clickHandler = (name, nth = 0) => {
   { const k = w.eval('TOUR_STEPS').findIndex(t => t.list === 'Share with your team');
     w.tourGo(k); await wait(1500);   // the ring glides to the box
     const ring = w.document.getElementById('tour-ring').getBoundingClientRect(), box = w.document.getElementById('tf-general').getBoundingClientRect();
-    check('tour: the optional team folder step opens Settings, General and rings the Team folder box', k === 6 && !w.document.getElementById('settings-modal').classList.contains('hidden') && !w.document.getElementById('section-general').classList.contains('hidden') && /Share with your team/.test(w.document.getElementById('tour-title').textContent) && Math.abs(ring.top + 6 - box.top) < 40 && !!w.document.querySelector('#tour-card .btn-primary'));
+    check('tour: the optional team folder step opens Settings, Team folder and rings the box', k === 6 && !w.document.getElementById('settings-modal').classList.contains('hidden') && !w.document.getElementById('section-team').classList.contains('hidden') && /Share with your team/.test(w.document.getElementById('tour-title').textContent) && Math.abs(ring.top + 6 - box.top) < 40 && !!w.document.querySelector('#tour-card .btn-primary'));
     w.tourGo(k + 1); await wait(400);
     check('tour: the team folder step is the last one, Done closes the settings and ends the tour', k === w.eval('TOUR_STEPS').length - 1 && w.document.getElementById('settings-modal').classList.contains('hidden') && !w.document.getElementById('tour-card')); }
   w.tourEnd(false); await wait(20);
@@ -169,9 +169,32 @@ const clickHandler = (name, nth = 0) => {
   check('Remove data removes the original too', $('paste-original-btn').classList.contains('hidden') && $('paste-original').classList.contains('hidden'));
   { const shown = id => $(id).getClientRects().length > 0, btn = id => $(id).click();
     check('menu order: Single, Batch, Table, Label Bundles', [...w.document.querySelectorAll('.mode-card')].map(b => b.id).join() === 'tab-single,tab-batch,tab-paste,tab-bundle' && /Table Print/.test($('tab-paste').textContent));
-    check('three equal tiles, paste field and header choice hidden', ['table-fill', 'table-paste', 'table-upload'].every(shown) && new Set([...w.document.querySelectorAll('.table-tile')].map(b => b.offsetHeight)).size === 1 && !shown('paste-input') && !shown('paste-header-row'));
-    btn('table-paste'); check('the paste tile opens the text field', shown('paste-input') && $('table-paste').getAttribute('aria-expanded') === 'true');
+    check('four equal tiles, paste field, link field and header choice hidden', ['table-fill', 'table-paste', 'table-upload', 'table-sheet'].every(shown) && !shown('sheet-url') && new Set([...w.document.querySelectorAll('.table-tile')].map(b => b.offsetHeight)).size === 1 && !shown('paste-input') && !shown('paste-header-row'));
+    check('Copy for AI and the spreadsheet template show before a tile is opened', shown('paste-link-offer')); btn('table-paste'); check('the paste tile opens the text field with Copy for AI and the spreadsheet below', shown('paste-input') && shown('paste-link-offer') && $('table-paste').getAttribute('aria-expanded') === 'true');
     btn('table-paste'); check('and closes it', !shown('paste-input'));
+    { const f = w.fetch, ask = w.askConfirm, say = w.showMessage, urls = [], asks = [], said = [], id = 'e/2PACX-' + 'a'.repeat(30), base = `https://docs.google.com/spreadsheets/d/${id}/`, status = () => $('paste-source-status').textContent;
+      let csv = 'Name,Note\n"Buffer A, pH 7",5;6\n007,ä µ', type = 'text/csv; charset=utf-8', opts;
+      w.fetch = async (u, o) => { urls.push(String(u)); opts = o; if (csv === null) throw new w.TypeError('Failed to fetch'); return new w.Response(csv, { headers: { 'content-type': type } }); };
+      w.askConfirm = async m => { asks.push(m); return false; }; w.showMessage = async m => { said.push(m); };
+      check('published links become the CSV address, with the chosen sheet', w.sheetCsvUrl(base + 'pubhtml?gid=12&single=true') === base + 'pub?gid=12&single=true&output=csv' && w.sheetCsvUrl(' ' + base + 'pub?output=csv ') === base + 'pub?output=csv');
+      check('other addresses are refused', [base.replace('https', 'http') + 'pub', base.replace('docs.google.com', 'docs.google.com.evil.test') + 'pub', base.replace('docs.', 'x@evil.test/docs.') + 'pub', 'javascript:alert(1)', '', base + 'edit'].every(x => w.sheetCsvUrl(x) === ''));
+      btn('table-sheet'); check('the tile opens the link field with the warning that the sheet is public', shown('sheet-url') && /Anyone with the link/.test($('sheet-box').textContent) && !shown('paste-link-offer'));
+      await w.loadSheetLink('https://docs.google.com/spreadsheets/d/1abcdefghijklmnopqrstuvwxyz/edit#gid=0'); check('a normal link is explained, nothing is requested', /normal link/.test(status()) && !urls.length);
+      type = 'text/html'; await w.loadSheetLink(base + 'pub?output=csv'); check('a page instead of rows is named', /could not be read/.test(status()) && !w.pasteState().headers.length);
+      type = 'text/csv; charset=utf-8'; await w.loadSheetLink(base + 'pub?output=csv'); await wait(30);
+      const P = () => w.pasteState(), reload = $('sheet-reload');
+      check('the rows arrive as text, commas and umlauts intact', P().headers.join('|') === 'Name|Note' && JSON.stringify(P().rows) === '[["Buffer A, pH 7","5;6"],["007","ä µ"]]' && /^Google Sheet, read \d{4}-/.test(P().source) && opts.credentials === 'omit' && opts.referrerPolicy === 'no-referrer');
+      check('Load again shows', shown('sheet-reload'));
+      const map = JSON.stringify(P().mapping); csv += '\nnew,row'; await w.reloadSheet(); check('Load again brings new rows, without a question when nothing was changed', P().rows.length === 3 && JSON.stringify(P().mapping) === map && !asks.length);
+      w.setPasteCell(0, 0, 'mine'); await w.reloadSheet(); check('changes made here are asked about, No keeps them', asks.length === 1 && P().rows[0][0] === 'mine' && !reload.disabled);
+      w.askConfirm = async () => true; csv = null; await w.reloadSheet(); check('no connection: the table stays, with a message', said.length === 1 && P().rows[0][0] === 'mine' && reload.textContent === 'Load again');
+      { const n = files2.length; w.exportState('share'); const got = await blobs2.get(files2[n].href).text(); check('a shared configuration has no sheet link', !got.includes('2PACX')); }
+      csv = 'A,B\n1,2'; await w.clearPaste(); w.loadPastedText(base + 'pub?output=csv'); await wait(60); check('a pasted link loads the sheet too', P().headers.join() === 'A,B');
+      csv = ',,\n,ID,,Name\n,7,,x\n'; await w.clearPaste(); await w.loadSheetLink(base + 'pub?output=csv'); check('columns without any value are left out', JSON.stringify([P().headers, P().rows]) === '[["ID","Name"],[["7","x"]]]', JSON.stringify([P().headers, P().rows]));
+      { const asFile = w.openedAsFile; w.openedAsFile = () => true; csv = null; await w.clearPaste(); w.toggleSheetBox(true); const first = status(); btn('table-paste'); const closed = status(); w.togglePasteBox(false); await w.loadSheetLink(base + 'pub?output=csv');
+        check('opened as a file: says so when the tile opens and when loading fails', /open as a file/.test(first) && !closed && /open as a file/.test(status())); w.openedAsFile = asFile; w.setPasteStatus(''); }
+      w.loadPastedText('X\tY\n1\t2'); check('other data has no Load again', !P().sheetUrl && !shown('sheet-reload'));
+      await w.clearPaste(); delete S().lastUsed.sheetUrl; $('sheet-url').value = ''; w.toggleSheetBox(false); w.fetch = f; w.askConfirm = ask; w.showMessage = say; }
     const clip = (type, text, files = []) => { const d = new w.DataTransfer(); if (text) d.setData('text/plain', text); files.forEach(f => d.items.add(f)); return type === 'paste' ? new w.ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d }) : new w.DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d }); };
     $('table-fill').dispatchEvent(clip('paste', 'Name\tType\nA\tblood\nB\tserum')); await wait(60);
     check('pasting anywhere on the page loads the cells', S().lastUsed.paste.rows.length === 2 && S().lastUsed.paste.source === 'Clipboard' && shown('paste-header-row'), JSON.stringify(S().lastUsed.paste));
@@ -309,6 +332,40 @@ const clickHandler = (name, nth = 0) => {
       check('pasted ZPL: turned, shifted, right-aligned and mm labels are drawn as printed', !bad.length, bad.join(' | '));
       const conv = z => w.drawnDesign({ zpl: z, labelWidth: 2, labelHeight: 1, labelDpmm: 12 }).d, [a, b] = [conv('^FO300,30,1^A0N,40^FD${X}^FS').elements[0], conv('^POI^FO40,30^A0N,40^FD${X}^FS')];
       check('text from a placeholder keeps its fixed side for any value', a.x === 0 && a.block === 300 && a.align === 'R' && b.elements[0].rot === 'I' && b.elements[0].x === 0 && b.elements[0].block === b.w - 40 && b.elements[0].align === 'L', JSON.stringify([a, b.elements[0]])); }
+    { // Icons fill their frame: ink in the first and last row and column, at the drop size and larger
+      const bad = [], edges = (hex, W, H) => w.inkEdges({ hex, w: W, h: H });
+      for (const [k, s] of Object.entries(w.dzSymbols())) for (const size of [w.symbolSize(k), 160]) {
+        if (s.hidden) continue;
+        let W = size, H = size, hex;
+        if (s.svg) { const r = await w.symbolRaster(k, '', size); H = w.imgHeight(size, r.sw, r.sh); hex = r.bits; } else hex = w.partsBits(w.iconParts(k, size, '1'), size, size);
+        const [l, t, r, b] = edges(hex, W, H), tol = size > 100 ? 2 : 1; if (l > tol || t > tol || W - r > tol || H - b > tol) bad.push(`${k} ${size}: ${[l, t, W - r, H - b]}`);
+      }
+      check('every icon fills its frame to the edge', !bad.length, bad.join(' | '));
+      const cut = [];   // drawn with room around the frame: nothing may stick out of it
+      for (const [k, s] of Object.entries(w.dzSymbols())) for (const dots of [w.symbolSize(k), 160]) {
+        if (!s.svg || s.hidden) continue;
+        const [x, y, fw, fh] = /viewBox="([^"]+)"/.exec(w.symbolSvg(k, '', dots))[1].split(' ').map(Number), m = fw / 10, W = 600, H = Math.round(600 * (fh + 2 * m) / (fw + 2 * m)), z = W / (fw + 2 * m);
+        const hex = await w.imgBits('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(w.symbolSvg(k, '', dots).replace(/width="[\d.]+" height="[\d.]+" viewBox="[^"]+"/, `width="${W}" height="${H}" viewBox="${x - m} ${y - m} ${fw + 2 * m} ${fh + 2 * m}"`)), W, H, 128);
+        const [l, t, r, b] = edges(hex, W, H), over = Math.max(m - l / z, m - t / z, r / z - m - fw, b / z - m - fh) / fw * dots;
+        if (over > Math.max(0.25, 1.5 / z / fw * dots)) cut.push(`${k} ${dots}: ${over.toFixed(2)}`);
+      }
+      check('no icon is cut off at its frame, also with widened lines', !cut.length, cut.join(' | '));
+      check('icons placed before keep their frame and their ZPL', w.symbolFrame('heart', '').join() === '0,0,100,92' && JSON.stringify(w.iconParts('calendar', 48)[0]) === '{"t":"box","x":4,"y":8,"w":40,"h":36,"th":4,"round":1}' && w.sanitizeDesign({ v: 1, w: 300, h: 150, margin: 0, samples: {}, elements: [{ type: 'icon', data: 'clock', size: 40, edge: '1' }, { type: 'icon', data: 'clock', size: 40 }] }).elements.map(e => e.edge || '').join() === '1,'); }
+    { const d = { w: 460, h: 107, margin: 15 }, bg = w.dzShapeBackground(d), card = w.galleryCard('s39x9', w.eval('DZ_PRESETS').s39x9);
+      check('Type 11 is drawn with hole, fold and tab, other labels are not', /evenodd/.test(bg) && /stroke-dasharray="9 5"/.test(bg) && /evenodd/.test(card) && !/evenodd/.test(w.dzShapeBackground({ w: 300, h: 150, margin: 8 })));
+      check('Type 11: one field on each side of the fold, not over the hole or the notches, the tab counts', w.dzOverHole(d, 20, 30, 40, 40) && !w.dzOverHole(d, 96, 15, 100, 77) && w.dzInSafe(d, 96, 15, 120, 77) && w.dzInSafe(d, 232, 15, 170, 77) && !w.dzInSafe(d, 96, 15, 300, 77) && !w.dzInSafe(d, 350, 15, 90, 77) && w.dzInSafe(d, 350, 25, 90, 55) && !w.dzOverHole({ w: 300, h: 150, margin: 8 }, 20, 30, 40, 40)); }
+    { const P = w.eval('DZ_PRESETS'), T = w.eval('DEFAULTS').templates.filter(x => x.design?.w === 300 && x.design.h === 150);
+      check('Type 1 labels have the margin of the Type 12 rectangle', P.s25x13.margin === w.eval('SAFE_INSET') && T.length > 1 && T.every(x => x.design.margin === 8 && w.designOf(x))); }
+    { const was = w.dzSelected()?.id; w.dzAdd('text'); w.document.getElementById('dz-inline-text')?.blur(); w.dzSet('block', '120'); w.renderDzProps();
+      const f = () => w.document.getElementById('dz-p-lines'), put = (v, type) => { f().value = v; f().dispatchEvent(new w.Event(type, { bubbles: true })); return f().value + '/' + w.dzSelected().lines; };
+      const got = [put('0', 'input'), put('99', 'input'), put('-3', 'input'), put('4', 'input'), put('', 'input'), put('', 'change')].join(' ');
+      check('Max. lines never shows less than 1', got === '1/1 20/20 1/1 4/4 /4 4/4' && f().min === '1', got); w.dzDelete(); if (was) { w.dzSelectIds([was]); w.renderDz(); } }
+    { // Text longer than its block: the rest is left out and named
+      const tx = { type: 'text', x: 20, y: 20, size: 30, block: 120, lines: 2, font: '0', data: 'one two three four five six seven eight' }, de = w.sanitizeDesign({ v: 1, w: 300, h: 150, margin: 0, samples: {}, elements: [tx] });
+      const T = { id: 'blk', name: 'Type 1', zpl: w.designZpl(de), design: de, labelWidth: 1, labelHeight: 0.5, labelDpmm: 12 }, rows = svg => (svg.match(/<text /g) || []).length;
+      check('a text block draws only the lines it has', rows(w.localLabelSvg(T, {}).svg) === 2);
+      check('a fixed text that is too long is named before printing', /Does not fit on the label: "one two three/.test(w.labelProblems(T, [{}]).join()), w.labelProblems(T, [{}]).join());
+      check('ZPL from elsewhere is drawn as the printer prints it', rows(w.localLabelSvg({ ...T, design: null, zpl: '^FO20,20^A0N,30^FB120,2,0,L^FDone two three four five six seven eight^FS' }).svg) > 2); }
     { const key = Object.keys(w.dzSymbols()).find(k => w.dzSymbols()[k].svg), size = w.symbolSize(key), r = await w.symbolRaster(key, '', size);
       const sd = { v: 1, w: 400, h: 200, margin: 20, samples: {}, elements: [{ id: 's1', type: 'img', x: 30, y: 30, rot: 'N', data: '', size, sw: r.sw, sh: r.sh, bits: r.bits, threshold: 128, sym: key, ink: 'W' }] };
       const z = w.designZpl(sd), old = w.designZpl(sd, false, false, true);
@@ -394,7 +451,7 @@ const clickHandler = (name, nth = 0) => {
   check('there is no pop-up editor any more', !$('modal'));
   check('the manager shows previews, no code fields', !w.document.querySelector('#templates-list textarea') && !!w.document.querySelector('#templates-list [id^="tpl-preview-"]'));
   { await wait(300); const boxes = [...w.document.querySelectorAll('#templates-list [id^="tpl-preview-"]')];
-    check('saved labels are drawn in the browser, without Labelary', boxes.length > 0 && boxes.every(b => b.querySelector('svg')) && !/Switch on|Rendering/.test(boxes.map(b => b.textContent).join(' ')));
+    check('saved labels are drawn in the browser', boxes.length > 0 && boxes.every(b => b.querySelector('svg')) && !/Rendering/.test(boxes.map(b => b.textContent).join(' ')));
     const r = w.localLabelSvg({ id: 'x', name: 'x', zpl: '^FO30,30^A0N,40,40^FDHi ${WHO}^FS^FO260,20^XGR:LOGO.GRF^FS', labelWidth: 1, labelHeight: 0.5, labelDpmm: 12 });
     check('plain ZPL is drawn through the converter, placeholders as ${…}, what is not drawn named', /Hi \$\{WHO\}/.test(r.svg) && r.lost.some(l => /\^XG/.test(l)) && w.eval('dzFixedVars') === null); }
   check('designs from before the save time was kept say Saved before YYYY-MM-DD (date only), and the date stays the same after a reload', S().templates.every(t => t.savedAt) && $('templates-list').textContent.includes('Saved before ' + w.timeStamp(S().templates[0].savedAt).slice(0, 10)) && !$('templates-list').textContent.includes('Saved before ' + w.timeStamp(S().templates[0].savedAt)) && JSON.parse(w.localStorage.getItem('lr_state')).templates[0].savedAt === S().templates[0].savedAt);
@@ -501,10 +558,12 @@ const clickHandler = (name, nth = 0) => {
     check('a printer held by the system driver gives a clear message', /in use by this computer's own printer driver/.test($('print-status').textContent) && /No label was printed/.test($('print-status').textContent));
     delete w.navigator.usb; w.eval('usbPrinters = []'); }
 
-  { w.setPrintMode('single'); const s = $('template-select'); s.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = s.getBoundingClientRect(), hit = w.document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), face = w.document.querySelector('.tmpl-pick-face');
-    check('Load Saved Design is a button that opens the list of designs directly', /Load Saved Design/.test(face.textContent) && face.offsetWidth > 0 && hit === s && Math.abs(r.width - face.offsetWidth) < 3 && s.options.length > 1);
-    { const was = s.value; s.value = 'manage'; w.onTemplateSelect(); const open = !$('settings-modal').classList.contains('hidden') && !$('section-templates').classList.contains('hidden'); w.closeSettings(); await wait(100);
-      check('Manage saved designs in the list opens the settings and keeps the design', open && $('template-select').value === was); }
+  { w.setPrintMode('single'); const s = $('template-select'), face = $('my-designs-btn'), was = s.value, open = () => !$('settings-modal').classList.contains('hidden') && !$('section-templates').classList.contains('hidden');
+    face.click(); await wait(300);
+    check('My label designs opens the designs with previews, without the settings menu', open() && $('settings-title').textContent === 'My label designs' && !w.document.querySelector('.settings-side').offsetWidth && $('designs-new').offsetWidth > 0 && w.document.querySelectorAll('#templates-list [id^="tpl-preview-"] svg').length > 1 && !s.offsetWidth);
+    w.closeSettings(); w.openSettings('general'); check('the settings have their menu again, without the designs', $('settings-title').textContent === 'Settings' && w.document.querySelector('.settings-side').offsetWidth > 0 && !$('snav-templates') && !$('designs-new').offsetWidth); w.closeSettings(); await wait(100);
+    { s.value = 'manage'; w.onTemplateSelect(); const o = open(); w.closeSettings(); await wait(100);
+      check('My label designs in the list of the other modes opens them and keeps the design', o && s.value === was); }
     check('name and Save sit in the designer; Placeholders box only with placeholders, apart from Print', !!$('dz-save').closest('#print-design') && $('single-vars').classList.contains('hidden') === !$('single-rows').children.length && !$('print-box').contains($('single-rows')));
     w.setPrintMode('paste'); check('the other modes show the chosen design in the list', !face.offsetWidth && w.getComputedStyle(s).opacity === '1'); w.setPrintMode('single'); }
 
@@ -775,6 +834,16 @@ const clickHandler = (name, nth = 0) => {
       w.setPrinterDpi(id, '300'); sent.length = 0; await w.printLabels();
       check('a chosen resolution counts before the model', /300 dpi/.test(sel.selectedOptions[0].textContent) && /\^MUD,300,300/.test(sent[0].o.body));
       w.setPrinterDpi(id, ''); w.setPrinterName(id, 'GODEX RT230i'); check('RT230 means 300 dpi', /RT230i · 300 dpi/.test(sel.selectedOptions[0].textContent));
+      { const keep = w.currentTemplate().zpl, hint = () => row().querySelector('[data-printer-hint]'), t = w.currentTemplate(), hex = 'FFFF0000'.repeat(8), z = w.gfaCompress(hex, 4), ask = w.askConfirm;
+        w.askConfirm = async () => true; t.zpl = keep + `^FO10,10^GFA,32,32,4,${z}^FS`;   // the test label has none
+        const body = async name => { w.setPrinterName(id, name); sent.length = 0; await w.printLabels(); return sent.map(x => x.o.body).join(''); };
+        const tsc = await body('TSC TE310'), tscHint = hint().textContent;
+        check('a TSC gets pictures as plain hex, and a hint to test first', tsc.includes(`^GFA,32,32,4,${hex}^FS`) && /Not tested/.test(tscHint) && !hint().classList.contains('hidden'), tsc.slice(0, 120) || $('print-status').textContent);
+        const zebra = await body('Zebra ZD421 300 dpi'); check('a Zebra gets the compressed picture, resolution from the name', zebra.includes(`,4,${z}^FS`) && /300 dpi/.test(row().textContent) && /Not tested/.test(hint().textContent));
+        w.setPrinterName(id, 'Brady i7500 300 dpi'); check('a Brady i model names its resolution setting', /ZPL settings/.test(hint().textContent));
+        w.setPrinterName(id, 'Citizen CL-S521II'); check('a Citizen names the missing pictures', /do not print pictures/.test(hint().textContent));
+        const own = await body('RT230'); check('a FLUICS printer gets what it always got, without a hint', own.includes(`,4,${z}^FS`) && hint().classList.contains('hidden'));
+        t.zpl = keep; w.askConfirm = ask; }
       w.setPrinterName(id, '<b>Bench</b>'); S().auditLog.splice(0, S().auditLog.length - audits - 1); }
     sent.length = 0; page = 'silent'; await w.printLabels();
     check('no answer from the printer: asks first, No sends nothing', asked.length === 1 && !sent.length && /Nothing was sent/.test($('print-status').textContent) && !$('print-btn').disabled && S().auditLog.length === audits + 1);
@@ -788,6 +857,23 @@ const clickHandler = (name, nth = 0) => {
     check('a refused connection is not reported as success', /refused or closed/.test($('print-status').textContent) && /may or may not have printed/.test($('print-status').textContent));
     const big = w.lanChunks([1, 2, 3].map(i => ({ id: 'x' + i, data: 'A'.repeat(25000) }))), huge = w.lanChunks([{ id: 'h', data: 'A'.repeat(90000) }, { id: 's', data: 'B' }]);
     check('large jobs go out in several requests, whole labels only', big.map(c => c.length).join() === '2,1' && huge.map(c => c.length).join() === '1,1');
+    { // Safari: one form per job into a small window opened by the click; Safari asks, the user clicks Send
+      const keepAsk = w.askConfirm, keepOpen = w.open, keepSubmit = w.HTMLFormElement.prototype.submit, keepSafari = w.lanSafari, wins = [], forms = [];
+      const fakeWin = closed => ({ closed, document: w.document.implementation.createHTMLDocument(''), close() { this.closed = true; }, focus() {} });
+      w.lanSafari = () => true; w.HTMLFormElement.prototype.submit = function () { forms.push({ action: this.action, enctype: this.enctype, target: this.target, method: this.method, body: this.querySelector('textarea').name }); };
+      w.open = (...a) => { wins.push({ a, win: fakeWin(false) }); return wins.at(-1).win; };
+      sent.length = 0; raw = 'silent'; w.askConfirm = async () => true; const before = S().auditLog.length, many = Array(60).fill(0).map((_, i) => ({ id: 's' + i, data: 'A'.repeat(2000) }));
+      check('Safari: the whole job is one send, also when large', w.eval('lanSafari()') && w.lanChunks(many).length > 1);
+      await w.printLabels();
+      const f = forms[0], win = wins[0]?.win;
+      check('Safari: the Print click opens the small window, the labels go there as one plain form to port 9100', wins.length === 1 && wins[0].a[0] === 'about:blank' && forms.length === 1 && f.action === 'http://192.168.1.50:9100/' && f.enctype === 'text/plain' && f.method === 'post' && f.target === wins[0].a[1] && (f.body.match(/\^XA/g) || []).length === n && !sent.length);
+      check('Safari: the window explains the question, the message says to click Send, the audit log has the print', /Click Send/.test(win.document.body.textContent) && /192\.168\.1\.50/.test(win.document.body.textContent) && /click Send there within a minute/.test($('print-status').textContent) && S().auditLog.length === before + 1 && !win.closed && !!w.eval('lanWinTimer'));
+      wins.length = 0; forms.length = 0; w.open = () => null; await w.printLabels();
+      check('Safari: a blocked window is reported, nothing is sent', !forms.length && /blocked the small print window/.test($('print-status').textContent));
+      w.open = (...a) => { wins.push({ a, win: fakeWin(false) }); return wins.at(-1).win; }; w.askConfirm = async () => false; S().lastUsed.batch.copies = 3000; w.renderBatchPane?.(); await w.printLabels();
+      check('Safari: stopped before sending, the window closes at once', wins.length === 1 && wins[0].win.closed && !forms.length);
+      S().lastUsed.batch.copies = 1; w.renderBatchPane?.();
+      w.askConfirm = keepAsk; w.open = keepOpen; w.HTMLFormElement.prototype.submit = keepSubmit; w.lanSafari = keepSafari; clearTimeout(w.eval('lanWinTimer')); }
     // Exports: the shared file has no network addresses, the backup does.
     const files = [], realBlob = w.Blob, realClick = w.HTMLAnchorElement.prototype.click;
     w.HTMLAnchorElement.prototype.click = () => {};
@@ -813,10 +899,17 @@ const clickHandler = (name, nth = 0) => {
     check('searching again keeps what was found and adds new devices', w.eval('lanFound').length === 4);
     // iPhone and Safari on an https page: say why at once, send nothing, add nothing.
     { const n = S().lanPrinters.length, vendor = w.navigator.vendor, https = w.lanPageHttps, set = v => Object.defineProperty(w.navigator, 'vendor', { configurable: true, get: () => v });
+      const ios = w.lanIos; w.lanIos = () => true;
       set('Apple Computer, Inc.'); const http = w.lanBlocked(); w.lanPageHttps = () => true; tried.length = 0;
       $('lan-ip').value = ''; await w.lanGo(); const a = $('lan-status').textContent; $('lan-ip').value = '192.168.1.60'; await w.lanGo(); const b = $('lan-status').textContent;
       const ready = await w.lanReady(S().lanPrinters[0].id);
       check('a browser that blocks network printers says so for search, add and print', !http && /every browser on iPhone/.test(a) && a === b && ready === false && !tried.length && S().lanPrinters.length === n);
+      w.lanIos = () => false; w.lanRefresh(); $('lan-ip').value = ''; const btn = $('lan-btn').textContent, note = !$('lan-safari-note').classList.contains('hidden') && $('lan-safari-note').textContent; await w.lanGo(); const c = $('lan-status').textContent; $('lan-ip').value = '192.168.1.61'; await w.lanGo(); const d = $('lan-status').textContent;
+      const ok = await w.lanReady(S().lanPrinters.at(-1).id);
+      check('Safari on a Mac: the button says Add printer, a line points to Chrome or Edge for the search', btn === 'Add printer' && /In Chrome or Edge, Find printers searches/.test(note));
+      check('Safari on a Mac: no search, but adding and printing go ahead without asking the printer', w.lanSafari() && /own network/.test(c) && /Safari cannot check the printer/.test(d) && S().lanPrinters.length === n + 1 && ok === true && !tried.length);
+      S().lanPrinters.pop(); w.lanIos = ios; w.lanPageHttps = https; w.lanRefresh(); const back = $('lan-btn').textContent === 'Find printers' && $('lan-safari-note').classList.contains('hidden'); w.lanPageHttps = () => true;
+      check('other browsers keep Find printers', back);
       set('Google Inc.'); check('Chrome on https is not blocked', !w.lanBlocked()); w.lanPageHttps = https; set(vendor); $('lan-status').textContent = ''; }
     // One button: what it does follows the field.
     { const says = v => { $('lan-ip').value = v; $('lan-ip').dispatchEvent(new w.Event('input', { bubbles: true })); return $('lan-btn').textContent; };
@@ -861,7 +954,7 @@ const clickHandler = (name, nth = 0) => {
       const edited = { ...src, zpl: src.zpl + '\n^FO1,1^FDhand edit^FS' }, back2 = await w.unpackTemplate(await w.packTemplate(edited));
       check('a designer label travels without its ZPL and gets it back from the design; hand-edited ZPL travels along', inner.zpl === undefined && back.zpl === src.zpl && back2.zpl === edited.zpl); }
     const pic = await w.sharePicture(src, packed);
-    check('the share picture shows the label without Labelary (drawn in the browser)', !w.labelaryOn() && pic.label === true);
+    check('the share picture shows the label, drawn in the browser', pic.label === true);
     { const turned = S().templates.find(x => x.design?.turn), tp = turned && await w.sharePicture(turned, await w.packTemplate(turned));
       check('a turned label (GHS) is on its share picture', !turned || tp.label === true); }
     const png = new Uint8Array(await pic.blob.arrayBuffer());
@@ -900,20 +993,13 @@ const clickHandler = (name, nth = 0) => {
       await w.shareTo('teams');
       w.shareUseSheet = sheet; delete nav.canShare; delete nav.share;
       check('phones: Slack and Teams open the share menu with the picture file (date and time in the name) and the text', shared?.files?.[0]?.type === 'image/png' && /_\d{4}-\d\d-\d\d_\d\d-\d\d\.print-studio\.png$/.test(shared.files[0].name) && shared.text.includes(w.shareLink(w.eval('shareOpen').packed))); }
-    { const rf = w.fetch; w.fetch = async () => new w.Response('ERROR: Requested 1st label but ZPL generated no labels', { status: 404 });
-      const keep = [S().settings.labelaryConsent, S().settings.labelaryEnabled]; S().settings.labelaryConsent = true; S().settings.labelaryEnabled = true;
-      const err = await w.labelaryFetch('https://api.labelary.com/x', '^XA^PW300^XZ').catch(e => e);
-      [S().settings.labelaryConsent, S().settings.labelaryEnabled] = keep; w.fetch = rf;
-      check('a label without content says it is empty instead of a Labelary error', err.empty === true && /Empty label/.test(err.message)); }
     { w.setPrintMode('batch'); await wait(150);
-      const box = $('labelary-container'), credit = () => $('labelary-credit').textContent;
-      const keep = [S().settings.labelaryConsent, S().settings.labelaryEnabled]; S().settings.labelaryConsent = false; S().settings.labelaryEnabled = false;
-      w.renderLabelaryPreview(); await wait(50);
-      check('Labelary off: the Print column draws the label in the browser and does not name Labelary', !!box.querySelector('svg') && credit() === 'Drawn in the browser' && !/labelary/i.test($('pdf-btn').title));
-      w.setPrintMode('single'); await wait(100);
-      check('Single Print does not offer Labelary either', !/labelary/i.test(w.document.getElementById('single-workspace').innerText) && !w.checkWithLabelary);
-      w.setPrintMode('batch'); await wait(100);
-      [S().settings.labelaryConsent, S().settings.labelaryEnabled] = keep; w.renderLabelaryPreview(); }
+      const box = $('label-preview');
+      check('the Print column draws the label in the browser', !!box.querySelector('svg') && !$('label-preview-note').textContent);
+      const many = w.buildLabels().length;
+      if (many > 1) { w.previewNav(1); const two = $('lbl-nav-info').textContent; w.previewNav(-1); check('the arrows page through the labels', two === `2 / ${many}` && $('lbl-prev').disabled); }
+      else check('the arrows page through the labels', $('lbl-prev').disabled && $('lbl-next').disabled);
+      w.setPrintMode('single'); await wait(100); w.setPrintMode('batch'); await wait(100); }
     { const d = $('share-dialog'), press = (x, y) => d.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, clientX: x, clientY: y })), b = d.getBoundingClientRect();
       press(b.left + 5, b.top + 5); const inside = d.open; press(b.left - 5, b.top + 5);
       check('a click in the gray closes the share dialog, a click inside does not', inside && !d.open); }
@@ -923,13 +1009,16 @@ const clickHandler = (name, nth = 0) => {
         async *entries() { for (const [n, b] of files) yield [n, { kind: 'file', getFile: async () => new w.File([b], n, { type: 'image/png' }) }]; },
         async *values() { for (const [n, b] of files) yield { kind: 'file', name: n }; },
         async getFileHandle(n, o = {}) { if (!files.has(n) && !o.create) throw new w.DOMException('missing', 'NotFoundError'); return { kind: 'file', getFile: async () => new w.File([files.get(n) || ''], n), createWritable: async () => { let d; return { write: async b => { d = b; }, close: async () => { files.set(n, d); } }; } }; },
-        queryPermission: async () => 'granted', requestPermission: async () => 'granted' };
+        async getDirectoryHandle(n) { return n === 'Label designs' ? designs : sub; }, queryPermission: async () => 'granted', requestPermission: async () => 'granted', removeEntry: async () => { throw new w.DOMException('missing', 'NotFoundError'); } };
+      const designs = { ...dir, name: 'Label designs' }; dir.entries = async function* () {};
+      const subFiles = new Map(), sub = { kind: 'directory', name: 'sub', async *entries() { for (const n of subFiles.keys()) yield [n, await sub.getFileHandle(n)]; }, async getDirectoryHandle() { return sub; },
+        async getFileHandle(n) { return { kind: 'file', getFile: async () => new w.File([subFiles.get(n) || ''], n), createWritable: async () => { let d = ''; return { seek: async () => {}, write: async b => { d = b; }, close: async () => { subFiles.set(n, d); } }; } }; } };
       w.showDirectoryPicker = async () => dir;
       w.openSettings('templates'); await wait(150);
-      check('Team folder: General offers Choose folder, My label designs points there', /Choose folder/.test($('tf-general').textContent) && /Set up team folder/.test($('tf-card').textContent) && $('tf-card').classList.contains('bg-[#fffbe0]') && $('tf-opt-tfDesigns').checked && $('tf-opt-tfAudit').checked);
+      check('Team folder: its section offers Choose folder, My label designs points there', /Choose folder/.test($('tf-general').textContent) && /Set up team folder/.test($('tf-card').textContent) && $('tf-card').classList.contains('bg-[#fffbe0]') && $('tf-opt-tfDesigns').checked && $('tf-opt-tfAudit').checked);
       check('every design card has Save to folder, also before a folder is chosen', [...$('templates-list').querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Save to folder').length === S().templates.length);
       $('tf-card').querySelector('button').click(); await wait(100);
-      check('Set up team folder opens General with the Team folder box highlighted', !$('section-general').classList.contains('hidden') && $('tf-general').classList.contains('ring-2'));
+      check('Set up team folder opens its own section in Settings', !$('section-team').classList.contains('hidden') && $('section-general').classList.contains('hidden') && $('snav-team').classList.contains('active'));
       w.showSection('templates');
       const ask = w.askConfirm; let asked = '';
       w.askConfirm = async (text, o) => { asked = o.ok; return false; };
@@ -939,19 +1028,20 @@ const clickHandler = (name, nth = 0) => {
       await w.tfSaveDesign(S().templates[0].id);   // Choose folder: the picker opens, then the design is saved
       w.askConfirm = ask;
       await wait(150);   // the folder is read again after saving
-      check('Save to folder saves once the folder is chosen, the picture with the design into the folder', files.size === 1 && w.pngText(new Uint8Array(await [...files.values()][0].arrayBuffer()), 'fluics-print-studio-template').startsWith('PRINTSTUDIO1:') && /Already in your designs/.test($("tf-card").innerHTML));
+      check('Save to folder saves once the folder is chosen, the picture with the design into the folder', files.size === 1 && w.pngText(new Uint8Array(await [...files.values()][0].arrayBuffer()), 'fluics-print-studio-template').startsWith('PRINTSTUDIO1:') && !!$('templates-list').querySelector('[data-tpl-card].bg-\\[\\#fffbe0\\]') && !$('templates-list').querySelector('.border-dashed'));
       $('share-dialog').close();
       const other = { ...S().templates[1], name: 'Folder colleague label' };
       files.set('colleague.png', (await w.sharePicture(other, await w.packTemplate(other))).blob); files.set('photo.png', new w.Blob(['x']));
       await w.tfRefresh();
-      check('the folder lists its templates, skips other pictures and marks the ones already here', w.eval('tfEntries').length === 2 && /Already in your designs/.test($("tf-card").innerHTML) && /Folder colleague label/.test($('tf-card').textContent));
+      const onlyList = () => $('templates-list').querySelector('.border-dashed')?.closest('ul'), yellow = () => [...$('templates-list').querySelectorAll('[data-tpl-card].bg-\\[\\#fffbe0\\]')];
+      check('own designs first, those also in the team folder in yellow; below them only the ones not here yet', w.eval('tfEntries').length === 2 && yellow().length === 1 && !!onlyList() && onlyList().children.length === 1 && /Folder colleague label/.test(onlyList().textContent) && /Only in the team folder/.test($('templates-list').textContent) && !$('tf-card').querySelector('ul') && ($('templates-list').innerHTML.indexOf('data-tpl-card') < $('templates-list').innerHTML.indexOf('border-dashed')));
       { const t = $('tf-list-shown'); t.checked = false; t.dispatchEvent(new w.Event('change', { bubbles: true })); }
-      check('Show designs off hides the folder list and keeps the count, remembered in the settings', !$('tf-card').querySelector('ul') && /Show designs \(2\)/.test($('tf-card').textContent) && S().settings.tfListHidden === true);
+      check('Show designs only in the folder off hides them and keeps the count, remembered in the settings', !onlyList() && /Show designs only in the folder \(1\)/.test($('tf-card').textContent) && S().settings.tfListHidden === true);
       { const t = $('tf-list-shown'); t.checked = true; t.dispatchEvent(new w.Event('change', { bubbles: true })); }
-      check('Show designs on brings the list back', !!$('tf-card').querySelector('ul') && S().settings.tfListHidden === false);
+      check('switched on again, they are back', !!onlyList() && S().settings.tfListHidden === false);
       const n = S().templates.length; w.tfAdd('colleague.png');
       check('Add copies a folder template into the local templates', S().templates.length === n + 1 && S().templates[0].name === 'Folder colleague label');
-      check('Add also puts it into the design dropdown at once', [...$('template-select').options].some(o => o.textContent === 'Folder colleague label'));
+      check('Add also puts it into the design dropdown at once and moves it up to the own designs', [...$('template-select').options].some(o => o.textContent === 'Folder colleague label') && !onlyList() && yellow().length === 2);
       { w.renderTemplates();
         const same = S().templates.find(t => w.tfSync(t) === 'same'), behind = S().templates.filter(t => ['missing', 'changed'].includes(w.tfSync(t)));
         const card = id => $('templates-list').querySelector(`[data-tpl-card="${id}"]`);
@@ -960,12 +1050,12 @@ const clickHandler = (name, nth = 0) => {
         check('a design changed after saving it to the folder says so and offers Update in folder', w.tfSync(same) === 'changed' && !!card(same.id).querySelector('[aria-label="Update in folder"]'));
         same.zpl = zpl; w.renderTemplates(); }
       w.eval("tfState = 'prompt'"); w.tfRender(); w.renderAuditFolderNote();
-      check('folder not connected: says so above the designs, in General and in the Audit Log, with Reconnect', /is not connected/.test($('tf-card').textContent) && /Reconnect/.test($('tf-general').textContent) && /is not connected/.test($('audit-folder').textContent) && !$('audit-local-warn').classList.contains('hidden'));
+      check('folder not connected: says so above the designs, in Settings and in the Audit Log, with Reconnect', /is not connected/.test($('tf-card').textContent) && /Reconnect/.test($('tf-general').textContent) && /is not connected/.test($('audit-folder').textContent) && !$('audit-local-warn').classList.contains('hidden'));
       { const v = dir.values; dir.values = () => ({ next: async () => { throw new w.DOMException('gone', 'NotFoundError'); } });
         dir.queryPermission = async () => 'granted'; await w.tfCheck(); dir.values = v;
         check('folder moved or deleted: cannot be opened, with Try again and Choose folder', w.eval('tfState') === 'error' && /cannot be opened/.test($('tf-card').textContent) && /Choose folder/.test($('tf-card').textContent)); }
       await w.tfReconnect();
-      check('Reconnect reads the folder again and the list is back at once', w.eval('tfState') === 'ready' && !!$('tf-card').querySelector('ul'));
+      check('Reconnect reads the folder again and the yellow marks are back at once', w.eval('tfState') === 'ready' && yellow().length === 2);
       { const inp = w.document.createElement('input'); inp.id = 'scan-test'; w.document.body.appendChild(inp); let got = '';
         const on = e => { if (e.target === inp) got = inp.value; }; w.document.addEventListener('input', on);
         w.eval("scannerTargetId = 'scan-test'"); w.scannerFill('ABC-123');
@@ -977,7 +1067,7 @@ const clickHandler = (name, nth = 0) => {
         const ask = w.askConfirm; w.askConfirm = async () => true; const n = S().templates.length;
         [...$('tf-general').querySelectorAll('button')].find(b => /Connected folder/.test(b.textContent)).click(); await wait(300);
         w.askConfirm = ask; delete w.showOpenFilePicker;
-        check('clicking the connected folder line opens the file dialog inside the folder; a picked design picture is added', opts && opts.startIn === dir && S().templates.length === n + 1);
+        check('clicking the connected folder line opens the file dialog inside the folder; a picked design picture is added', opts && opts.startIn === designs && S().templates.length === n + 1);
         w.openSettings('general'); await wait(50); }
       await w.tfForget();
       check('Forget stops using the folder, the files stay', /Choose folder/.test($('tf-general').textContent) && files.size === 3);
@@ -1020,6 +1110,336 @@ const clickHandler = (name, nth = 0) => {
         check('switched on again, new prints are copied', /Later print/.test(file()));
         S().auditLog = keepLog; w.eval('tfDir = null'); }
       w.closeSettings(); }
+    { // Team folder: save choice, team master, password, label stock
+      const mkDir = name => { const files = new Map(), dirs = new Map(), D = { kind: 'directory', name, files, dirs, readOnly: false, perm: 'granted',
+        async *entries() { for (const n of files.keys()) yield [n, await D.getFileHandle(n)]; },
+        async *values() { for (const n of files.keys()) yield { kind: 'file', name: n }; },
+        async getFileHandle(n, o = {}) { if (!files.has(n)) { if (!o.create) throw new w.DOMException('missing', 'NotFoundError'); if (D.readOnly) throw new w.DOMException('read only', 'NotAllowedError'); files.set(n, ''); }
+          return { kind: 'file', getFile: async () => new w.File([files.get(n)], n), createWritable: async () => { if (D.readOnly) throw new w.DOMException('read only', 'NotAllowedError'); let d = ''; return { seek: async () => {}, write: async b => { d = b; }, close: async () => { files.set(n, d); } }; } }; },
+        async getDirectoryHandle(n, o = {}) { if (!dirs.has(n)) { if (!o.create) throw new w.DOMException('missing', 'NotFoundError'); dirs.set(n, mkDir(n)); } return dirs.get(n); },
+        removeEntry: async n => { if (D.readOnly) throw new w.DOMException('read only', 'NotAllowedError'); if (!files.delete(n)) throw new w.DOMException('missing', 'NotFoundError'); },
+        queryPermission: async () => D.perm, requestPermission: async () => D.perm }; return D; };
+      const team = mkDir('Stock team'); w.__team = team;
+      const dz = () => { if (!team.dirs.has('Label designs')) team.dirs.set('Label designs', mkDir('Label designs')); return team.dirs.get('Label designs').files; };
+      const pwDir = () => { if (!team.dirs.has('Team access')) team.dirs.set('Team access', mkDir('Team access')); return team.dirs.get('Team access').files; };
+      const pw = { has: n => !!team.dirs.get('Team access')?.files.has(n), get: n => team.dirs.get('Team access')?.files.get(n), set: (n, v) => pwDir().set(n, v), delete: n => pwDir().delete(n) };
+      const keepAsk = w.askConfirm, keepSecret = w.askSecret, keepMsg = w.showMessage; let asks = [], answer = true, secrets = [], messages = [];
+      w.askConfirm = async (text, o = {}) => { asks.push({ text, ...o }); return answer; };
+      w.askSecret = async text => { asks.push({ text, secret: true }); return secrets.length ? secrets.shift() : null; };
+      w.showMessage = async t => { messages.push(t); };
+      Object.keys(w.localStorage).filter(k => k.startsWith('lr_stock')).forEach(k => w.localStorage.removeItem(k));
+      w.eval("tfDir = window.__team; tfState = 'loading'; tfRules = null; tfUnlocked = ''");
+      w.addTemplateCopy({ name: 'Team master test', zpl: '^FO10,10^A0N,30,30^FDone^FS', labelWidth: 1, labelHeight: 0.5, labelDpmm: 12 });
+      const id = S().templates[0].id, T = () => S().templates.find(t => t.id === id), file = 'Team-master-test.print-studio.png';
+      const inFolder = async () => (await w.unpackTemplate(w.pngText(new Uint8Array(await new w.File([dz().get(file)], 'a').arrayBuffer()), 'fluics-print-studio-template'))).zpl;
+      const put = async zpl => { const t = { ...T(), zpl }; delete t.design; dz().set(file, (await w.sharePicture(t, await w.packTemplate(t))).blob); await w.tfRefresh(); };
+      await w.tfRefresh(); await w.tfSaveDesign(id);
+      check('a design saved to the team folder is the team master', w.tfSync(T()) === 'same' && /one/.test(await inFolder()) && T().master === w.tfFingerprint(T()));
+      let saving = null; const realSave = w.tfSaveDesign; w.tfSaveDesign = (...a) => (saving = realSave(...a));   // waited for: checking a password takes its time
+      const settle = async () => { await wait(30); await w.tfFlush(); await saving; };
+      const saveAs = async text => { w.editInSinglePrint(id); if (w.eval('!!dz')) w.dzClose?.(); $('m-tzpl').value = `^FO10,10^A0N,30,30^FD${text}^FS`; asks = []; saving = null; w.saveTemplate(); await settle(); };
+      answer = false; await saveAs('two');
+      check('a team design is saved in both places at once, without a question', asks.length === 0 && /two/.test(T().zpl) && /two/.test(await inFolder()) && w.tfSync(T()) === 'same' && !T().teamWait);
+      asks = []; w.saveTemplate(); await settle();
+      check('saving without a difference to the team master asks nothing and says so', asks.length === 0 && /^No changes to save\. The team folder has the same version\. Keep later changes only here$/.test($('dz-saved-note').textContent), $('dz-saved-note').textContent);
+      { const a = { zpl: '^FDx^FS', labelWidth: 1, labelHeight: 1, design: { samples: {} } }, f = d => w.tfFingerprint({ ...a, design: d });
+        check('a turned view and sample values count as a difference too', f({ samples: {} }) === w.tfFingerprint({ ...a, design: undefined }) && f({ turn: '1', samples: {} }) !== f({ samples: {} }) && f({ samples: { A: '1' } }) !== f({ samples: {} }) && f({ samples: { A: '1', B: '2' } }) === f({ samples: { B: '2', A: '1' } })); }
+      await put('^FDcolleague^FS');
+      check('changed by a colleague: the card says there is a new version and offers it', w.tfSync(T()) === 'newer' && /New version in the team folder/.test($('templates-list').textContent) && !!$('templates-list').querySelector('[data-onclick="tfTake"]'));
+      { const note = () => $('dz-saved-note').textContent;
+        answer = true; await w.tfTake(id); team.perm = 'prompt'; w.eval("tfState = 'prompt'"); answer = false; await saveAs('off1');
+        check('folder not connected: saved here at once, no question, waiting for the folder', asks.length === 0 && /off1/.test(T().zpl) && !!T().teamWait && /Waiting for the team folder/.test(note()) && /collea/.test(await inFolder()));
+        await saveAs('off2');
+        check('the card and the folder box say that it waits; it is remembered after a reload', asks.length === 0 && /Waiting for the team folder/.test($('templates-list').textContent) && /Designs waiting for this folder: 1\./.test($('tf-card').textContent) && !!w.loadState().templates.find(t => t.id === id).teamWait);
+        team.perm = 'granted'; await w.tfReconnect(); await settle();
+        check('connected again: the waiting design goes to the team folder by itself', asks.length === 0 && /off2/.test(await inFolder()) && !T().teamWait && w.tfSync(T()) === 'same');
+        const entries = team.entries; team.entries = async function* () { throw new w.DOMException('gone', 'NotFoundError'); }; w.eval("tfState = 'error'"); messages = []; await saveAs('off3');
+        check('folder cannot be opened: no waiting and no message, it waits', asks.length === 0 && messages.length === 0 && /off3/.test(T().zpl) && !!T().teamWait && /off2/.test(await inFolder()));
+        team.entries = entries; await w.tfRefresh(); await settle();
+        check('the folder opens again: saved there', /off3/.test(await inFolder()) && !T().teamWait);
+        w.eval("tfState = 'loading'"); await saveAs('slow');
+        check('folder still being read: nothing waits for it', asks.length === 0 && !!T().teamWait && /off3/.test(await inFolder()));
+        await w.tfRefresh(); await settle();
+        check('read: then it is saved there', /slow/.test(await inFolder()) && !T().teamWait);
+        delete T().team; delete T().master; const kept = dz().get(file); dz().delete(file); await w.tfRefresh(); answer = false; await saveAs('mine');
+        check('a design that is not a team design yet is asked about once', asks.length === 1 && asks[0].ok === 'Team design' && asks[0].cancel === 'Only in this browser' && T().team === false && !dz().has(file) && /Only in this browser\. Make it a team design/.test(note()));
+        await saveAs('mine2');
+        check('Only in this browser: not asked again', asks.length === 0 && !dz().has(file));
+        w.tfMakeTeam(id); await settle();
+        check('Make it a team design: saved in the team folder', T().team === true && /mine2/.test(await inFolder()));
+        w.tfMakeMine(id); await saveAs('mine3');
+        check('Keep later changes only here: the team master stays', asks.length === 0 && T().team === false && /mine2/.test(await inFolder()));
+        w.tfMakeTeam(id); await settle(); answer = true; void kept; }
+      await put('^FDcolleague^FS');
+      answer = false; await saveAs('four');
+      check('changed in both places: the question warns that the changes of the colleague are lost', asks.length === 1 && /those changes are lost/.test(asks[0].text) && /colleague/.test(await inFolder()));
+      answer = true; await w.tfTake(id);
+      check('Get the new version replaces the own design by the team master', T().zpl === '^FDcolleague^FS' && w.tfSync(T()) === 'same');
+
+      { const dir = () => team.dirs.get('Design history')?.dirs.get('Team-master-test'), n = dir()?.files.size, btn = () => [...$('history-list').querySelectorAll('button')];
+        check('the team folder keeps the saved versions with time and browser', n >= 1 && [...dir().files.keys()].some(f => f.includes(w.auditDeviceName())));
+        await w.openHistory(id);
+        check('Earlier versions lists the versions of this browser and of the team folder', $('history-dialog').open && /Saved in this browser/.test($('history-list').textContent) && /Team folder, saved by/.test($('history-list').textContent) && !!$('history-list').querySelector('svg') && btn().length >= 2);
+        const i = w.eval('historyOpen').list.findIndex(v => !v.team && /FDtwo/.test(v.t.zpl)); asks = []; answer = false;
+        $('history-list').querySelector(`[data-onclick="historyRestore"][data-click-args="[${i}]"]`).click(); await wait(200);
+        await settle(); check('Restore puts the version back, keeps the current one and, as a team design, updates the team master', /FDtwo/.test(T().zpl) && asks.length === 0 && (await w.historyLocal(id)).some(v => /colleague/.test(v.t.zpl)) && /FDtwo/.test(await inFolder()));
+        for (let k = 0; k < 34; k++) w.historyKeep({ ...T(), zpl: '^FDv' + k + '^FS' });
+        await w.eval('historyQueue'); const l = await w.historyLocal(id);
+        check('the browser keeps the last 30 versions', l.length === 30 && /v33/.test(l[0].t.zpl));
+        answer = true; }
+      secrets = ['abc']; await w.tfSetLock(true);
+      check('a short team password is refused', !pw.has('print-studio-team.json') && /4 characters/.test(messages.pop()));
+      { const fake = w.askSecret; w.askSecret = async () => { pw.set('print-studio-team.json', JSON.stringify({ v: 1, lock: { salt: 'a'.repeat(32), hash: 'b'.repeat(64), rounds: 600000 } })); return 'mine1'; };
+        await w.tfSetLock(true); w.askSecret = fake;
+        check('a colleague sets a password at the same time: theirs stays and the app says so', /b{64}/.test(pw.get('print-studio-team.json')) && /colleague changed/.test(messages.pop())); pw.delete('print-studio-team.json'); await w.tfRefresh(); }
+      { const p = keepSecret.call(w, 'Password?', { title: 'T', ok: 'OK' }); await wait(50); const f = $('app-dialog-input'), eye = $('app-dialog-eye'), hidden = f.type; f.value = 'abc'; eye.click();
+        check('password question: hidden while typing, the eye shows it', hidden === 'password' && f.type === 'text' && f.value === 'abc' && eye.title === 'Hide password');
+        eye.click(); const again = f.type; $('app-dialog').close('ok');
+        check('the eye hides it again; nothing stays in the field', again === 'password' && await p === 'abc' && f.value === ''); }
+      secrets = ['secret1', 'secret1']; await w.tfSetLock(true); w.eval("tfUnlocked = ''");
+      check('the team password is kept only as a hash', /"hash":"[0-9a-f]{64}"/.test(pw.get('print-studio-team.json')) && !/secret1/.test(pw.get('print-studio-team.json')) && !JSON.stringify({ ...w.localStorage }).includes('secret1'));
+      secrets = ['wrong', null]; await saveAs('five');
+      check('protected: a wrong password or Cancel leaves the team master alone', asks.filter(a => a.secret).length === 2 && /FDtwo/.test(await inFolder()) && /five/.test(T().zpl) && !T().teamWait);
+      secrets = ['secret1']; await saveAs('six');
+      check('protected: the right password replaces it', /six/.test(await inFolder()));
+      secrets = []; await saveAs('seven');
+      check('the password is asked for once per tab', !asks.some(a => a.secret) && /seven/.test(await inFolder()));
+      { const before = pw.get('print-studio-team.json'); pw.set('print-studio-team.json', '{"lock'); messages = []; await saveAs('eight');
+        check('an unreadable rules file blocks replacing instead of opening it', /seven/.test(await inFolder()) && /cannot be read/.test(messages[0] || '')); pw.set('print-studio-team.json', before); }
+      secrets = []; await w.tfSetLock(false);
+      check('removing the password needs the password, also when it was entered before', /[0-9a-f]{64}/.test(pw.get('print-studio-team.json')));
+      secrets = ['secret1']; await w.tfSetLock(false);
+      check('password removed', JSON.parse(pw.get('print-studio-team.json')).lock === null);
+      { dz(); team.readOnly = team.dirs.get('Label designs').readOnly = true; messages = []; await saveAs('nine');
+        check('a read-only folder says so and stays connected', /but not change it/.test(messages[0] || '') && w.eval('tfState') === 'ready' && /nine/.test(T().zpl)); team.readOnly = team.dirs.get('Label designs').readOnly = false; }
+
+      { // The password has its own folder; a file from before is moved there and still counts
+        const lock = { salt: 'a'.repeat(32), hash: 'b'.repeat(64), rounds: 600000 }, name = 'print-studio-team.json', text = JSON.stringify({ v: 1, lock });
+        pw.delete(name); team.dirs.delete('Team access'); team.files.set(name, text); team.readOnly = true; const gd = team.getDirectoryHandle;
+        team.getDirectoryHandle = async (n, o) => { if (o?.create && !team.dirs.has(n)) throw new w.DOMException('read only', 'NotAllowedError'); return gd(n, o); };
+        await w.tfRefresh();
+        check('read-only folder: the old password file stays and still protects', team.files.has(name) && w.eval('tfRules').lock?.hash === lock.hash);
+        team.readOnly = false; team.getDirectoryHandle = gd; await w.tfRefresh();
+        check('the password file is moved to the folder Team access', !team.files.has(name) && pw.get(name) === text && w.eval('tfRules').lock?.hash === lock.hash);
+        pw.delete(name); await w.tfRefresh(); }
+
+      { // Designs in their own subfolder; old ones in the folder itself are moved there
+        const kf = [...dz().keys()].find(n => n.endsWith('.print-studio.png')), blob = dz().get(kf); dz().delete(kf); team.files.set(kf, blob);
+        team.readOnly = true; await w.tfRefresh();
+        check('read-only folder: an old design in the folder itself stays and is still listed', team.files.has(kf) && w.eval('tfEntries').some(e => e.file === kf));
+        team.readOnly = false; await w.tfRefresh();
+        check('designs are moved into Label designs and still listed', !team.files.has(kf) && dz().get(kf)?.size === blob.size && w.eval('tfEntries').some(e => e.file === kf)); }
+
+      { // The Cloud Print Access Key in Team access; the old folder Team password is moved there
+        const name = 'print-studio-team.json', text = JSON.stringify({ v: 1, lock: null }), old = mkDir('Team password'); old.files.set(name, text); team.dirs.set('Team password', old);
+        await w.tfRefresh();
+        check('the password file moves from Team password to Team access', pw.get(name) === text && !old.files.has(name));
+        team.dirs.delete('Team password'); pw.delete(name);
+        const keep = S().settings.apiKey, keepLoad = w.loadPrinters; w.loadPrinters = async () => {}; S().settings.apiKey = 'test-key-one-1234'; answer = true; asks = [];
+        await w.tfRefresh(); w.tfRender();
+        check('Settings, Team folder offers to put the key into the team folder', /Put this key there/.test(document.querySelector('#tf-key')?.textContent || w.tfKeyHtml()));
+        await w.tfKeyShare();
+        const kf = () => { const v = pw.get('cloud-print-access-key.json'); return v && JSON.parse(typeof v === 'string' ? v : new TextDecoder().decode(v)); };
+        check('after asking, the key is in Team access', asks.length === 1 && /print with your printers/.test(asks[0].text) && kf()?.key === 'test-key-one-1234');
+        S().settings.apiKey = ''; await w.tfRefresh();
+        check('a browser without a key takes it from the team folder', S().settings.apiKey === 'test-key-one-1234');
+        pw.set('cloud-print-access-key.json', JSON.stringify({ v: 1, key: 'test-key-two-5678' })); await w.tfRefresh();
+        check('a new key in the folder follows into a browser that uses the folder\'s key', S().settings.apiKey === 'test-key-two-5678');
+        S().settings.apiKey = 'own-key-9999-abcd'; pw.set('cloud-print-access-key.json', JSON.stringify({ v: 1, key: 'test-key-three-0000' })); await w.tfRefresh();
+        check('a browser with its own key keeps it and is offered the folder\'s', S().settings.apiKey === 'own-key-9999-abcd' && /Use it here/.test(w.tfKeyHtml()) && /Replace it with this key/.test(w.tfKeyHtml()));
+        await w.tfKeyRemove();
+        check('Remove takes it out of the folder; this browser keeps its key', !pw.has('cloud-print-access-key.json') && S().settings.apiKey === 'own-key-9999-abcd');
+        S().settings.apiKey = keep; Object.keys(localStorage).filter(k => k.startsWith('lr_team_key:')).forEach(k => localStorage.removeItem(k)); w.save(); w.loadPrinters = keepLoad; asks = []; }
+
+      { // Sizes, icons, bundles, tables and batch prints in the team folder
+        const sub = n => team.dirs.get(n)?.files, text = async x => typeof x === 'string' ? x : new TextDecoder().decode(x), keepText = w.askText; let typed = 'Box 9';
+        w.askText = async () => typed;
+        const keepSizes = S().labelSizes, keepIcons = S().ownIcons, keepBundles = S().bundles, keepLast = JSON.parse(JSON.stringify(S().lastUsed));
+        S().labelSizes = []; S().ownIcons = [];
+        w.editInSinglePrint('new'); w.eval("if (!dz) { dz = { w: 300, h: 150, margin: 8, elements: [], samples: {} }; }"); w.eval('dz.w = 321; dz.h = 123; dz.margin = 9; delete dz.ghs');
+        asks = []; answer = false; await w.dzSaveSize();
+        check('own size: asked about the team folder, Only in this browser keeps it here', asks.length === 1 && asks[0].cancel === 'Only in this browser' && S().labelSizes.length === 1 && !sub('Label sizes'));
+        check('the size offers Save in team folder', !!$('dz-size').closest('.dz-size-row').querySelector('[data-onclick="tfShareSize"]'));
+        answer = true; await w.tfShareSize('my:' + S().labelSizes[0].id);
+        const size = JSON.parse(await text(sub('Label sizes').get('Box 9.json'))).size;
+        check('the size is a file of its own in Label sizes', size.w === 321 && size.h === 123 && size.margin === 9 && !$('dz-size').closest('.dz-size-row').querySelector('[data-onclick="tfShareSize"]') && w.teamSizes().length === 0);
+        S().labelSizes = []; sub('Label sizes').set('broken.json', '{"v":1,"si'); sub('Label sizes').set('evil.json', JSON.stringify({ v: 1, size: { name: '<img src=x onerror=alert(1)>', w: 1e9, h: -5, margin: 'x' } }));
+        await w.tfLibraryRead(); w.renderDz();
+        check('colleagues have it in the size list; broken files are left out, odd values limited', w.teamSizes().length === 2 && w.teamSizes().some(z => z.w === 4000 && z.h === 20 && z.margin === 0) && $('dz-size').value === 'team:Box 9.json' && !$('dz-size').querySelector('img'));
+        w.dzPreset('s25x13'); w.dzPreset('team:Box 9.json');
+        check('a size from the team folder can be chosen', w.eval('dz.w') === 321 && w.eval('dz.h') === 123);
+        asks = []; await w.tfItemRemove('sizes', 'Box 9.json');
+        check('Remove takes it out of the team folder after asking', asks.length === 1 && !sub('Label sizes').has('Box 9.json') && !w.teamSizes().some(z => z.name === 'Box 9'));
+
+        w.eval('dzPalette = "add"');
+        const black = await (async () => { const d = document.createElement('canvas'); d.width = d.height = 20; const q = d.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 20, 20); q.fillStyle = '#000'; q.fillRect(4, 4, 10, 8); return w.iconFromPicture(d.toDataURL(), 20, 20, 128); })();
+        S().ownIcons = [{ code: 'I1234', name: 'Tube: a/b', ...black }]; w.renderDz();
+        check('own icons offer to go to the team folder', !!$('dz-panel').querySelector('[data-onclick="tfShareIcons"]'));
+        await w.tfShareIcons();
+        check('the icon is a PNG picture in Icons, with a name a drive accepts', sub('Icons').has('Tube- a-b.png') && sub('Icons').get('Tube- a-b.png')[1] === 80 && !$('dz-panel').querySelector('[data-onclick="tfShareIcons"]') && w.teamIcons().length === 0);
+        S().ownIcons = []; sub('Icons').set('note.png', 'no picture'); await w.tfLibraryRead(); w.renderDz();
+        check('colleagues find the icon in the palette, a file that is no picture is left out', w.teamIcons().length === 1 && !!$('dz-panel').querySelector('[data-dz-sym="team:Tube- a-b.png"]'));
+        const n0 = w.eval('dz.elements.length'); await w.dzAddSymbol('team:Tube- a-b.png');
+        check('it goes onto the label as a picture of its own', w.eval('dz.elements.length') === n0 + 1 && w.eval('dz.elements.at(-1).src') === w.teamIcons()[0].src);
+        w.eval('tmplDirty = false'); w.leaveTemplateEditor();
+
+        // Batch print
+        w.addTemplateCopy({ name: 'Lib design', zpl: '^FO10,10^A0N,30,30^FD${LIBNAME} ${LIBNO}^FS', labelWidth: 1, labelHeight: 0.5, labelDpmm: 12 });
+        const lib = S().templates[0].id, use = (mode, tid) => { w.setPrintMode(mode); $('template-select').value = tid; w.onTemplateSelect(); };
+        use('batch', lib);
+        check('with a team folder, Batch Print has Save and Open', [...$('batch-pane').querySelectorAll('[data-team-items] button')].map(b => b.textContent).join() === 'Save in team folder,Open from team folder' && $('batch-pane').querySelector('[data-team-items]').offsetHeight > 0);
+        const row = t => S().lastUsed.batch.fields.find(f => f.token === t); row('LIBNAME').value = 'Serum <b>'; Object.assign(row('LIBNO'), { kind: 'counter', start: 5, digits: 3, prefix: 'N' }); w.onBatchCopies(4);
+        typed = 'Weekly'; await w.saveTeamItem('batches');
+        const bf = JSON.parse(await text(sub('Batch prints').get('Weekly.json')));
+        check('batch print: number, values and design in one file, rows of other designs not', bf.data.copies === 4 && bf.data.fields.length === 2 && /PSTUDIO|:/.test(bf.design));
+        S().templates = S().templates.filter(t => t.id !== lib); row('LIBNAME').value = 'other'; w.onBatchCopies(1); w.fillTemplateSelect();
+        const before = S().templates.length;
+        use('batch', S().templates[0].id); answer = true; await w.openTeamItem('batches', 'Weekly.json');
+        const back = S().templates.find(t => t.name === 'Lib design');
+        check('opened again: the missing design is added, values and number are back', !!back && S().templates.length === before + 1 && $('template-select').value === back.id && w.buildLabels().length === 4 && w.buildLabels()[1].LIBNAME === 'Serum <b>' && w.buildLabels()[1].LIBNO === 'N006' && /added to your designs/.test($('print-status').textContent));
+        row('LIBNAME').value = 'typed'; asks = []; answer = false; await w.openTeamItem('batches', 'Weekly.json');
+        check('entered values are replaced only after asking', asks.length === 1 && row('LIBNAME').value === 'typed');
+        answer = true; await w.openTeamItem('batches', 'Weekly.json');
+        check('a design that is here already is not added twice', S().templates.length === before + 1 && row('LIBNAME').value === 'Serum <b>');
+        asks = []; answer = false; w.onBatchCopies(9); await w.saveTeamItem('batches');
+        check('same name, other content: replaced for everyone only after asking', asks.length === 1 && asks[0].ok === 'Replace' && JSON.parse(await text(sub('Batch prints').get('Weekly.json'))).data.copies === 4);
+
+        // Table
+        use('paste', back.id); S().lastUsed.paste = null; w.renderPastePane();
+        w.ingestRows([['LIBNAME', 'LIBNO', 'Note'], ['a', '1', 'x'], ['b', '2', 'y']], 'list.xlsx'); typed = 'Plate 1'; answer = true; await w.saveTeamItem('tables');
+        S().lastUsed.paste = null; w.renderPastePane();
+        check('no table open: Open from team folder is below the tiles', $('paste-source-input').querySelector('[data-team-items] button')?.textContent === 'Open from team folder');
+        await w.openTeamItem('tables', 'Plate 1.json');
+        check('table: rows, columns and the assignment to placeholders are back', S().lastUsed.paste.rows.length === 2 && S().lastUsed.paste.mapping.join() === 'LIBNAME,LIBNO,' && w.buildLabels().length === 2 && w.buildLabels()[1].LIBNO === '2');
+        sub('Tables').set('bad.json', '{"v":1,"kind":"tables","data":{"headers":[]}}'); messages = []; await w.openTeamItem('tables', 'bad.json');
+        check('a broken file is named and changes nothing', /bad\.json/.test(messages[0] || '') && S().lastUsed.paste.rows.length === 2);
+
+        // Bundle
+        w.setPrintMode('bundle');
+        const bu = { id: w.uid(), name: 'Patient set', templateId: back.id, items: [{ id: w.uid(), token: 'LIBNO', value: 'Serum', count: 3 }], counter: { token: '', start: 1, digits: 1, prefix: '' }, shared: { fields: [], seededFor: '' } };
+        S().bundles.push(bu); w.selectBundle(bu.id); w.bundleShared().fields.find(f => f.token === 'LIBNAME').value = 'Study 7';
+        typed = 'Patient set'; await w.saveTeamItem('bundles'); let nb = S().bundles.length;
+        await w.openTeamItem('bundles', 'Patient set.json');
+        check('opening a bundle that is here unchanged only selects it', S().bundles.length === nb && w.currentBundle().id === bu.id);
+        w.setBundleItem(bu.items[0].id, 'count', '5'); await w.openTeamItem('bundles', 'Patient set.json');
+        check('changed here: the one from the folder comes beside it', S().bundles.length === nb + 1 && w.currentBundle().name === 'Patient set (2)' && w.currentBundle().items[0].count === 3 && w.bundleShared().fields[0].value === 'Study 7' && w.buildLabels().length === 3);
+        await w.openTeamItems('bundles');
+        check('the window lists the bundles of the folder', $('team-items-dialog').open && /Patient set/.test($('team-items-list').textContent) && $('team-items-list').querySelectorAll('button').length === 2);
+        $('team-items-dialog').close();
+        w.tfSetOption('tfLibrary', false);
+        check('switched off: no buttons, no sizes and icons from the folder', !$('bundle-pane').querySelector('[data-team-items] button') && w.teamIcons().length === 0 && w.teamSizes().length === 0);
+        w.tfSetOption('tfLibrary', true);
+        w.askText = keepText; S().labelSizes = keepSizes; S().ownIcons = keepIcons; S().bundles = keepBundles; S().lastUsed = keepLast; S().templates = S().templates.filter(t => t.id !== back.id); w.save(); w.fillTemplateSelect(); w.syncModeUI(); answer = true; asks = []; messages = []; }
+
+      { // FLUICS printers: marked, registered by serial number
+        const keepText = w.askText, keepLan = S().lanPrinters; let typed = '';
+        w.askText = async () => typed; S().lanPrinters = [{ id: 'lan-s1', ip: '10.9.9.9' }]; S().printerNames['lan-s1'] = 'RT230'; w.lanRefresh();
+        const sel = $('printer-select'), note = $('printer-tested-note'); sel.value = 'lan-s1'; w.onPrinterChange('lan-s1');
+        check('a printer not known as a FLUICS printer: the note says what is tested, with the way to register', /tested with FLUICS printers only/.test(note.textContent) && !!note.querySelector('[data-onclick="registerPrinter"]') && !/FLUICS/.test(sel.selectedOptions[0].textContent));
+        asks = []; answer = false; typed = 'hello printer 1!'; await w.registerPrinter('lan-s1');
+        check('an unusual number is questioned', asks.length === 1 && !S().printerSerials['lan-s1']);
+        asks = []; for (const x of ['AB12 Happy Owl', 'AB12-HappyOwl', 'GX12345678', 'AY17A12345', 'AY171V100E00019', '1732024F']) { typed = ' ' + x + ' '; await w.registerPrinter('lan-s1'); if (S().printerSerials['lan-s1'] !== x) asks.push(x); }
+        check('FLUICS and GoDEX serial numbers are taken', asks.length === 0, asks.map(a => a.text || a).join());
+        typed = 'S/N: AB12 Happy Owl'; await w.registerPrinter('lan-s1');
+        check('registered: marked in the list, below it and in Settings', / · ✓ FLUICS$/.test(sel.selectedOptions[0].textContent) && /are tested with it/.test(note.textContent) && /serial number AB12 Happy Owl/.test($('lan-printers').textContent) && /^mailto:support@fluics\.com/.test($('lan-printers').querySelector('a').getAttribute('href')));
+        check('the mark is not part of the printer name', w.printerTitle(w.allPrinters().find(p => p.LID === 'lan-s1')) === 'RT230 · 300 dpi');
+        check('serial numbers survive a reload and bad ones do not', w.loadState().printerSerials['lan-s1'] === 'AB12 Happy Owl' && Object.keys(w.sanitizeSerials({ 'a"b': 'AB12', x: 5, y: '<b>' })).join() === 'y' && w.sanitizeSerials({ y: '<b>' }).y === 'b');
+        S().printerNames['lan-s1'] = 'Zebra ZD421'; delete S().printerSerials['lan-s1']; w.printerChanged('lan-s1');
+        check('a printer of another maker: the note without the registration', /FLUICS printers only/.test(note.textContent) && !note.querySelector('button'));
+        delete S().printerNames['lan-s1']; S().lanPrinters = keepLan; w.lanRefresh(); w.askText = keepText; w.save(); answer = true; asks = []; messages = []; }
+
+      { // Printed labels and printers of the whole team
+        const sub = n => team.dirs.get(n)?.files, txt = x => typeof x === 'string' ? x : new TextDecoder().decode(x), me = w.auditDeviceName(), m = w.localDay().slice(0, 7);
+        const keepLan = S().lanPrinters, keepAsk = w.askConfirm, keepProbe = w.lanProbe; let seq = [];
+        w.askConfirm = async (text, o = {}) => { asks.push({ text, ...o }); return seq.length ? seq.shift() : answer; };
+        w.countPrints({ lid: 'cnt-cloud', name: 'Bench', type: 'T01', printed: 5, unclear: 0 }); await w.countSync();
+        const own = JSON.parse(txt(sub('Print count').get(me + '.json')));
+        check('each browser writes its count to Print count, in its own file', own.device === me && own.rows.some(r => r.lid === 'cnt-cloud' && r.printed >= 5));
+        const line = () => w.countSharedLines().find(l => l.lid === 'cnt-cloud' && l.type === 'T01'), mine = line().all;
+        S().lanPrinters = [...keepLan, { id: 'lan-cnt1', ip: '192.168.9.77' }]; w.lanRefresh();
+        w.countPrints({ lid: 'lan-cnt1', name: 'RT230', type: 'T01', printed: 2, unclear: 0 });
+        const other = { v: 1, device: 'Windows-Edge-ab12', since: '2026-01-01', rows: [{ m, lid: 'cnt-cloud', name: 'Bench', type: 'T01', printed: 7, unclear: 1 }, { m, lid: 'lan-xyz', name: 'RT230', type: 'T01', printed: 3, unclear: 0 }, { m: 'bad', lid: 'x' }], ips: { 'lan-xyz': '192.168.9.77', 'lan-evil': '8.8.8.8' }, teamResets: {} };
+        sub('Print count').set('Windows-Edge-ab12.json', JSON.stringify(other)); sub('Print count').set('<b>.json', '{}');
+        await w.countSync(); w.renderPrintCounts();
+        const net = w.countSharedLines().find(l => l.lid === 'ip:192.168.9.77');
+        check('the table adds up all computers; a network printer is one line by its address', line().all === mine + 7 && line().unclear >= 1 && net?.all === 5 && /computers so far: 2/.test($('print-counts').textContent), JSON.stringify([line(), net]));
+        asks = []; answer = true; await w.resetPrintCount('cnt-cloud', 'T01');
+        check('a reset asks, says it counts for all computers, and starts at 0 everywhere', asks.length === 1 && /on all computers/.test(asks[0].text) && line().all === 0);
+        other.rows[0].printed = 9; sub('Print count').set('Windows-Edge-ab12.json', JSON.stringify(other)); await w.countSync();
+        const ownAfter = JSON.parse(txt(sub('Print count').get(me + '.json')));
+        check('labels printed after the reset count again; the reset travels in the own file, the own rows stay', line().all === 2 && !!ownAfter.teamResets['cnt-cloud|T01'] && ownAfter.rows.some(r => r.lid === 'cnt-cloud'));
+        w.tfSetOption('tfCount', false);
+        check('switched off: the table counts this browser only', !/computers so far/.test($('print-counts').textContent) && w.printCountLines(w.printCounts()).find(l => l.lid === 'cnt-cloud').all === mine);
+        w.tfSetOption('tfCount', true);
+
+        w.lanProbe = async () => true; $('lan-ip').value = '192.168.9.78'; await w.lanAdd(); await wait(50); await w.teamPrintersRead();
+        const id78 = S().lanPrinters.find(p => p.ip === '192.168.9.78').id, file = n => sub('Printers')?.get(n) && JSON.parse(txt(sub('Printers').get(n)));
+        check('a network printer added here is shared in Printers, also the ones this browser had', file('lan-192.168.9.78.json')?.ip === '192.168.9.78' && file('lan-192.168.9.77.json')?.ip === '192.168.9.77' && /in the team folder/.test($('lan-printers').textContent));
+        w.setPrinterName(id78, 'Lab RT230'); await wait(1200);
+        check('a new name follows into the team folder once typing pauses', file('lan-192.168.9.78.json').name === 'Lab RT230');
+        const later = Date.now() + 5000;
+        sub('Printers').set('lan-192.168.9.88.json', JSON.stringify({ v: 1, ip: '192.168.9.88', name: 'Cold room', dpi: 300, serial: 'AB12 Happy Owl', at: later }));
+        sub('Printers').set('lan-8.8.8.8.json', JSON.stringify({ v: 1, ip: '8.8.8.8', name: 'Away', at: later }));
+        sub('Printers').set('cloud-cnt-cloud.json', JSON.stringify({ v: 1, lid: 'cnt-cloud', name: 'Bench <b>', dpi: 600, at: later }));
+        await w.teamPrintersRead();
+        const p88 = S().lanPrinters.find(p => p.ip === '192.168.9.88');
+        check('a colleague\'s network printer comes with name, resolution and serial number; other addresses are left out', !!p88 && S().printerNames[p88.id] === 'Cold room' && S().printerDpi[p88.id] === 300 && S().printerSerials[p88.id] === 'AB12 Happy Owl' && !S().lanPrinters.some(p => p.ip === '8.8.8.8') && S().printerNames['cnt-cloud'] === 'Bench <b>' && [...$('printer-select').options].some(o => o.value === p88.id));
+        asks = []; seq = [true, false]; await w.lanForget(p88.id);
+        check('Forget asks whether for everyone; Only here keeps it in the folder', asks.length === 2 && asks[1].cancel === 'Only in this browser' && !S().lanPrinters.some(p => p.ip === '192.168.9.88') && sub('Printers').has('lan-192.168.9.88.json'));
+        sub('Printers').set('lan-192.168.9.88.json', JSON.stringify({ v: 1, ip: '192.168.9.88', name: 'Cold room 2', at: later + 1000 })); await w.teamPrintersRead();
+        check('forgotten here, it does not come back', !S().lanPrinters.some(p => p.ip === '192.168.9.88'));
+        seq = [true, true]; await w.lanForget(id78);
+        check('Remove for everyone takes it out of the team folder', !sub('Printers').has('lan-192.168.9.78.json') && !S().lanPrinters.some(p => p.ip === '192.168.9.78'));
+        await w.teamPrintersRead();
+        check('a printer removed for everyone is not shared again', !sub('Printers').has('lan-192.168.9.78.json'));
+        check('Cloud Print printers are FLUICS printers with 300 dpi; network and USB printers without a model are not set', w.printerAutoDpi({ LID: 'ph99999', serviceName: 'Demo Printer' }) === 300 && w.printerAutoDpi({ LID: 'lan-x', serviceName: 'Network printer' }) === 0 && w.printerAutoDpi({ LID: 'usb:1', serviceName: 'Label printer' }) === 0);
+        delete S().printerNames['cnt-cloud']; delete S().printerDpi['cnt-cloud']; S().lanPrinters = keepLan; S().lanHidden = []; w.lanRefresh(); w.save();
+        w.askConfirm = keepAsk; w.lanProbe = keepProbe; asks = []; answer = true; messages = []; }
+
+      // Label stock
+      const me = w.auditDeviceName(), dirS = () => team.dirs.get('Label stock'), line = k => w.stockLines().find(l => l.key === k), bar = $('stock-alert');
+      w.openSettings('labels');
+      check('Labels & stock is a section of its own, apart from the Audit Log', $('section-labels').contains($('stock-box')) && $('section-labels').contains($('print-counts')) && $('section-audit').classList.contains('hidden') && $('snav-labels').classList.contains('active'));
+      $('stock-add').click();
+      $('stock-type').value = 'T04'; $('stock-type').dispatchEvent(new w.Event('change', { bubbles: true })); $('stock-color').value = 'BL';
+      $('stock-left').value = '-5'; $('stock-form').querySelector('[data-onclick="stockSave"]').click();
+      check('label stock: only whole numbers', /whole numbers/.test($('stock-msg').textContent) && !line('T04|BL'));
+      $('stock-left').value = '100'; $('stock-limit').value = '20'; $('stock-form').querySelector('[data-onclick="stockSave"]').click(); await w.stockSync();
+      check('label stock entered: in the table and in the own file in the team folder', line('T04|BL').left === 100 && /Type 4/.test($('stock-table').textContent) && JSON.parse(dirS().files.get(me + '.json')).stock['T04|BL'].limit === 20 && bar.classList.contains('hidden'));
+      w.countPrints({ lid: 'X1', name: 'P', type: 'T04-BL', printed: 30, unclear: 5 }); w.countPrints({ lid: 'X1', name: 'P', type: 'T04', printed: 9, unclear: 0 }); await w.stockSync();
+      check('prints take labels off, unclear ones too, other colours not', line('T04|BL').left === 65);
+      const mate = { v: 1, device: 'Windows-Edge-ab12', used: { 'T04|BL': 44 }, stock: {} };
+      dirS().files.set('Windows-Edge-ab12.json', JSON.stringify(mate)); dirS().files.set('Windows-Edge-ab12-LAPTOP.json', JSON.stringify(mate)); dirS().files.set('Mac-Safari-zz99.json', JSON.stringify(mate)); dirS().files.set('Linux-Chrome-q1q1.json', '{"v":1,'); await w.stockSync();
+      check('prints of colleagues count once: conflict copies and broken files are left out', line('T04|BL').left === 21 && bar.classList.contains('hidden'));
+      mate.used['T04|BL'] = 45; dirS().files.set('Windows-Edge-ab12.json', JSON.stringify(mate)); await w.stockSync();
+      check('limit reached by a print of a colleague: message at the top of the page', line('T04|BL').low && /running low/.test(bar.textContent) && /Type 4, Blue: 20 left/.test(bar.textContent) && !bar.classList.contains('hidden'));
+      check('Order opens the shop page of this label type; both buttons are equally high', /chemical-resistant-label-type-4/.test(bar.querySelector('a').href) && /label-type-4/.test($('stock-table').querySelector('a').href) && w.stockShopLink({ key: '~own|' }) === '' && new Set([...bar.querySelectorAll('button')].map(b => b.offsetHeight)).size === 1);
+      { const a = [bar, $('stock-table')].map(e => e.querySelector('a[href^="mailto:"]')), u = new URL(a[0].href), q = new URLSearchParams(u.search);
+        check('a request for another label type or colour opens an email with the questions', a.every(Boolean) && u.pathname === 'support@fluics.com' && /label type or colour/.test(q.get('subject')) && /Colour:\r\n/.test(q.get('body'))); }
+      bar.querySelector('[data-onclick="stockSeen"]').click();
+      check('Got it closes the message, the table still says low', bar.classList.contains('hidden') && /low/.test($('stock-table').textContent));
+      mate.stock['T04|BL'] = { amount: 500, limit: 50, at: Date.now() + 1000, base: { [me]: 35, 'Windows-Edge-ab12': 45 } }; dirS().files.set('Windows-Edge-ab12.json', JSON.stringify(mate)); await w.stockSync();
+      check('a colleague enters a delivery: new stock and limit for everyone', line('T04|BL').left === 500 && line('T04|BL').limit === 50);
+      $('stock-table').querySelector('[data-onclick="stockFormOpen"]').click(); w.countPrints({ lid: 'X1', name: 'P', type: 'T04-BL', printed: 10, unclear: 0 });
+      $('stock-limit').value = '490'; $('stock-form').querySelector('[data-onclick="stockSave"]').click(); await w.stockSync();
+      check('changing only the limit keeps prints made meanwhile; a new entry warns again', line('T04|BL').left === 490 && line('T04|BL').limit === 490 && !bar.classList.contains('hidden'));
+      mate.stock = { 'T01|<img src=x onerror=alert(1)>': { amount: 1, limit: 5, at: 9e15 }, '~evil|': { amount: 1, limit: 5, at: 9, name: '<img src=x onerror=alert(1)>', hex: 'red;background:url(x)' } }; dirS().files.set('Windows-Edge-ab12.json', JSON.stringify(mate)); await w.stockSync();
+      check('a manipulated file adds no markup and no unknown keys', !$('stock-table').querySelector('img') && !bar.querySelector('img') && !w.stockLines().some(l => l.key.startsWith('T01')) && !!line('~evil|'));
+      await w.stockRemove('~evil|'); await w.stockRemove('T04|BL'); await w.stockSync();
+      check('Remove takes a label out for everyone', w.stockLines().length === 0 && bar.classList.contains('hidden') && JSON.parse(dirS().files.get(me + '.json')).stock['T04|BL'].gone === true);
+      w.tfSetOption('tfStock', false);
+      w.stockSet('T02|WH', { amount: 3, limit: 5 }); await w.stockSync();
+      check('not shared: the stock stays in this browser', /Only prints from this browser/.test($('stock-table').textContent) && !/T02/.test(dirS().files.get(me + '.json')) && /running low/.test(bar.textContent));
+      w.tfSetOption('tfStock', true);
+      check('the local stock is not mixed into the shared one', w.stockLines().length === 0);
+
+      w.tfSaveDesign = realSave;
+      w.closeSettings(); w.askConfirm = keepAsk; w.askSecret = keepSecret; w.showMessage = keepMsg;
+      w.eval("tfDir = null; tfState = 'none'; tfEntries = []; tfRules = null; tfUnlocked = ''");
+      Object.keys(w.localStorage).filter(k => k.startsWith('lr_stock')).forEach(k => w.localStorage.removeItem(k)); w.renderStock();
+      await w.historyForget(id); check('deleting a design deletes its versions here', (await w.historyLocal(id)).length === 0);
+      S().templates = S().templates.filter(t => t.id !== id); w.save(); w.renderTemplates(); w.initPrintTab(); await wait(100);
+      check('no question is left open', !$('app-dialog').open, $('app-dialog-text').textContent); }
     { // Print links from a spreadsheet
       const t = S().templates.find(x => w.templateTokens(x).length > 2 && w.templateTokens(x).some(n => w.isDateToken(n))), dlg = () => $('app-dialog-text').textContent, shut = () => $('app-dialog').close(''), files = [];
       const oc = w.HTMLAnchorElement.prototype.click; w.HTMLAnchorElement.prototype.click = function () { files.push(this.download); };
@@ -1037,7 +1457,7 @@ const clickHandler = (name, nth = 0) => {
       check('it prints nothing, names unknown placeholders and leaves the address bar', S().auditLog.length === prints && /NOPE/.test($('print-status').textContent) && w.location.hash === '');
       S().lastUsed.paste = null;
       w.location.hash = `#table=${code}&${names.join('&')}`; await wait(500);
-      check('Print list opens Table Print, ready to paste', w.eval('printMode') === 'paste' && !$('paste-link').classList.contains('hidden') && $('paste-link-offer').classList.contains('hidden'));
+      check('Print list opens Table Print, ready to paste', w.eval('printMode') === 'paste' && !$('paste-link').classList.contains('hidden') && $('paste-box').classList.contains('hidden'));
       { let clip = 'just a note'; Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { readText: async () => { if (clip === null) throw new Error('denied'); return clip; } } });
         const press = async () => { $('paste-link-go').click(); await wait(60); return $('paste-link-note').textContent; };
         const note = await press(); clip = null; const denied = await press();
@@ -1054,6 +1474,40 @@ const clickHandler = (name, nth = 0) => {
       check('rows without a header are matched in the order of the link', JSON.stringify(S().lastUsed.paste.mapping) === JSON.stringify(names) && S().lastUsed.paste.rows.length === 1);
       w.location.hash = '#p=ZZZZZ&A=1'; await wait(3600);
       check('an unknown code says so and changes nothing', /ZZZZZ/.test(dlg()) && w.eval('printMode') === 'paste'); shut();
+      { // Copy for AI: the text in the clipboard, its links opened, a table from the chat
+        let clip = '', denied = false;
+        Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async v => { if (denied) throw new Error('denied'); clip = v; }, readText: async () => clip } });
+        const keepS = t.design?.samples, plain2 = names.find(n => !w.isDateToken(n)); if (t.design) t.design.samples = { [plain2]: 'SECRET-PATIENT' };
+        S().lastUsed.single.fields.forEach(x => { x.value = 'SECRET-PATIENT'; });
+        w.renderTemplates(); const btn = [...$('templates-list').querySelectorAll(`[data-tpl-card="${t.id}"] button`)].find(b => /^Copy for AI/.test(b.getAttribute('aria-label')));
+        btn.click(); await wait(100); const text = clip;
+        check('Copy for AI on the design card copies the instructions, without any values', names.every(n => text.includes('- ' + n)) && text.includes(t.name) && !/SECRET/.test(text) && /provider/.test(dlg()) && /check every label/.test(dlg()), text.slice(0, 200)); shut();
+        if (t.design) t.design.samples = keepS;
+        denied = true; clip = ''; await Promise.race([w.copyForAi(t.id), wait(100)]); check('Copy for AI: a blocked clipboard says so', /blocked/.test(dlg()) && !clip); shut(); denied = false;
+        const links = text.split('\n').filter(l => /^https?:/.test(l)).map(l => l.slice(l.indexOf('#'))), audits = S().auditLog.length;
+        w.location.hash = links[0]; await wait(500);
+        check('its example link opens Single Print filled in and prints nothing', w.eval('printMode') === 'single' && S().lastUsed.single.fields.find(x => x.token === plain2).value === 'Buffer A & B' && S().lastUsed.single.fields.find(x => w.isDateToken(x.token)).date === '2026-12-31' && S().auditLog.length === audits);
+        S().lastUsed.paste = null; w.location.hash = links[1]; await wait(500);
+        check('its table link opens Table Print with the steps for a chat', w.eval('printMode') === 'paste' && !$('paste-link').classList.contains('hidden') && /in the chat/.test($('paste-link-from').textContent) && $('paste-link-keys').classList.contains('hidden'));
+        clip = text; $('paste-link-go').click(); await wait(60);
+        check('the instructions themselves are not taken for a table', /from the chat is not copied/.test($('paste-link-note').textContent) && !S().lastUsed.paste?.headers?.length);
+        clip = '```\n' + names.join(';') + '\n' + names.map(n => w.isDateToken(n) ? '2026-12-18' : n === plain2 ? '"x; ""y"""' : 'a, b, c').join(';') + '\n' + names.map(n => w.isDateToken(n) ? '2026-12-18' : '00042').join(';') + '\n```'; $('paste-link-go').click(); await wait(80);
+        const P = S().lastUsed.paste;
+        check('a table from the chat: rows loaded, commas, quotes and leading zeros kept, code marks dropped', P?.rows?.length === 2 && JSON.stringify(P.mapping) === JSON.stringify(names) && P.rows[1][names.indexOf(plain2)] === '00042' && P.rows[0][names.indexOf(plain2)] === 'x; "y"' && P.rows[0].length === names.length, JSON.stringify(P?.rows));
+        w.eval(`pasteLinkCols = { code: 'X', names: ['NAME'], chat: true }`); S().lastUsed.paste = null; w.loadPastedText('NAME\nBuffer A, pH 7');
+        check('one column: a comma in the value does not split it', S().lastUsed.paste.rows[0].length === 1 && S().lastUsed.paste.rows[0][0] === 'Buffer A, pH 7', JSON.stringify(S().lastUsed.paste.rows));
+        { // Gemini, 2026-12-18: the whole answer copied, PRINT Studio open as a file (no table link), empty values on purpose
+          w.eval('pasteLinkCols = null'); $('template-select').value = t.id; w.onTemplateSelect();
+          const row = names.map(n => w.isDateToken(n) ? '2026-12-18' : n === plain2 ? '00042' : '').join(';'), body = names.join(';') + '\n' + Array(20).fill(row).join('\n');
+          const load = text => { S().lastUsed.paste = null; w.loadPastedText(text); const p = S().lastUsed.paste; return p?.rows?.length === 20 && p.rows.every(r => r.length === names.length && r[names.indexOf(plain2)] === '00042') && JSON.stringify(p.mapping) === JSON.stringify(names); };
+          const tail = '\n\nCopy the table above, open Table Print in PRINT Studio, choose the design, and click "Paste from a spreadsheet".';
+          check('a whole AI answer pasted without the link: only the 20 rows, no code marks or sentences', load('```\n' + body + '\n```' + tail), JSON.stringify(S().lastUsed.paste?.rows).slice(0, 300));
+          check('also with a sentence before it, or copied without the code marks', load('Here is your table:\n\n```csv\n' + body + '\n```' + tail) && load(body + tail) && load(body));
+          S().lastUsed.paste = null; w.loadPastedText(names.join('\t') + '\n' + names.map(() => 'a;b').join('\t') + '\n\n' + names.map(() => 'c').join('\t'));
+          check('cells from a spreadsheet are read as before', S().lastUsed.paste.rows.length === 2 && S().lastUsed.paste.rows[0][0] === 'a;b'); }
+        S().lastUsed.paste = null; w.location.hash = `#table=${code}&${names.join('&')}`; await wait(500);
+        check('Print list from a spreadsheet still shows its own steps', /spreadsheet/.test($('paste-link-from').textContent) && !$('paste-link-keys').classList.contains('hidden'));
+        delete w.navigator.clipboard; }
       // As from Excel: the link opens a new page
       const openNew = async hash => { await new Promise(r => { const f = document.getElementById('app'); f.onload = () => { w = f.contentWindow; r(); }; f.src = '../index.html?t=' + Date.now() + hash; }); await wait(500); };
       S().lastUsed.paste = null; w.save(); await openNew(`#table=${code}&${names.join('&')}`);

@@ -13,7 +13,7 @@
 <body>
 <h1>PRINT Studio print result test</h1>
 <p>Runs printing against a mocked FLUICS PRINT API (no network, fake API key) and checks the
-per-label results, the copy limits, the Labelary consent and the two export kinds. Serve the
+per-label results, the copy limits, the PDF and the two export kinds. Serve the
 repository root on a spare port (<code>python3 -m http.server 8770</code>) and open
 <code>/tests/print-result-test.html</code>; the test overwrites this origin's <code>lr_state</code>.</p>
 <ol id="out"></ol>
@@ -53,7 +53,6 @@ function loadApp() {
       const r = reply(chunk);
       return new w.Response(JSON.stringify(r.body), { status: r.status, headers: { 'Content-Type': 'application/json' } });
     }
-    if (/labelary/.test(String(url))) { requests.push('LABELARY'); return new w.Response('', { status: 200 }); }
     if (/\/status$/.test(String(url))) statusCalls.push(String(url));
     return new w.Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
@@ -306,19 +305,7 @@ function loadApp() {
   await w.printLabels();
   check('^ in a command parameter is refused', requests.length === 0 && /inside a ZPL command/.test(status()), status());
 
-  // 8. Labelary is off until the user agrees.
-  check('Labelary is off on a fresh install', w.labelaryOn() === false);
-  let threw = false;
-  try { await w.labelaryFetch('https://api.labelary.com/x', '^XA^XZ'); } catch { threw = true; }
-  check('nothing is sent to Labelary while off', threw && !requests.includes('LABELARY'));
-  w.askConfirm = async () => false;
-  await w.enableLabelary();
-  check('declining the question keeps it off', w.labelaryOn() === false);
-  w.askConfirm = async () => true;
-  await w.enableLabelary();
-  check('agreeing switches it on', w.labelaryOn() === true);
-  // A PDF is made in the browser: nothing is asked and nothing is sent to Labelary.
-  S.settings.labelaryEnabled = false;
+  // 8. A PDF is made in the browser: nothing is asked and nothing is sent.
   labels = [{ NAME: 'pdf', N: '1' }];
   requests.length = 0;
   let pdfAsked = '', pdfFile = null;
@@ -326,22 +313,18 @@ function loadApp() {
   w.HTMLAnchorElement.prototype.click = function () { pdfFile = this.download; };
   w.askConfirm = async m => { pdfAsked = m; return false; };
   await w.saveLabelsPdf();
-  check('PDF export is made in the browser: no question, nothing sent to Labelary', !pdfAsked && !requests.includes('LABELARY') && /\.pdf$/.test(pdfFile || '') && /PDF with 1 label exported/.test(status()), status());
-  // ZPL the drawing cannot show completely: asks before saving without it; Labelary only while its preview is on.
+  check('PDF export is made in the browser: no question, nothing sent', !pdfAsked && !requests.length && /\.pdf$/.test(pdfFile || '') && /PDF with 1 label exported/.test(status()), status());
+  // ZPL the drawing cannot show completely: asks before saving without it.
   const keepZpl = S.templates.find(t => t.id === 'tpl-test').zpl;
   S.templates.find(t => t.id === 'tpl-test').zpl = '^FO10,10^BDN,2,1^FD400638133393^FS';
   pdfFile = null;
   await w.saveLabelsPdf();
-  check('a part the drawing cannot show: asks first, Cancel makes no PDF and sends nothing', /cannot draw everything/.test(pdfAsked) && /\^BD/.test(pdfAsked) && !/Labelary/.test(pdfAsked) && !requests.includes('LABELARY') && !pdfFile && /No PDF made/.test(status()), status());
+  check('a part the drawing cannot show: asks first, Cancel makes no PDF and sends nothing', /cannot draw everything/.test(pdfAsked) && /\^BD/.test(pdfAsked) && !requests.length && !pdfFile && /No PDF made/.test(status()), status());
   w.askConfirm = async m => { pdfAsked = m; return true; };
   await w.saveLabelsPdf();
-  check('agreeing saves the PDF without the part, nothing is sent', !!pdfFile && !requests.includes('LABELARY') && w.labelaryOn() === false, status());
-  S.settings.labelaryEnabled = true;
-  await w.saveLabelsPdf();
-  check('with the Labelary preview on, Labelary makes this PDF after asking', /Labelary/.test(pdfAsked) && requests.includes('LABELARY'), status());
+  check('agreeing saves the PDF without the part, nothing is sent', !!pdfFile && !requests.length, status());
   S.templates.find(t => t.id === 'tpl-test').zpl = keepZpl;
   w.HTMLAnchorElement.prototype.click = keepClick;
-  S.settings.labelaryEnabled = true;
   w.askConfirm = async () => true;
 
   // 9. Exports: shared without key and audit log, backup with both.
@@ -356,7 +339,7 @@ function loadApp() {
   S.lastUsed.pasteMemory = { 'h:probe': 'NAME' };
   w.exportState('share'); w.exportState('backup');
   const [share, backup] = await Promise.all(files.map(f => blobs.get(f.href).text().then(JSON.parse)));
-  check('shared export has no API key and no audit log', share.settings.apiKey === '' && !('auditLog' in share) && !('labelaryConsent' in share.settings));
+  check('shared export has no API key and no audit log', share.settings.apiKey === '' && !('auditLog' in share));
   check('shared export has no pasted table, the backup has it', !('paste' in share.lastUsed) && 'pasteMemory' in share.lastUsed && backup.lastUsed.paste && backup.lastUsed.paste.rows.length === 1);
   check('private backup has the key and the audit log', backup.settings.apiKey === 'test-key' && Array.isArray(backup.auditLog) && /PRIVATE-backup/.test(files[1].name));
 
@@ -367,7 +350,6 @@ function loadApp() {
   const S2 = w.eval('S');
   check('import of a shared file keeps the API key and audit log', S2.settings.apiKey === 'test-key' && S2.auditLog.length === auditBefore);
   check('and keeps the pasted table of this browser', S2.lastUsed.paste && S2.lastUsed.paste.rows[0][0] === 'secret sample' && S2.lastUsed.pasteMemory['h:probe'] === 'NAME');
-  check('Labelary consent stays the one of this browser', S2.settings.labelaryConsent === true);
 
   localStorage.removeItem('lr_state'); localStorage.removeItem('lr_print_counts');
   const failed = results.filter(r => !r).length;

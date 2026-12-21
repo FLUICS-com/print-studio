@@ -70,8 +70,11 @@ const clear = () => Object.keys(localStorage).filter(k => k.startsWith('lr_')).f
   calls.length = 0; answer = false; await a.printLabels();
   check('printing asks first, No sends nothing', /Does not fit/.test(asks.at(-1)) && jobs() === 0 && /Not printed/.test($('print-status').textContent));
   answer = true; await a.printLabels(); const n = asks.length; await a.printLabels();
-  check('Print anyway prints, and is not asked again for the same labels', jobs() === 2 && asks.length === n, jobs() + ' ' + (asks.length - n));
+  check('Print anyway prints; what does not fit is asked about at every print', jobs() === 2 && asks.length === n + 1, jobs() + ' ' + (asks.length - n));
+  answer = false; await a.printLabels();
+  check('No still stops it after an earlier Print anyway', jobs() === 2 && /Not printed/.test($('print-status').textContent)); answer = true;
   set('NAME', ''); await a.printLabels();
+  { const m = asks.length; await a.printLabels(); check('an empty placeholder is asked about once', asks.length === m, String(asks.length - m)); }
   check('an empty placeholder is asked about too', /not filled: NAME/.test(asks.at(-1)), asks.at(-1));
   set('NAME', 'ok');
   check('no warning when it fits', $('preview-warning').classList.contains('hidden'), $('preview-warning').textContent);
@@ -149,10 +152,10 @@ const clear = () => Object.keys(localStorage).filter(k => k.startsWith('lr_')).f
     await importFile(JSON.parse(share));
     check('importing it keeps the values and notes of this browser', S().notes === 'SECRET-NOTE' && S().lastUsed.single.fields[0]?.value === 'SECRET-SINGLE'); }
 
-  // ── 8. Labelary line ──
+  // ── 8. Fresh start ──
   clear(); localStorage.setItem('lr_tour', '{"seen":true}');
   const a2 = await load('a'); await wait(400);
-  check('a fresh start does not name Labelary below the preview', !/Labelary/.test(a2.document.getElementById('labelary-credit').textContent));
+  check('no setting, text or script of a rendering service is left, also not in stored settings', !/labelary/i.test(a2.document.getElementById('view-print').textContent + a2.document.getElementById('section-general').textContent) && !a2.labelaryFetch && !Object.keys(a2.eval('S').settings).some(k => /labelary/i.test(k)));
 
   // ── 3. Two tabs ──
   const b = await load('b'); await wait(400);
