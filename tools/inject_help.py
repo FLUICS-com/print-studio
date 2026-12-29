@@ -17,7 +17,7 @@ html = re.sub(r"<h1>(.*?)</h1>", r'<h2 class="text-base font-semibold text-gray-
 html = re.sub(r'<a href="', '<a target="_blank" class="text-blue-600 underline" href="', html)
 path = os.path.join(root, "index.html")
 s = open(path, encoding="utf-8").read()
-start_tag = '<div class="help overflow-auto px-6 py-5" id="help-content">\n'
+start_tag = '<div class="help overflow-auto px-6 py-5" id="help-content" tabindex="0" role="region" aria-labelledby="help-title">\n'
 i = s.index(start_tag) + len(start_tag)
 j = s.index("\n      </div>", i)
 open(path, "w", encoding="utf-8").write(s[:i] + html + s[j:])

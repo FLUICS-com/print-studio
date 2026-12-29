@@ -77,10 +77,12 @@ const clear = () => Object.keys(localStorage).filter(k => k.startsWith('lr_')).f
   { const m = asks.length; await a.printLabels(); check('an empty placeholder is asked about once', asks.length === m, String(asks.length - m)); }
   check('an empty placeholder is asked about too', /not filled: NAME/.test(asks.at(-1)), asks.at(-1));
   set('NAME', 'ok');
+  { const y = id => $(id).getBoundingClientRect(), warn = $('preview-warning'), was = warn.className; warn.classList.remove('hidden');
+    check('the warning stands right above the print range and Print, below the printer', y('preview-warning').height > 0 && y('preview-warning').top >= y('printer-field').bottom && y('preview-warning').bottom <= y('print-actions').top, JSON.stringify([y('printer-field').bottom, y('preview-warning').top, y('print-actions').top])); warn.className = was; }
   check('no warning when it fits', $('preview-warning').classList.contains('hidden'), $('preview-warning').textContent);
   { const bad = a.eval('DEFAULTS').templates.filter(t => { const v = Object.fromEntries(a.templateTokens(t).map(k => [k, 'A1'])); return a.cutOffValues(t, [v]).size; }).map(t => t.name);
     check('no default design is reported with short values', !bad.length, bad.join(', ')); }
-  a.eval('loadBarcodeLib()').then(() => {}); await wait(1500);
+  await Promise.race([a.eval('loadBarcodeLib()'), wait(20000)]); await wait(100);
   add({ id: 'code', name: 'Code', zpl: '^FO20,20^BY2^BCN,60,N,N,N^FD${NAME}^FS' });
   set('NAME', 'ABCDEFGHIJKLMNOPQRSTUVW');
   check('a barcode that is too wide is named', !!a.bwipjs && /Does not fit/.test($('preview-warning').textContent), $('preview-warning').textContent);
@@ -118,8 +120,16 @@ const clear = () => Object.keys(localStorage).filter(k => k.startsWith('lr_')).f
   { const esc = t => t.dispatchEvent(new a.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })), open = () => !$('settings-modal').classList.contains('hidden');
     a.openSettings('connect'); $('settings-api-key').focus(); esc($('settings-api-key')); const still = open(); esc(a.document.body);
     check('Escape leaves the field first, then closes the settings', still && !open());
-    a.openSettings('general'); const b = $('settings-modal').querySelector('.panel-close'), q = b.getBoundingClientRect(), p = $('settings-modal').querySelector('.settings-panel').getBoundingClientRect(); b.click();
-    check('one Close button, at the top right of the window', $('settings-modal').querySelectorAll('[onclick="closeSettings()"]').length === 1 && q.top - p.top < 30 && p.right - q.right < 40 && !open());
+    // Every window: title on top, buttons in a bar at the bottom, Close at its right end, always visible.
+    const bar = (name, win, close) => { const foot = win.querySelector('.win-foot'), box = foot.parentElement.getBoundingClientRect(), last = [...foot.querySelectorAll('button')].at(-1), q = last.getBoundingClientRect();
+      check(`${name}: title on top, Close at the bottom right`, !!win.querySelector('.win-head') && /^(Close|OK)$/.test(last.textContent.trim()) && Math.abs(box.bottom - q.bottom - 13) < 6 && Math.abs(box.right - q.right - 21) < 6 && q.bottom <= a.innerHeight && win.querySelectorAll('[data-win-close]').length === (close ? 1 : 0), JSON.stringify([box.bottom - q.bottom, box.right - q.right])); return last; };
+    a.openSettings('general'); bar('Settings', $('settings-modal'), 1).click(); check('Close closes the settings', !open());
+    a.openSettings('templates'); bar('My label designs', $('settings-modal'), 1).click();
+    a.openHelp(); bar('Manual', $('help-modal'), 1).click(); check('Close closes the manual', $('help-modal').classList.contains('hidden'));
+    a.openLabelGallery(); bar('New label', $('label-gallery'), 1).click(); check('Close closes the sizes', !$('label-gallery'));
+    for (const id of ['share-dialog', 'history-dialog', 'team-items-dialog']) { $(id).showModal(); bar(id, $(id), 1).click(); check(`Close closes ${id}`, !$(id).open); }
+    $('scanner-overlay').classList.remove('hidden'); bar('Scanner', $('scanner-overlay'), 1); esc(a.document.body); check('Escape closes the scanner', $('scanner-overlay').classList.contains('hidden'));
+    { const p = a.openDialog({ title: 'Title', text: 'Text', cancel: '' }); await wait(50); bar('Message', $('app-dialog'), 0).click(); await p; }
     check('FLUICS RT230 is offered and sets 300 dpi', !!a.document.querySelector('#printer-models option[value="FLUICS RT230"]') && a.modelDpi('FLUICS RT230') === 300); }
 
   // ── Stopping the printer search, in each phase ──
@@ -130,6 +140,11 @@ const clear = () => Object.keys(localStorage).filter(k => k.startsWith('lr_')).f
       const ran = a.eval('!!lanSearch'), t = performance.now(); a.lanFind(); await job; const ms = performance.now() - t;
       check(`Stop reacts at once: ${name}`, ran && ms < 350 && a.eval('!lanSearch') && $('lan-status').textContent === 'Search stopped.', Math.round(ms) + ' ms, ' + $('lan-status').textContent); };
     a.fetch = hang; a.lanMayAsk = async () => true; await run('waiting for access to the network', '');
+    { let said = '', state = 0; $('lan-ip').value = ''; a.eval('lanFound = []');
+      a.fetch = (u, o) => /192\.168\.8\.1\//.test(u) ? wait(400).then(() => { state = 1; return new a.Response(''); }) : hang(u, o);   // allowed, though the browser still reports 'prompt'
+      const job = a.lanFind(); await wait(200); said = $('lan-status').textContent; for (let i = 0; i < 20 && !/^Looking/.test($('lan-status').textContent); i++) await wait(100);
+      check('Find printers says it waits for access, and goes on once a router answers', /click Allow/.test(said) && state === 1 && /^Looking/.test($('lan-status').textContent), said + ' / ' + $('lan-status').textContent);
+      a.lanFind(); await job; a.fetch = hang; }
     a.lanMayAsk = async () => false; await run('looking for the network', ''); await run('asking the addresses', '10.1.2');
     const src = Object.getOwnPropertyDescriptor(a.HTMLImageElement.prototype, 'src');
     Object.defineProperty(a.HTMLImageElement.prototype, 'src', { configurable: true, get: src.get, set() {} });   // a logo that never loads

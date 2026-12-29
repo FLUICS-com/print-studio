@@ -20,7 +20,7 @@ The Cloud Print Access Key is only sent to print-api.fluics.com. If you open the
 
 Current versions of Chrome, Edge, Firefox and Safari, on computers, phones and tablets. These features need Chrome or Edge:
 
-- printing to a network printer by its IP address (experimental, tested with the FLUICS RT230 in Chrome and Edge on Mac, Windows and Android)
+- printing to a network printer (tested with the FLUICS RT230 on Mac, Windows and Android; experimental with non-FLUICS printers). Safari on a Mac can print to one by its IP address, but not search for it.
 - USB printing (Mac, Linux, ChromeOS, Android with a USB-OTG cable)
 - the team folder for sharing designs
 
@@ -31,7 +31,7 @@ Current versions of Chrome, Edge, Firefox and Safari, on computers, phones and t
 
 ## Third-party services and libraries
 
-Built into the file: Tailwind CSS 3.4.17 (MIT; `python3 tools/build_css.py` generates the CSS, with its license notice, from `tools/tailwind/tailwind.config.js`). Loaded at runtime from CDNs under their own licenses, each pinned by an integrity hash: ZXing 0.19.1 (Apache-2.0, from jsDelivr), SheetJS 0.20.3 (Apache-2.0, from cdn.sheetjs.com), and only when used bwip-js 4.11.4 (MIT, barcodes in the label drawing, from jsDelivr). Labels are drawn and PDFs made in the browser.
+Built into the file: Tailwind CSS 3.4.17 (MIT; `python3 tools/build_css.py` generates the CSS, with its license notice, from `tools/tailwind/tailwind.config.js`). Loaded at runtime from CDNs under their own licenses, each pinned by an integrity hash: ZXing 0.19.1 (Apache-2.0, from jsDelivr), SheetJS 0.20.3 (Apache-2.0, from cdn.sheetjs.com), and only when used bwip-js 4.11.4 (MIT, barcodes in the label drawing, from jsDelivr). The interface font Hind and the free fonts of the designer come from Bunny Fonts (fonts.bunny.net) under the SIL Open Font License; its addresses have no version, so they are not pinned. Inter and Fira Mono (SIL Open Font License) are built into the file. Labels are drawn and PDFs made in the browser.
 
 Label symbols in the designer: the ISO 7000 graphics 0624, 0626, 0632, 0659, 1051, 1641, 2492, 2493, 2497, 2498, 2607 and 3082, the ISO 15223-1 graphics 5.5.1, 5.7.7 and 5.7.10, and the PAO open jar are public domain vector drawings from Wikimedia Commons (for example [ISO 7000 - Ref-No 2607](https://commons.wikimedia.org/wiki/File:ISO_7000_-_Ref-No_2607.svg), [PAO-Symbol](https://commons.wikimedia.org/wiki/File:PAO-Symbol.svg); the other files follow the same naming), embedded with corner marks removed and cropped. The other symbols are own drawings.
 

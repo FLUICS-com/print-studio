@@ -4,7 +4,7 @@
 <body><p id="sum">Running…</p><ul id="out"></ul><iframe id="f"></iframe>
 <script>
 // Every view: text contrast of at least 4.5:1 (3:1 for large text) and a name for every field and button.
-// Not checked: the orange of FLUICS RAPID LABEL (brand colour, 3.4:1 to 3.7:1).
+// Also: the keyboard stays in an open window, results are read out, the design canvas works by keyboard, targets of 24 px, headings, edges of fields.
 // Clears the stored state of this address: serve it on a spare port only.
 let pass = 0, fail = 0;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -17,7 +17,7 @@ function ground(w, el) {
   const stack = []; for (let e = el; e; e = e.parentElement) { const s = w.getComputedStyle(e); if (s.backgroundImage !== 'none') return null; const c = rgba(s.backgroundColor); if (c[3]) stack.push(c); if (c[3] === 1) break; }
   return stack.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]);
 }
-const seen = (w, el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 1 && !el.closest('svg, :disabled, [aria-hidden="true"], datalist, option, .opacity-40, [class*="E35625"]');
+const seen = (w, el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 1 && !el.closest('svg, :disabled, [aria-hidden="true"], datalist, option, .opacity-40');
 const where = el => `<${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} ${String(el.getAttribute('class') || '').slice(0, 60)}>`;
 function lowContrast(w) {
   const bad = new Map();
@@ -50,6 +50,34 @@ function unnamed(w) {
   for (const s of ['connect', 'general', 'templates', 'labels', 'audit', 'notes']) await view('Settings ' + s, () => w.openSettings(s));
   await view('Network printer and devices found', () => { w.eval("S.lanPrinters = [{ id: 'lan-x', ip: '10.1.2.3' }]; lanFound = [{ ip: '10.1.2.3', godex: true }, { ip: '10.1.2.4', godex: false }]"); w.lanRefresh(); w.openSettings('connect'); });
   w.closeSettings(); await view('User manual', () => w.openHelp()); w.closeHelp();
+  // Windows: the keyboard goes in, the page behind is out of reach, the focus comes back.
+  const active = () => w.document.activeElement;
+  for (const [name, id, open, close] of [['Settings', 'settings-modal', () => w.openSettings('general'), () => w.closeSettings()], ['Manual', 'help-modal', () => w.openHelp(), () => w.closeHelp()], ['Label sizes', 'label-gallery', () => w.openLabelGallery(), () => w.closeLabelGallery()]]) {
+    $('tour-btn').focus(); open(); const el = $(id), dlg = el.matches('[role=dialog]') ? el : el.querySelector('[role=dialog]');
+    check(`${name}: focus moves into the window, the page behind is inert, it has a role and a name`, el.contains(active()) && $('main').inert && !el.inert && dlg?.getAttribute('aria-modal') === 'true' && !!$(dlg.getAttribute('aria-labelledby'))?.textContent.trim());
+    close(); check(`${name}: closing gives the focus back`, active() === $('tour-btn') && !$('main').inert);
+  }
+  w.openSettings('general'); w.openLabelGallery(); check('a window over a window: only the upper one can be reached', $('settings-modal').inert && !$('label-gallery').inert);
+  w.closeLabelGallery(); check('then the lower one again', !$('settings-modal').inert && $('main').inert && $('settings-modal').contains(active())); w.closeSettings();
+  // Messages for screen readers.
+  w.setStatus('Test error', 'error'); await wait(100); check('an error is read out at once', $('sr-alert').textContent === 'Test error');
+  w.setStatus('Printed 1 label', 'success'); await wait(100); check('a result is read out', $('sr-status').textContent === 'Printed 1 label');
+  w.setStatus('Sending… 1 s', 'info'); await wait(100); w.setStatus('Sending… 2 s', 'info'); await wait(100); check('a running count is not read out again and again', $('sr-status').textContent === 'Sending… 1 s'); w.setStatus('');
+  // Design canvas by keyboard.
+  w.setPrintMode('single'); $('template-select').value = w.eval('S.templates')[0].id; w.onTemplateSelect(); await wait(400);
+  { const svg = $('dz-svg'), key = (k, o = {}) => $('dz-svg').dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o })), sel = () => w.eval('dzSel'), ids = w.eval('dz.elements.map(e => e.id)');
+    check('the canvas says what it is and how to use it', svg.getAttribute('role') === 'application' && /Space selects/.test(svg.getAttribute('aria-label')));
+    svg.focus(); w.dzSelectIds([]); key(' '); const a = sel(); key(' '); const b = sel(); key(' ', { shiftKey: true }); await wait(100);
+    check('Space and Shift+Space select one element after the other and name it', a === ids[0] && b === ids[1] && sel() === ids[0] && /1 of \d/.test($('sr-status').textContent), $('sr-status').textContent);
+    const x = w.eval('dz.elements[0].x'); key('ArrowRight'); check('the arrow keys move it', w.eval('dz.elements[0].x') === x + 1);
+    key('Enter'); await wait(50); check('Enter edits its text', active().id === 'dz-inline-text'); active().dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }
+  { const btn = () => [...w.document.querySelectorAll('[data-onclick="setFieldRow"][aria-pressed]')][1], b = btn(); b.focus(); b.click(); await wait(100); check('a button that is drawn again keeps the focus', b !== active() && active().dataset?.onclick === 'setFieldRow'); active().previousElementSibling?.click(); }
+  // Structure, targets, edges.
+  for (const m of ['single', 'batch', 'paste', 'bundle']) { w.setPrintMode(m); await wait(200);
+    const lv = [...w.document.querySelectorAll('h1,h2,h3,h4')].filter(e => e.checkVisibility()).map(e => +e.tagName[1]); check(`${m}: headings start at 1 and skip no level`, lv[0] === 1 && lv.every((l, i) => !i || l <= lv[i - 1] + 1), lv.join());
+    const small = [...w.document.querySelectorAll('button, summary, select, input:not([type=checkbox],[type=radio],[type=hidden])')].filter(e => seen(w, e) && !e.closest('p') && e.tabIndex >= 0).filter(e => { const q = e.getBoundingClientRect(); return q.width < 23.5 || q.height < 23.5; }).filter(e => !/change format/.test(e.textContent)); check(`${m}: every control is at least 24 px`, !small.length, small.map(e => where(e) + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)).join(' | '));
+    const pale = [...w.document.querySelectorAll('.field-input, .counter-box')].filter(e => seen(w, e)).filter(e => ratio(over(rgba(w.getComputedStyle(e).borderTopColor), [255, 255, 255, 1]), [255, 255, 255, 1]) < 3); check(`${m}: fields have a visible edge (3:1)`, !pale.length, pale.map(where).join(' | ')); }
+  check('Skip to content is the first thing the keyboard reaches', w.document.querySelector('a[href], button').classList.contains('skip-link'));
   localStorage.clear();
   document.getElementById('sum').textContent = fail ? `${fail} of ${pass + fail} checks FAILED` : `All ${pass} checks passed`;
 })().catch(e => { document.getElementById('sum').textContent = 'Test stopped: ' + e.message; });

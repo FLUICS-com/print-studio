@@ -168,7 +168,7 @@ const clickHandler = (name, nth = 0) => {
   w.clearPaste(); await wait(50);
   check('Remove data removes the original too', $('paste-original-btn').classList.contains('hidden') && $('paste-original').classList.contains('hidden'));
   { const shown = id => $(id).getClientRects().length > 0, btn = id => $(id).click();
-    check('menu order: Single, Batch, Table, Label Bundles', [...w.document.querySelectorAll('.mode-card')].map(b => b.id).join() === 'tab-single,tab-batch,tab-paste,tab-bundle' && /Table Print/.test($('tab-paste').textContent));
+    check('menu order: Single, Table, Batch, Label Bundles', [...w.document.querySelectorAll('.mode-card')].map(b => b.id).join() === 'tab-single,tab-paste,tab-batch,tab-bundle' && /Table Print/.test($('tab-paste').textContent));
     check('four equal tiles, paste field, link field and header choice hidden', ['table-fill', 'table-paste', 'table-upload', 'table-sheet'].every(shown) && !shown('sheet-url') && new Set([...w.document.querySelectorAll('.table-tile')].map(b => b.offsetHeight)).size === 1 && !shown('paste-input') && !shown('paste-header-row'));
     check('Copy for AI and the spreadsheet template show before a tile is opened', shown('paste-link-offer')); btn('table-paste'); check('the paste tile opens the text field with Copy for AI and the spreadsheet below', shown('paste-input') && shown('paste-link-offer') && $('table-paste').getAttribute('aria-expanded') === 'true');
     btn('table-paste'); check('and closes it', !shown('paste-input'));
@@ -206,7 +206,7 @@ const clickHandler = (name, nth = 0) => {
     $('table-upload').dispatchEvent(clip('drop', '', [new w.File(['x'], 'a.pdf', { type: 'application/pdf' })])); await wait(60);
     check('another file type is refused with a message', /Only \.xlsx/.test($('paste-source-status').textContent) && shown('table-fill')); }
   { let tableAsked = 0; const yesAsk = w.askConfirm; w.askText = async () => { tableAsked++; return '2'; }; $('table-fill').click(); await wait(60);
-  check('Fill in a table opens five rows without a question, no header choice', !tableAsked && S().lastUsed.paste.rows.length === 5 && $('paste-header-row').classList.contains('hidden'));
+  check('Make your own table opens five rows without a question, no header choice', !tableAsked && S().lastUsed.paste.rows.length === 5 && $('paste-header-row').classList.contains('hidden'));
   const enter = async (ri, ci) => { $(`pcell-${ri}-${ci}`).dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(80); };
   await enter(4, 1); const same = S().lastUsed.paste.rows.length; w.setPasteCell(4, 1, 'x'); await enter(4, 1);
   check('Enter in the last filled row adds a row and stays in the column', same === 5 && S().lastUsed.paste.rows.length === 6 && w.document.activeElement?.id === 'pcell-5-1', w.document.activeElement?.id);
@@ -257,6 +257,7 @@ const clickHandler = (name, nth = 0) => {
   const sent = requests[0] || [];
   check('only the range is sent', sent.length === 4, sent.length + ' labels');
   check('labels keep their values from the full job', sent.length && sent[0].data === w.subst(tmpl.zpl, all[2]) && sent[3].data === w.subst(tmpl.zpl, all[5]));
+  w.eval('PRINT_BUSY_WAITS = []');   // sending again is tested in print-result-test
   reply = chunk => ({ status: 'OK', labels: chunk.map((l, i) => ({ jobID: l.id, status: i < 2 ? 'OK' : 'error' })) });
   $('print-range').value = '3-6'; w.syncPrintButton();
   await w.printLabels();
@@ -306,6 +307,19 @@ const clickHandler = (name, nth = 0) => {
     check('several elements can be selected', w.dzSelectedAll().length === 2 && /2 elements selected/.test($('dz-props').textContent));
     $('dz-svg').focus(); $('dz-svg').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
     check('arrow keys move the selected elements together', a.x === ax + 10 && b.x === bx + 10);
+    { w.dzAdd('text'); const c = d.elements.at(-1), of = k => [a, c].map(e => e[k] || '').join(), before = () => JSON.parse(w.eval('dzUndoStack').at(-1)).elements.filter(e => e.id === a.id || e.id === c.id).map(e => e.size).join(); a.size = 30; c.size = 50; const q = b.size;
+      w.document.activeElement?.blur(); await wait(20); w.dzSelectIds([a.id, c.id]); w.renderDzProps();
+      const size = $('dz-p-size');
+      check('several texts: shared fields, different sizes named', size.value === '' && size.placeholder === 'Different' && $('dz-p-font').textContent.trim() === 'Proportional' && !!$('dz-props').querySelector('[data-dz-pick=rotR]') && !$('dz-p-data'));
+      size.focus(); size.value = '42'; size.dispatchEvent(new w.Event('input', { bubbles: true })); await wait(20);
+      check('the height goes to all of them, as one step; the field keeps the focus', of('size') === '42,42' && before() === '30,50' && w.document.activeElement === size && b.size === q && w.dzSelectedAll().length === 2, [of('size'), before(), w.document.activeElement?.id, $('dz-p-size') === size, b.size, q, w.dzSelectedAll().length].join(' '));
+      $('dz-p-font').click(); $('font-search').value = 'inter'; $('font-search').dispatchEvent(new w.Event('input')); $('font-search').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(30);
+      check('the font goes to all of them, they stay selected', of('font') === 'f:Inter Semi Bold,f:Inter Semi Bold' && w.dzSelectedAll().length === 2 && /Inter/.test($('dz-p-font').textContent), of('font'));
+      $('dz-props').querySelector('[data-dz-pick=rotR]').click(); await wait(20); check('rotation goes to all of them', of('rot') === 'R,R' && $('dz-props').querySelector('[data-dz-pick=rotR]').getAttribute('aria-pressed') === 'true');
+      w.dzSelectIds([a.id, b.id]); w.renderDzProps(); check('a text and a QR code: nothing in common, no fields', !$('dz-props').querySelector('input, button'));
+      w.dzAdd('box'); w.dzAdd('line'); const [bx2, ln] = d.elements.slice(-2); w.dzSelectIds([bx2.id, ln.id]); w.renderDzProps(); $('dz-p-t').value = '9'; $('dz-p-t').dispatchEvent(new w.Event('input', { bubbles: true })); await wait(20);
+      check('a box and a line share line width and colour', bx2.t === 9 && ln.t === 9 && !!$('dz-props').querySelector('[data-dz-pick=ink]'), bx2.t + ' ' + ln.t);
+      w.dzSelectIds([c.id, bx2.id, ln.id]); w.dzDelete(); w.dzSelectIds([a.id]); w.dzSet('rot', 'N'); w.dzSet('font', '0'); w.dzSelectIds([a.id, b.id]); w.renderDzProps(); }
     const n = d.elements.length; w.dzDuplicate();
     check('Duplicate copies every selected element and selects the copies', d.elements.length === n + 2 && w.dzSelectedAll().every(e => e.id !== a.id && e.id !== b.id) && d.elements.at(-1).type === b.type);
     w.dzDelete();
@@ -453,7 +467,7 @@ const clickHandler = (name, nth = 0) => {
   { await wait(300); const boxes = [...w.document.querySelectorAll('#templates-list [id^="tpl-preview-"]')];
     check('saved labels are drawn in the browser', boxes.length > 0 && boxes.every(b => b.querySelector('svg')) && !/Rendering/.test(boxes.map(b => b.textContent).join(' ')));
     const r = w.localLabelSvg({ id: 'x', name: 'x', zpl: '^FO30,30^A0N,40,40^FDHi ${WHO}^FS^FO260,20^XGR:LOGO.GRF^FS', labelWidth: 1, labelHeight: 0.5, labelDpmm: 12 });
-    check('plain ZPL is drawn through the converter, placeholders as ${…}, what is not drawn named', /Hi \$\{WHO\}/.test(r.svg) && r.lost.some(l => /\^XG/.test(l)) && w.eval('dzFixedVars') === null); }
+    check('plain ZPL is drawn through the converter, placeholders as ${…}, what is not drawn named', /Hi \$\{WHO\}/.test(r.svg.replace(/<[^>]*>/g, '')) && /<tspan[^>]*>\$\{WHO\}/.test(r.svg) && r.lost.some(l => /\^XG/.test(l)) && w.eval('dzFixedVars') === null); }
   check('designs from before the save time was kept say Saved before YYYY-MM-DD (date only), and the date stays the same after a reload', S().templates.every(t => t.savedAt) && $('templates-list').textContent.includes('Saved before ' + w.timeStamp(S().templates[0].savedAt).slice(0, 10)) && !$('templates-list').textContent.includes('Saved before ' + w.timeStamp(S().templates[0].savedAt)) && JSON.parse(w.localStorage.getItem('lr_state')).templates[0].savedAt === S().templates[0].savedAt);
   check('cards show the label drawing full width, no ZPL code', !w.document.querySelector('#templates-list pre') && !!w.document.querySelector(`#tpl-preview-${S().templates[0].id} svg`));
   { const ids = S().templates.map(t => t.id), grip = id => w.document.querySelector(`[data-tpl-drag="${id}"]`);
@@ -626,6 +640,33 @@ const clickHandler = (name, nth = 0) => {
     const set = (k, v) => { const f = $('dz-p-' + k); f.value = v; f.dispatchEvent(new w.Event('input', { bubbles: true })); };
     set('x', '30'); set('y', '15'); set('w', '60');
     check('the fields of an element are in printer dots', b.x === 30 && b.y === 15 && b.w === 60 && /X \(dots\)/.test($('dz-props').textContent) && !/\((mm|in)\)/.test($('dz-props').textContent));
+    { const grey = (data, vars, more = {}) => { w.__g = { type: 'text', x: 0, y: 0, rot: 'N', data, font: '0', size: 30, block: 0, lines: 1, align: 'L', ...more }; w.__v = vars;
+        const was = w.eval('dzFixedVars'); w.eval('dzFixedVars = __v'); const g = w.document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = w.eval('dzPlaced(__g).svg'); w.__w = was; w.eval('dzFixedVars = __w');
+        return [[...g.querySelectorAll('tspan')].map(t => t.textContent).join(''), g.textContent, !!g.querySelector('[opacity="0.35"]')].join('|'); };
+      const none = { CAS: '${CAS}' };
+      check('a placeholder without a value is grey beside other text, in every font', ['0', 'mono', 'fira', 'A', 'f:Inter SemiBold'].every(font => grey('CAS# ${CAS}', none, { font }) === '${CAS}|CAS# ${CAS}|false'), ['0', 'mono', 'fira', 'A', 'f:Inter SemiBold'].map(font => grey('CAS# ${CAS}', none, { font })).join(' ; '));
+      check('with a value nothing is grey; only placeholders: the whole text is', grey('CAS# ${CAS}', { CAS: '64-17-5' }) === '|CAS# 64-17-5|false' && grey('${CAS}', none) === '|${CAS}|true');
+      { const F = w.eval('PIC_FONTS'), key = 'Inter Semi Bold', keepFont = F.get(key), arial = grey('Jane', {}, { font: 'f:Gone' }); F.delete(key);
+        const g = w.document.createElement('div'); grey('Jane', {}, { font: 'f:' + key }); w.eval('dzFixedVars = {}'); g.innerHTML = '<svg>' + w.eval('dzPlaced(__g).svg') + '</svg>'; w.eval('dzFixedVars = __w'); const t = g.querySelector('text');
+        check('a font that is not ready is not drawn grey: grey means a placeholder', !!t && !t.getAttribute('fill') && /^'PS Inter'/.test(t.getAttribute('font-family')) && arial === '|Jane|false', t?.outerHTML);
+        const D = w.document.fonts, load = D.load; D.load = () => new w.Promise(() => {}); await w.fontsInit(); D.load = load;
+        check('Inter gets ready although the browser never answers document.fonts.load', F.has(key)); if (!F.has(key)) F.set(key, keepFont); }
+      { const h = (data, vars, more) => { grey(data, vars, { font: 'f:Inter Semi Bold', block: 80, lines: 3, ...more }); const was = w.eval('dzFixedVars'); w.eval('dzFixedVars = __v'); const p = w.eval('dzPlaced(__g)'); w.__w = was; w.eval('dzFixedVars = __w'); return [p.w, p.h, (p.svg.match(/<text/g) || []).length, /textLength="80"/.test(p.svg)].join(); };
+        const sw = { SIGNALWORD: '${SIGNALWORD}' }, now = [h('${SIGNALWORD}', sw), h('${SIGNALWORD}', sw, { rot: 'R' }), h('${SIGNALWORD}', { SIGNALWORD: 'Danger Danger' })];
+        check('Inter: an empty placeholder stays on one line, squeezed into its block; a value still wraps', now[0] === '80,30,1,true' && now[1] === '90,80,1,true' && /^80,(60|90),[23],false$/.test(now[2]), now.join(' ; ')); }
+      { const cut = (data, vars, more) => { const t = grey(data, vars, { block: 150, lines: 1, ...more }); const was = w.eval('dzFixedVars'); w.eval('dzFixedVars = __v'); const p = w.eval('dzPlaced(__g)'); w.__w = was; w.eval('dzFixedVars = __w'); return t + '|' + p.h + '|' + !!p.error; };
+        const hc = { HCODES: '${HCODES}' }, fonts = ['0', 'mono', 'fira', 'A', 'f:Inter Semi Bold'], got = fonts.map(font => cut('H-Codes ${HCODES}', hc, { font }));
+        check('an empty placeholder never drops off a full block, in every font, without a warning', got.every(t => t.startsWith('${HCODES}|H-Codes ${HCODES}|false|') && t.endsWith('|false')), got.join(' ; '));
+        check('a value that does not fit is still cut and named, also beside an empty placeholder', ['0', 'f:Inter Semi Bold'].every(font => cut('H-Codes ${HCODES}', { HCODES: 'H225 H319 H336 H302 H315' }, { font }).endsWith('|true') && cut('${A} ${HCODES}', { A: 'H225 H319 H336 H302 H315', ...hc }, { font }).endsWith('|true'))); }
+      check('a grey placeholder broken over two lines stays grey', grey('CAS ${CAS}', none, { block: 70, lines: 6 }).split('|')[0] === '${CAS}', grey('CAS ${CAS}', none, { block: 70, lines: 6 })); }
+    { const add = { id: 'room1', type: 'text', x: 20, y: 20, rot: 'N', data: 'Hi', font: '0', size: 20, block: 100, lines: 3, align: 'L' }, was = w.eval('dzSel'); w.__r = add;
+      w.eval('dz.elements.push(__r)'); w.dzSelectIds(['room1']); w.eval('renderDzCanvas()');
+      const o = () => { const f = w.document.querySelector('#dz-sel rect:not([data-dz-size])'); return ['width', 'height'].map(k => +f.getAttribute(k)).join(); }, se = () => w.document.querySelector('#dz-sel [data-dz-size="se"]');
+      check('the outline of a text block shows all its lines, the corners sit on it', o() === '100,60' && Math.abs(+se().getAttribute('y') + +se().getAttribute('height') / 2 - 80) < 0.01, o());
+      add.rot = 'B'; w.eval('renderDzCanvas()'); check('also turned', o() === '60,100', o());
+      add.rot = 'N'; add.lines = 20; w.eval('renderDzCanvas()'); check('and it ends at the edge of the label', o() === '100,' + (w.eval('dz').h - 20), o());
+      add.lines = 1; w.eval('renderDzCanvas()'); check('one line: the outline is as high as the text, no extra room', o() === '100,20' && !w.document.querySelector('[data-dz-room]'), o());
+      w.eval('dz.elements.splice(dz.elements.indexOf(__r), 1)'); w.dzSelectIds(was ? [was] : []); w.eval('renderDzCanvas()'); }
     check('the canvas has its grey surround and no ruler', !!w.document.querySelector('#dz-svg .dz-surround[fill="#e7e5e4"]') && !w.document.querySelector('#dz-ruler'));
     const before = JSON.stringify(d.elements), size = [d.w, d.h].join();
     w.onUnitChange('in'); await wait(50);
@@ -829,7 +870,7 @@ const clickHandler = (name, nth = 0) => {
       check('without a known resolution the label is sent unchanged', /\^MUD,300,300/.test(body) && $('printer-dpi-note').classList.contains('hidden'));
       w.setPrinterName(id, 'BP4x'); sent.length = 0; await w.printLabels();
       const b203 = sent.map(x => x.o.body).join(''), pw = z => +/\^PW(\d+)/.exec(z)[1];
-      check('a BP4x shows 203 dpi in the dropdown and the settings', /^BP4x · 203 dpi$/.test(sel.selectedOptions[0].textContent) && /BP4x · 203 dpi/.test(row().textContent) && /203 dpi/.test($('printer-dpi-note').textContent));
+      check('a BP4x shows 203 dpi in the dropdown and the settings', /^BP4x · 203 dpi$/.test(sel.selectedOptions[0].textContent) && /BP4x · 203 dpi/.test(row().textContent) && !/203 dpi/.test($('printer-dpi-note').textContent));
       check('its labels are sent in 203 dpi dots', pw(b203) === Math.round(pw(zpl) * 203 / 300) && !/300,300/.test(b203) && w.currentTemplate().zpl === zpl);
       w.setPrinterDpi(id, '300'); sent.length = 0; await w.printLabels();
       check('a chosen resolution counts before the model', /300 dpi/.test(sel.selectedOptions[0].textContent) && /\^MUD,300,300/.test(sent[0].o.body));
@@ -885,6 +926,7 @@ const clickHandler = (name, nth = 0) => {
     await w.lanForget(id);
     check('Forget removes the printer and its name', !S().lanPrinters.length && !(id in S().printerNames) && ![...sel.options].some(o => o.value === id));
     // Find printers: web pages only, never the print port; one device answers only in the second pass.
+    const lanWas = w.eval('[LAN_STEP_MS, LAN_LAST_MS]'); w.eval('LAN_STEP_MS = 1; LAN_LAST_MS = 60');
     const tried = [], count = {}, up = ['10.1.2.7', '10.1.2.50', '10.1.2.9'];
     w.fetch = async (url, o = {}) => { url = String(url); tried.push(url); const ip = url.split('/')[2]; count[ip] = (count[ip] || 0) + 1;
       if (up.includes(ip) && (ip !== '10.1.2.9' || count[ip] > 1)) return new w.Response(''); throw new w.TypeError('Failed to fetch'); };
@@ -929,19 +971,40 @@ const clickHandler = (name, nth = 0) => {
     tried.length = 0; $('lan-ip').value = '8.8.8'; await w.lanFind();
     check('public networks are not searched', !tried.length && /was not found/.test($('lan-status').textContent));
     // Behind two routers: the far one answers (slowly), the near one only fails (https with its own certificate); a printer saved elsewhere does not decide.
-    { const was = w.eval('[LAN_PROBE_MS, LAN_FIND_MS]'), f = w.fetch; w.eval('LAN_PROBE_MS = 300; LAN_FIND_MS = 30; lanFound = []'); $('lan-ip').value = ''; tried.length = 0;
+    { const was = w.eval('LAN_LAST_MS'), f = w.fetch; w.eval('LAN_LAST_MS = 300; lanFound = []'); $('lan-ip').value = ''; tried.length = 0;
       w.lanIsGodex = async ip => ip === '192.168.1.138';
       w.fetch = (url, o = {}) => new Promise((ok, no) => { const ip = String(url).split('/')[2]; tried.push(ip); o.signal?.addEventListener('abort', () => no(new w.DOMException('x', 'AbortError')));
-        if (ip === '192.168.178.1') setTimeout(() => ok(new w.Response('')), 120); else if (ip === '192.168.1.1') no(new w.TypeError('Failed to fetch')); else if (ip === '192.168.1.138') ok(new w.Response('')); });
+        if (ip === '192.168.178.1') setTimeout(() => ok(new w.Response('')), 120); else if (ip === '192.168.1.1') no(new w.TypeError('Failed to fetch')); else if (ip === '192.168.1.138') ok(new w.Response('')); else setTimeout(() => no(new w.TypeError('Failed to fetch')), 2100); });
       await w.lanFind();
       check('Find printers searches the nearest network that reacts, not the one of a saved printer or a far router', w.eval('lanFound').some(x => x.ip === '192.168.1.138' && x.godex) && /192\.168\.1\.x/.test($('lan-status').textContent) && !tried.includes('192.168.178.77') && !tried.includes('10.1.2.77'));
       w.lanIsGodex = async () => false; tried.length = 0; w.eval('lanFound = []'); await w.lanFind();
       check('without a label printer there the next network is searched too', tried.includes('192.168.178.77') && /192\.168\.1\.x, 192\.168\.178\.x, (none|not) recognised/.test($('lan-status').textContent));
+      // Networks that are not on the short list. up: address → 'ok' or 'no' (refused); everything else stays silent.
+      let open = 0, most = 0;
+      const net = up => { tried.length = 0; w.eval('lanFound = []');
+        w.fetch = (url, o = {}) => new Promise((ok, no) => { const ip = String(url).split('/')[2]; tried.push(ip); o.signal?.addEventListener('abort', () => no(new w.DOMException('x', 'AbortError')));
+          open++; most = Math.max(most, open); const a = up(ip); const back = () => { open--; }; if (a) back(); else setTimeout(() => { back(); no(new w.TypeError('Failed to fetch')); }, 2100); if (a === 'ok') ok(new w.Response('')); else if (a === 'no') no(new w.TypeError('Failed to fetch')); }); };
+      const got = ip => w.eval('lanFound').some(x => x.ip === ip && x.godex);
+      w.lanIsGodex = async ip => /\.138$/.test(ip);
+      net(ip => ['192.168.77.1', '192.168.77.138'].includes(ip) && 'ok'); await w.lanFind();
+      check('a network that is not a common one is found without typing it', got('192.168.77.138') && /192\.168\.77\.x/.test($('lan-status').textContent), $('lan-status').textContent);
+      net(ip => ['192.168.178.1', '172.19.0.1', '172.19.0.138'].includes(ip) && 'ok'); await w.lanFind();
+      check('a less common network behind a common one is searched too', got('172.19.0.138') && tried.includes('192.168.178.77'), $('lan-status').textContent);
+      net(ip => ['192.168.8.1', '192.168.8.138'].includes(ip) ? 'ok' : !ip.startsWith('192.168.8.') && 'no'); await w.lanFind();
+      check('a firewall that refuses all other networks does not mislead the search', got('192.168.8.138') && !tried.includes('192.168.1.77'), $('lan-status').textContent);
+      { let logo = w.lanIsGodex; w.lanIsGodex = async () => false; let said = ''; const st = $('lan-status'), seen = new w.MutationObserver(() => { if (/Asking the last \d+ addresses/.test(st.textContent)) said = st.textContent; }); seen.observe(st, { childList: true, characterData: true, subtree: true });
+        await wait(2200); most = 0;   // the connections of the search before are free again
+        $('lan-ip').value = '192.168.8'; net(ip => ip === '192.168.8.1' && 'ok'); await w.lanFind(); seen.disconnect(); w.lanIsGodex = logo; $('lan-ip').value = '';
+        check('every address of the network is asked', new Set(tried).size === 254, tried.length);
+        check('the search says when it waits for free connections', /Asking the last \d+ addresses of 192\.168\.8\.x/.test(said) || most < 240, said);
+        check('never more open requests than Chrome can take', most > 100 && most <= 240, most); }
+      net(() => ''); await w.lanFind();
+      check('no router at all: the network of a saved printer is searched, then the start of the address is asked for', tried.includes(S().lanPrinters[0].ip.replace(/\d+$/, '77')) && /was not found/.test($('lan-status').textContent), $('lan-status').textContent);
       w.fetch = async () => { throw new w.TypeError('Failed to fetch'); }; await w.lanFind();
       check('every address failing at once (offline, no access) says the network was not found', /was not found/.test($('lan-status').textContent));
-      w.eval(`LAN_PROBE_MS = ${was[0]}; LAN_FIND_MS = ${was[1]}`); w.fetch = f; }
+      w.eval(`LAN_LAST_MS = ${was}`); w.fetch = f; }
     $('lan-ip').value = ''; w.eval('lanFound = []'); w.askConfirm = async () => true; await w.lanForget(S().lanPrinters[0].id); w.lanIsGodex = realGodex;
-    w.fetch = keepFetch; }
+    w.fetch = keepFetch; w.eval(`LAN_STEP_MS = ${lanWas[0]}; LAN_LAST_MS = ${lanWas[1]}`); }
 
   // Sharing templates: link, text line and picture carry the same packed design; no server.
   { w.askConfirm = async () => true; w.closeSettings?.();
@@ -1307,6 +1370,8 @@ const clickHandler = (name, nth = 0) => {
         // Table
         use('paste', back.id); S().lastUsed.paste = null; w.renderPastePane();
         w.ingestRows([['LIBNAME', 'LIBNO', 'Note'], ['a', '1', 'x'], ['b', '2', 'y']], 'list.xlsx'); typed = 'Plate 1'; answer = true; await w.saveTeamItem('tables');
+        const tb = [...$('paste-source-summary').querySelectorAll('button')].filter(b => b.offsetHeight), look = b => { const c = w.getComputedStyle(b); return [b.offsetHeight, c.fontSize, c.fontWeight, c.fontFamily, c.backgroundColor].join(); };
+        check('table open: Save in and Open from team folder below it, all buttons alike', tb.map(b => b.textContent).join().includes('Save in team folder,Open from team folder') && tb.length >= 6 && new Set(tb.map(look)).size === 1);
         S().lastUsed.paste = null; w.renderPastePane();
         check('no table open: Open from team folder is below the tiles', $('paste-source-input').querySelector('[data-team-items] button')?.textContent === 'Open from team folder');
         await w.openTeamItem('tables', 'Plate 1.json');
@@ -1335,17 +1400,18 @@ const clickHandler = (name, nth = 0) => {
         const keepText = w.askText, keepLan = S().lanPrinters; let typed = '';
         w.askText = async () => typed; S().lanPrinters = [{ id: 'lan-s1', ip: '10.9.9.9' }]; S().printerNames['lan-s1'] = 'RT230'; w.lanRefresh();
         const sel = $('printer-select'), note = $('printer-tested-note'); sel.value = 'lan-s1'; w.onPrinterChange('lan-s1');
-        check('a printer not known as a FLUICS printer: the note says what is tested, with the way to register', /tested with FLUICS printers only/.test(note.textContent) && !!note.querySelector('[data-onclick="registerPrinter"]') && !/FLUICS/.test(sel.selectedOptions[0].textContent));
+        $('printer-settings-open').click(); check('the gear beside the printer opens its connection settings', !$('settings-modal').classList.contains('hidden') && $('lan-card').offsetParent !== null); $('settings-modal').classList.add('hidden');
+        check('a printer not known as a FLUICS printer: a short note, the way to register is in Settings', note.textContent === 'Not tested with this printer. Make a test print first.' && !!$('lan-printers').querySelector('[data-onclick="registerPrinter"]') && !/FLUICS/.test(sel.selectedOptions[0].textContent));
         asks = []; answer = false; typed = 'hello printer 1!'; await w.registerPrinter('lan-s1');
         check('an unusual number is questioned', asks.length === 1 && !S().printerSerials['lan-s1']);
         asks = []; for (const x of ['AB12 Happy Owl', 'AB12-HappyOwl', 'GX12345678', 'AY17A12345', 'AY171V100E00019', '1732024F']) { typed = ' ' + x + ' '; await w.registerPrinter('lan-s1'); if (S().printerSerials['lan-s1'] !== x) asks.push(x); }
         check('FLUICS and GoDEX serial numbers are taken', asks.length === 0, asks.map(a => a.text || a).join());
         typed = 'S/N: AB12 Happy Owl'; await w.registerPrinter('lan-s1');
-        check('registered: marked in the list, below it and in Settings', / · ✓ FLUICS$/.test(sel.selectedOptions[0].textContent) && /are tested with it/.test(note.textContent) && /serial number AB12 Happy Owl/.test($('lan-printers').textContent) && /^mailto:support@fluics\.com/.test($('lan-printers').querySelector('a').getAttribute('href')));
+        check('registered: marked in the list and in Settings, no note below the list', / · ✓ FLUICS$/.test(sel.selectedOptions[0].textContent) && !note.offsetHeight && !note.textContent && /serial number AB12 Happy Owl/.test($('lan-printers').textContent) && /^mailto:support@fluics\.com/.test($('lan-printers').querySelector('a').getAttribute('href')));
         check('the mark is not part of the printer name', w.printerTitle(w.allPrinters().find(p => p.LID === 'lan-s1')) === 'RT230 · 300 dpi');
         check('serial numbers survive a reload and bad ones do not', w.loadState().printerSerials['lan-s1'] === 'AB12 Happy Owl' && Object.keys(w.sanitizeSerials({ 'a"b': 'AB12', x: 5, y: '<b>' })).join() === 'y' && w.sanitizeSerials({ y: '<b>' }).y === 'b');
         S().printerNames['lan-s1'] = 'Zebra ZD421'; delete S().printerSerials['lan-s1']; w.printerChanged('lan-s1');
-        check('a printer of another maker: the note without the registration', /FLUICS printers only/.test(note.textContent) && !note.querySelector('button'));
+        check('a printer of another maker: the note without the registration', /Not tested/.test(note.textContent) && note.offsetHeight > 0 && !$('lan-printers').querySelector('[data-onclick="registerPrinter"]'));
         delete S().printerNames['lan-s1']; S().lanPrinters = keepLan; w.lanRefresh(); w.askText = keepText; w.save(); answer = true; asks = []; messages = []; }
 
       { // Printed labels and printers of the whole team
@@ -1522,6 +1588,141 @@ const clickHandler = (name, nth = 0) => {
     w.openSettings('templates'); await wait(150);
     check('every local template has a Share button', [...$('templates-list').querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Share as link or picture').length === S().templates.length && /Add a shared design/.test($('templates-list').textContent));
     w.closeSettings(); }
+
+  // ── Other fonts: printed as a picture ── (Test Font: made for this test; A is a 1000 × 700 box, B 500 × 700, a 250 × 500, per 1000 units)
+  { await w.eval('FONTS_READY');
+    const E = x => w.eval(x), INTER = 'f:Inter Semi Bold', TEST = 'f:Test Font Regular';
+    const TEST_TTF = 'AAEAAAAKAIAAAwAgT1MvMkUARFUAAAEoAAAAYGNtYXAAVwDrAAABnAAAAERnbHlmnabStwAAAewAAABgaGVhZDGdAngAAACsAAAANmhoZWEHCgMlAAAA5AAAACRobXR4CcQAAAAAAYgAAAASbG9jYQAwAFQAAAHgAAAADG1heHAABwAGAAABCAAAACBuYW1lsIJxTAAAAkwAAACUcG9zdAADAAAAAALgAAAAIAABAAAAAQAA+U18i18PPPUAAwPoAAAAAOdPXxUAAAAA509fxwAAAAAD6AK8AAAAAwACAAAAAAAAAAEAAAMg/zgAAAPoAAAAAAPoAAEAAAAAAAAAAAAAAAAAAAAEAAEAAAAFAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwJYAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAYQMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAfQAAAPoAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAMAAAAAgACAACAAAAIABCAGH//wAAACAAQQBh////4f/B/6MAAQAAAAAAAAAAAAAADAAMABgAJAAwAAEAAAAAAfQCvAADAAAxESERAfQCvP1EAAEAAAAAA+gCvAADAAAxESERA+gCvP1EAAEAAAAAAfQCvAADAAAxESERAfQCvP1EAAEAAAAAAPoB9AADAAAxETMR+gH0/gwAAAAABQBCAAEAAAAAAAEACQAAAAEAAAAAAAIABwAJAAMAAQQJAAEAEgAQAAMAAQQJAAIADgAiAAMAAQQJAAQAIgAwVGVzdCBGb250UmVndWxhcgBUAGUAcwB0ACAARgBvAG4AdABSAGUAZwB1AGwAYQByAFQAZQBzAHQAIABGAG8AbgB0ACAAUgBlAGcAdQBsAGEAcgADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const file = (name, b64) => new w.File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name);
+    const make = els => { const design = w.sanitizeDesign({ v: 1, w: 600, h: 300, margin: 20, elements: els, samples: {} }); return { id: 'fonttest', name: 'Font test', design, zpl: w.designZpl(design), labelWidth: 2, labelHeight: 1, labelDpmm: 12 }; };
+    const pic = z => { const m = /\^FO(\d+),(\d+)(\^FR)?\^GFA,(\d+),\d+,(\d+),([^^]*)/.exec(z); return m && { x: +m[1], y: +m[2], fr: m[3], bpr: +m[5], h: m[4] / m[5], hex: w.gfaDecompress(m[6], +m[5], +m[4]) }; };
+    const black = p => [...p.hex].reduce((n, c) => n + [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4][parseInt(c, 16)], 0);
+    check('Inter comes with the app', E('PIC_FONTS').has('Inter Semi Bold'));
+    let t = make([{ type: 'text', x: 20, y: 20, data: 'Hi ${NAME}', size: 40, font: INTER }]), iss = [];
+    let z = w.subst(t.zpl, { NAME: 'x^XZ~JA' }, iss);
+    check('text in another font prints as a picture, its values never as commands', !iss.length && pic(z) && !/FXFONT|XZ|~|\$\{/.test(z), z.slice(0, 200));
+    check('its design is recognised and read back from ZPL', !!w.designOf(t) && w.zplToDesign(t.zpl, 600, 300).design.elements[0].font === INTER && w.zplToDesign(t.zpl, 600, 300).design.elements[0].data === 'Hi ${NAME}');
+    check('no text, nothing printed', !/GFA|FXFONT/.test(w.subst(make([{ type: 'text', x: 0, y: 0, data: '${NAME}', size: 40, font: INTER }]).zpl, { NAME: '' })));
+    check('missing characters are named before printing', /漢/.test(w.labelProblems(t, [{ NAME: '漢' }]).join()) && !w.labelProblems(t, [{ NAME: 'Größe µ αβ' }]).length);
+    { const f = E('PIC_FONTS').get('Inter Semi Bold'), z = make([{ type: 'text', x: 10, y: 20, data: 'First', size: 34, font: INTER }]).zpl, run = () => { E('fontDots').seen?.clear(); return w.subst(z, {}); };
+      const later = run(); delete f.base; f.widths?.clear(); const first = run();
+      check('the first text in a font after loading has its size, as later ones', first === later && pic(first).h < 34, pic(first).h + ' ' + pic(later).h); }
+    // Fira Mono: the design keeps its command, printed as a picture on every printer
+    { const one = o => make([{ type: 'text', x: 10, y: 20, data: '${NAME}', size: 34, font: 'fira', ...o }]), body = z => z.split('\n').filter(l => /\^FO/.test(l)).join('|');
+      let q = one({}), z = body(w.subst(q.zpl, { NAME: 'A_^1' }));
+      check('Fira Mono prints as a picture, its design ZPL is unchanged', /\^CFD,36,20\^A@N,34,,E:F\.TTF\^FD\$\{NAME\}/.test(q.zpl) && /GFA/.test(z) && !/F\.TTF/.test(z) && (p => p.x === 10 && p.bpr === 10 && p.y < 24 && p.h > 30)(pic(z)), z.slice(0, 90));
+      z = body(w.subst(one({ block: 150, lines: 2, ink: 'X' }).zpl, { NAME: 'one two three' }));
+      check('Fira Mono in a block, inverted: each line a picture', (z.match(/\^FR\^GFA/g) || []).length === 2 && !/F\.TTF/.test(z), z.slice(0, 90));
+      z = pic(body(w.subst(q.zpl, { NAME: 'HHH' }))); const d = await w.labelDots(q, { NAME: 'HHH' }); let n = 0, out = 0;
+      for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (!(d.bits[y * Math.ceil(d.w / 8) + (x >> 3)] & (128 >> (x & 7)))) { n++; out += x < z.x || x >= z.x + z.bpr * 8 || y < z.y || y >= z.y + z.h; }
+      check('Fira Mono in the PDF: the printed dots', n > 300 && n === black(z) && !out, [n, black(z), out].join()); }
+    // Left-aligned texts on a turned label keep their left edge, whatever the values
+    { const ends = z => [...z.matchAll(/\^FO(\d+),(\d+)(?:\^FR)?(?:\^GFA,(\d+),\d+,(\d+)|\^A0B,40(?:\^FH_)?\^FD([^^]*))/g)].map(m => +m[2] + (m[3] ? m[3] / m[4] : w.designWidth(m[5], 40)));
+      const el = (x, y, data, font) => ({ type: 'text', x, y, rot: 'B', data, size: 40, font });
+      const t = make([el(50, 100, '${NAME}', INTER), el(120, 100, '${CITY}', '0'), el(190, 100, '${NAME}', 'fira')]), v1 = { NAME: 'Ann', CITY: 'Ulm' }, v2 = { NAME: 'Nobu Kobayashi', CITY: 'Freising' };
+      check('designs from before keep their ZPL and print as they did', !/FXSTART/.test(t.zpl) && !!w.designOf(t) && /\^FO120,100\^A0B/.test(w.subst(t.zpl, v2)));
+      t.id = 'starttest'; S().templates.push(t); w.save(); w.setPrintMode('single'); w.initPrintTab(); $('template-select').value = t.id; w.onTemplateSelect(); await wait(150);
+      check('opening such a design changes nothing', $('m-tzpl').value === t.zpl);
+      E("dzSnap(); dz.samples = { NAME: 'Germany', CITY: 'Munich' }; dz.elements.forEach(e => { e.y = 280 - Math.round(dzPlaced(e).h); }); dzChanged()");
+      const zpl = $('m-tzpl').value, bottoms = () => E('dz.elements.map(e => Math.round(e.y + dzPlaced(e).h))');
+      const near = (l, n = 5) => l.length === 3 && l.every(b => Math.abs(b - 280) <= n);
+      check('left edges stay when values are filled in', (zpl.match(/FXSTART,280/g) || []).length === 3 && near(ends(w.subst(zpl, v1))) && near(ends(w.subst(zpl, v2))), JSON.stringify([ends(w.subst(zpl, v1)), ends(w.subst(zpl, v2))]));
+      E("dzSample('NAME', 'Nobu Kobayashi'); dzSample('CITY', 'A')");
+      check('also on the canvas, and the design is the same for any value', near(bottoms(), 1) && E('designZpl(dz)') === zpl, bottoms().join());
+      E('dzSelectIds([dz.elements[0].id]); dzSet("size", "60")');
+      check('and after a change of the size', near(bottoms(), 1), bottoms().join());
+      E('dzUndo()'); check('undo brings back the same start', near(bottoms(), 1) && $('m-tzpl').value === zpl, bottoms().join());
+      const d = w.sanitizeDesign(JSON.parse(E('JSON.stringify(dz)'))), saved = { ...t, zpl, design: d };
+      check('saved and read back from ZPL with its start', !!w.designOf(saved) && w.zplToDesign(zpl, 600, 300).design.elements.every(e => e.from === 280));
+      check('too long for the label: named before printing', /CITY/.test(w.labelProblems(saved, [{ NAME: 'A', CITY: 'W'.repeat(20) }]).join()) && !w.labelProblems(saved, [v1]).length);
+      E("dzSnap(); dzSelectIds(dz.elements.map(e => e.id)); dz.elements[0].y += 60; dzChanged(); dzAlign('bottom')");
+      check('align: one beyond the label does not pull the others out', E('dz.elements.every(e => e.from === 280)'), E('dz.elements.map(e => e.from).join()'));
+      E("dzSelectIds([dz.elements[1].id]); dzSet('block', '200')");
+      check('a block width takes over', !/FXSTART,280\^FS\^FO120/.test($('m-tzpl').value) && E('dz.elements[1].from') === undefined);
+      E('tmplDirty = false; leaveTemplateEditor()'); S().templates.splice(S().templates.findIndex(x => x.id === t.id), 1); w.save(); }
+    // An own font that is not here: refused, named on the canvas
+    t = make([{ type: 'text', x: 100, y: 50, data: '${NAME}', size: 100, font: TEST }]); iss = [];
+    z = w.subst(t.zpl, { NAME: 'A' }, iss);
+    check('missing font: not printed, and said so', iss.length === 1 && /Test Font Regular/.test(iss[0]) && !/GFA/.test(z));
+    S().templates.push(t); w.save(); w.setPrintMode('single'); w.initPrintTab(); $('template-select').value = t.id; w.onTemplateSelect(); await wait(150);
+    check('missing font named below the canvas', /Test Font Regular/.test($('dz-warn')?.textContent || w.document.body.innerText));
+    // Added: file → stored → used by the selected text
+    const said = []; w.showMessage = async m => { said.push(m); };
+    E('dzSelectIds([dz.elements[0].id])'); w.renderDz();
+    await w.dzUseFontFile(new w.File(['no font at all'], 'bad.ttf'));
+    check('a file that is no font is refused', said.length === 1 && /bad\.ttf/.test(said[0]) && E('PIC_FONTS').size === 2);   // Inter and Fira Mono of the app
+    await w.dzUseFontFile(file('t.ttf', TEST_TTF)); await wait(100);
+    check('own font added under its own name and offered', said.length === 1 && E('PIC_FONTS').has('Test Font Regular') && /Test Font Regular/.test($('dz-p-font').textContent) && E('fontItems("0")').some(o => o.v === 'f:Test Font Regular'), said.join());
+    z = w.subst(t.zpl, { NAME: 'A' }); let p = pic(z);
+    check('drawn in the right size and place', p.x === 100 && p.y === 60 && p.h === 70 && p.bpr === 13 && black(p) === 7000, JSON.stringify([p.x, p.y, p.h, p.bpr, black(p)]));
+    p = pic(w.zplForDpi(z, { from: 300, to: 600, w: 600, h: 300 }));
+    check('drawn again for 600 dpi', p.x === 200 && p.y === 120 && p.h === 140 && black(p) === 28000, JSON.stringify([p.x, p.y, p.h, black(p)]));
+    const at = o => { const q = pic(w.subst(make([{ type: 'text', x: 100, y: 50, data: 'AB', size: 100, font: TEST, ...o }]).zpl, {})); return [q.x, q.y, q.h, black(q), q.fr || ''].join(); };
+    check('turned like other texts', [at({ rot: 'R' }), at({ rot: 'I' }), at({ rot: 'B' })].join(' ') === '120,50,150,10500, 100,70,70,10500, 110,50,150,10500,', [at({ rot: 'R' }), at({ rot: 'I' }), at({ rot: 'B' })].join(' '));
+    check('inverted text uses ^FR', at({ ink: 'X' }).endsWith('^FR'));
+    check('block: aligned right, wrapped, rest left out', at({ data: 'A A A', block: 200, lines: 2, align: 'R' }) === '200,60,170,14000,', at({ data: 'A A A', block: 200, lines: 2, align: 'R' }));
+    check('exports hold the name of the font, not the file', (x => x.includes('Test Font Regular') && !x.includes('AAEAAAAKAIAAAwAgT1MvMkUARFUAAAEoAAAAYGNt'))(JSON.stringify(S())));
+    check('the canvas draws the text smoothly in the font', /<text[^>]+PS font \d/.test($('dz-svg').innerHTML) && !/is not in this browser/.test(w.document.body.innerText));
+    // Turned label: typing and other fonts keep whole dots, so the saved design opens in Visual again
+    { const mkT = font => { const design = w.sanitizeDesign({ v: 1, w: 591, h: 709, margin: 20, turn: '1', samples: {}, elements: [{ type: 'text', x: 101, y: 300, data: 'abc', size: 33, rot: 'B', font }] }); return { id: 'turned', name: 'Turned', design, zpl: w.designZpl(design), labelWidth: 591 / 300, labelHeight: 709 / 300, labelDpmm: 12 }; };
+      for (const font of ['0', 'f:Inter Semi Bold']) {
+        E('tmplDirty = false'); S().templates.push(mkT(font)); w.save(); w.initPrintTab(); $('template-select').value = 'turned'; w.onTemplateSelect(); await wait(200);
+        check('the turned label is open', E('dz.elements[0].rot') === 'B');
+        E('dzSelectIds([dz.elements[0].id])'); const end = () => E('(e => e.y + Math.round(dzPlaced(e).h))(dz.elements[0])'), was = end();
+        for (const v of ['Hann', 'Hannah W', 'Hannah Wi', '${NAME} x']) w.dzSet('data', v);
+        w.dzSet('size', '41'); w.dzSet('font', font === '0' ? 'f:Inter Semi Bold' : '0'); w.dzSet('data', 'Gustav');
+        const z = E('designZpl(dz)'), q = { design: w.sanitizeDesign(E('dz')), zpl: z };
+        check(`turned text (${font}): whole dots, start stays, design recognised`, !/\^FO[\d,]*\./.test(z) && end() === was && !!w.designOf(q), z.split('\n').pop() + ' ' + was + ' ' + end());
+        S().templates = S().templates.filter(x => x.id !== 'turned'); }
+      const old = mkT('f:Inter Semi Bold'), bad = []; old.zpl = old.zpl.replace('^FO101,300', '^FO101,299.58000000000004');
+      check('a design saved with fractions is recognised and prints its text', !!w.designOf(old) && /GFA/.test(w.subst(old.zpl, {}, bad)) && !bad.length);
+      w.subst(old.zpl.replace(',B,', ',Q,'), {}, bad);
+      check('a damaged text line stops the print', bad.length === 1);
+      w.save(); w.initPrintTab(); $('template-select').value = t.id; w.onTemplateSelect(); await wait(100); }
+    { const d = await w.labelDots(t, { NAME: 'A' }), on = (x, y) => !(d.bits[y * Math.ceil(d.w / 8) + (x >> 3)] & (128 >> (x & 7)));
+      let n = 0; for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) n += on(x, y);
+      check('the PDF has the text in the font, dot for dot', n === 7000 && on(100, 60) && on(199, 129) && !on(99, 60) && !on(200, 129), n); }
+    // Kept after a reload
+    w.save(); await loadApp(); await w.eval('FONTS_READY'); await wait(150);
+    check('own font is still there after a reload', w.eval('PIC_FONTS').has('Test Font Regular') && black(pic(w.subst(t.zpl, { NAME: 'A' }))) === 7000);
+    // The font list: search, keys, and a free font (here answered by the test, not by Bunny Fonts)
+    { const realFetch = w.fetch, calls = [], key = k => $('font-search').dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      let up = false; w.fetch = async (u, o) => { calls.push([u, o]); if (!up) throw new w.TypeError('offline'); return new w.Response(Uint8Array.from(atob(TEST_TTF), c => c.charCodeAt(0))); };
+      const said = []; w.showMessage = async m => { said.push(m); };
+      E('tmplDirty = false'); w.initPrintTab(); $('template-select').value = t.id; w.onTemplateSelect(); await wait(150);
+      E('dzSelectIds([dz.elements[0].id])'); w.renderDzProps();
+      const names = () => [...w.document.querySelectorAll('#font-list [role=option]')].map(o => o.getAttribute('aria-label'));
+      $('dz-p-font').scrollIntoView({ block: 'center' }); const y0 = w.scrollY; $('dz-p-font').click();
+      { const m = $('font-menu').getBoundingClientRect(), l = $('font-list'), o = l.querySelector('[aria-selected=true]').getBoundingClientRect(), q = l.getBoundingClientRect();
+        check('font list: the page stays, the list is on the screen and shows the current font', w.scrollY === y0 && m.top >= 0 && m.bottom <= w.innerHeight && o.top >= q.top - 1 && o.bottom <= q.bottom + 1, [y0, w.scrollY, m.top, m.bottom, w.innerHeight].join()); }
+      { const heads = [...$('font-list').querySelectorAll('[role=presentation]')].map(x => x.textContent);
+        check('font list: printer fonts, tested free fonts, other free fonts, own fonts last', heads.length === 4 && /^Printer fonts/.test(heads[0]) && /tested by FLUICS/.test(heads[1]) && names().slice(0, 4).join() === 'Proportional,Monospace,Inter,Fira Mono, Monospace' && names().includes('Lato') && names().at(-1) === 'Test Font Regular', heads.join() + names().join()); }
+      check('font list: the search is focused, the current font marked', w.document.activeElement === $('font-search') && w.document.querySelector('#font-list [aria-selected=true]').getAttribute('aria-label') === 'Test Font Regular');
+      check('opening the list loads nothing', !calls.length);
+      key('Escape');
+      check('Escape closes the list, focus is back on the button', !$('font-menu') && w.document.activeElement === $('dz-p-font') && $('dz-p-font').getAttribute('aria-expanded') === 'false');
+      $('dz-p-font').click(); $('font-search').value = 'narrow'; $('font-search').dispatchEvent(new w.Event('input'));
+      check('search finds the kind of font too', names().length === 4 && names().every(n => /narrow/i.test(n)), names().join());
+      $('font-search').value = 'lato bold'; $('font-search').dispatchEvent(new w.Event('input'));
+      key('Enter'); await wait(150);
+      check('no internet: said so, the text keeps its font', said.length === 1 && /Lato Bold/.test(said[0]) && E('dz.elements[0].font') === TEST && !$('font-menu'), said.join());
+      const z0 = make([{ type: 'text', x: 100, y: 50, data: 'A', size: 100, font: 'f:Lato Bold' }]).zpl; let iss = [];
+      await w.eval('fontsFor')(z0); w.subst(z0, {}, iss);
+      check('no internet: a design with a free font is not printed, the message says why', iss.length === 1 && /could not be loaded/.test(iss[0]), iss.join());
+      up = true; iss = []; calls.length = 0;
+      await Promise.all([w.eval('fontsFor')(z0), w.eval('fontsFor')(z0)]);
+      check('a colleague\'s design loads the files of its free font once, from Bunny Fonts', calls.length === E('WEB_FONTS').get('Lato Bold').s.length && new Set(calls.map(c => c[0])).size === calls.length && calls.every(c => /^https:\/\/fonts\.bunny\.net\/lato\/files\/lato-[a-z-]+-700-normal\.woff2$/.test(c[0]) && c[1].credentials === 'omit' && c[1].referrerPolicy === 'no-referrer'), JSON.stringify(calls)); const loaded = calls.length;
+      check('symbols a free font lacks come from Inter, others are named', !E('fontLacks')('f:Lato Bold', 'A ≤ → 5 µg').length && E('fontLacks')('f:Lato Bold', '漢').join() === '漢' && /GFA/.test(w.subst(make([{ type: 'text', x: 100, y: 50, data: '≤', size: 100, font: 'f:Lato Bold' }]).zpl, {})));
+      check('then it prints', black(pic(w.subst(z0, {}, iss))) === 7000 && !iss.length);
+      $('dz-p-font').click(); $('font-search').value = 'lato bold'; $('font-search').dispatchEvent(new w.Event('input'));
+      w.document.querySelector('#font-list [role=option]').click(); await wait(100);
+      check('chosen with a click: used, named on the button, not an own font', E('dz.elements[0].font') === 'f:Lato Bold' && /Lato/.test($('dz-p-font').textContent) && calls.length === loaded && !E('PIC_FONTS').get('Lato Bold').own);
+      check('every free font: files, characters, preview', E('[...WEB_FONTS.values()]').every(f => /^[a-z0-9-]+$/.test(f.u) && f.t >= 400 && f.s[0][0] === 'latin' && f.s.every(([p, c]) => /^[a-z-]+$/.test(p) && /^[0-9a-z. ]+$/.test(c)) && [...(f.g === 'arabic' ? 'AZaz09-' : 'AZaz09µ°²±×Üß-')].every(c => f.s.some(([, p]) => E('fontChars')(p)(c.codePointAt(0)))) && f.w > 0 && /^M[\dMLHVQCZ ,.-]+$/.test(f.d) && E('cleanFontName')(f.n) === f.n), E('[...WEB_FONTS.values()]').map(f => f.n + [...'AZaz09µ°²±×Üß-'].filter(c => !f.s.some(([, p]) => E('fontChars')(p)(c.codePointAt(0)))).join('')).join());
+      w.fetch = realFetch; await E("fontStore('readwrite', s => s.delete('Lato Bold'))"); await E('fontsRead')(); E('tmplDirty = false'); }
+    let asked = ''; w.askConfirm = async q => { asked = q; return true; };
+    await w.dzRemoveFont('Test Font Regular');
+    check('own font removed, the design that uses it is mentioned', /1 design/.test(asked) && !w.eval('PIC_FONTS').has('Test Font Regular') && !(await w.eval("fontStore('readonly', s => s.getAllKeys())")).length, asked);
+    S().templates = S().templates.filter(x => x.id !== 'fonttest'); w.save(); }
 
   localStorage.removeItem('lr_server_templates');
   localStorage.removeItem('lr_state'); localStorage.removeItem('lr_print_counts');

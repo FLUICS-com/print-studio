@@ -43,6 +43,8 @@ function loadApp() {
   await wait(300);
   const S = w.eval('S');
 
+  w.eval('PRINT_BUSY_WAITS = [20, 20, 20]');
+
   // Mocked print API. reply(chunk) decides the answer for one batchprint request.
   const requests = [], statusCalls = [];
   let reply = chunk => ({ status: 200, body: { status: 'OK', labels: chunk.map(l => ({ jobID: l.id, status: 'OK' })) } });
@@ -234,6 +236,45 @@ function loadApp() {
   labels = make(120, 2);
   await w.printLabels();
   check('requests hold at most 100 copies', requests.map(r => r.length).join() === '50,50,20', requests.map(r => r.length).join());
+
+  // 6a. Large labels go out one request each: a stop says exactly which printed.
+  { const was = reply;
+    requests.length = 0;
+    labels = make(3).map(l => ({ ...l, NAME: l.NAME + 'x'.repeat(15000) }));
+    reply = chunk => { if (requests.length === 2) { return { status: 408, body: { status: 'TIMEOUT', labels: [] } }; } return { status: 200, body: { status: 'OK', labels: chunk.map(l => ({ jobID: l.id, status: 'OK' })) } }; };
+    await w.printLabels();
+    check('large labels: one per request, stopped at the first problem', requests.map(r => r.length).join() === '1,1' && /1 of 3 labels printed \(labels 1\)/.test(status()) && /Label 2 may or may not/.test(status()) && /Label 3 was not sent/.test(status()), requests.length + ' ' + status());
+    check('the rest is entered as print range', w.document.getElementById('print-range').value === '2-3', w.document.getElementById('print-range').value);
+    w.document.getElementById('print-range').value = ''; requests.length = 0;
+    reply = chunk => ({ status: 200, body: { status: 'OK', labels: chunk.map(l => ({ jobID: l.id, status: 'OK' })) } });
+    await w.printLabels();
+    check('large labels: all printed in three requests', requests.length === 3 && /3 labels printed/.test(status()), requests.length + ' ' + status());
+    // A print box that is still printing refuses the next label with "error": it is sent again.
+    const answer = f => chunk => ({ status: 200, body: { status: 'OK', labels: chunk.map((l, i) => ({ jobID: l.id, status: f(l, i) ? 'OK' : 'error' })) } });
+    const item = l => l.data.match(/Item (\d+)/)[1], sent = () => requests.map(r => r.map(item).join('+')).join();
+    requests.length = 0; let n = 0; reply = answer(l => item(l) !== '2' || ++n > 2);
+    await w.printLabels();
+    check('a label refused while the printer is busy is sent again, each printed once and in order', sent() === '1,2,2,2,3' && /3 labels printed/.test(status()) && lastAudit().status === 'success', sent() + ' ' + status());
+    requests.length = 0; reply = answer(l => item(l) !== '2');
+    await w.printLabels();
+    check('refused every time: stops, with the attempts and the labels left', sent() === '1,2,2,2,2' && /4 attempts/.test(status()) && /Label 2 was not printed/.test(status()) && w.document.getElementById('print-range').value === '2-3', sent() + ' ' + status());
+    w.document.getElementById('print-range').value = ''; requests.length = 0; n = 0;
+    reply = chunk => requests.length === 3 ? { status: 408, body: { status: 'TIMEOUT', labels: [] } } : answer(l => item(l) !== '2')(chunk);
+    await w.printLabels();
+    check('no answer to a repeated label: not sent a third time', sent() === '1,2,2' && /Label 2 may or may not/.test(status()), sent() + ' ' + status());
+    w.document.getElementById('print-range').value = ''; requests.length = 0; n = 0; labels = make(4);
+    reply = answer((l, i) => requests.length > 1 || i < 2);
+    await w.printLabels();
+    check('small labels: only the refused ones at the end go out again', sent() === '1+2+3+4,3+4' && /4 labels printed/.test(status()), sent() + ' ' + status());
+    requests.length = 0; reply = answer(l => item(l) !== '2');
+    await w.printLabels();
+    check('a refused label before a printed one is not sent again by itself: the order would change', sent() === '1+2+3+4' && /Label 2 was not printed/.test(status()), sent() + ' ' + status());
+    w.document.getElementById('print-range').value = ''; requests.length = 0;
+    reply = chunk => ({ status: 200, body: { status: 'OK', printerStatus: '01', labels: chunk.map(l => ({ jobID: l.id, status: 'error' })) } });
+    await w.printLabels();
+    check('a printer fault is not tried again', requests.length === 1 && /labels are empty/.test(status()), requests.length + ' ' + status());
+    w.document.getElementById('print-range').value = '';
+    reply = was; requests.length = 0; }
 
   // 6b. Single Print: more than 10 identical labels go out as jobs of up to 10 copies (^PQ), numbered like Batch Print.
   requests.length = 0;

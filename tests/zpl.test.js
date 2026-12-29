@@ -6,10 +6,10 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const fn = name => { const i = html.indexOf(`function ${name}(`); return html.slice(i, html.indexOf('\n}\n', i) + 3); };
 const { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date, designWidth } = new Function(
-  'const PQ_MAX_PER_LABEL = 10, COPIES_PER_REQUEST = 100;\n' + html.match(/const FIRA_ADV = [^;]+;/)[0] + '\n' +
+  'const PQ_MAX_PER_LABEL = 10, COPIES_PER_REQUEST = 100, CHARS_PER_REQUEST = 20000, FIRA_PIC = "", picFont = () => null;\n' + html.match(/const START_NOTE = [^\n]+/)[0] + '\n' + html.match(/const FIRA_ADV = [^;]+;/)[0] + '\n' +
   ['designWidth', 'bitmapFont', 'designWrap', 'designBlock', 'gs1Parse', 'gs1Check', 'gs1CheckOk', 'gs1Date', 'gs1Encode', 'subst', 'labelCopies', 'withCopies', 'apiCopies', 'printChunks', 'labelRanges'].map(fn).join('\n') +
   '\nreturn { subst, withCopies, labelCopies, apiCopies, printChunks, labelRanges, gs1Date, designWidth };')();
-const { zplForDpi } = new Function('const gfScaled = new Map();\n' + ['gfaCompress', 'gfaDecompress', 'c128Modules', 'scaleBits', 'zplForDpi'].map(fn).join('\n') + '\nreturn { zplForDpi };')();
+const { zplForDpi } = new Function('const gfScaled = new Map(), fontPics = new Map();\n' + ['gfaCompress', 'gfaDecompress', 'c128Modules', 'scaleBits', 'zplForDpi'].map(fn).join('\n') + '\nreturn { zplForDpi };')();
 const t = (name, f) => { try { f(); console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
 t('plain value unchanged', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'abc' }), '^FO1,1^FDabc^FS'));
 t('caret in field gets ^FH\\ and hex', () => assert.equal(subst('^FO1,1^FD${A}^FS', { A: 'a^b~c\\d' }), '^FO1,1^FH\\^FDa\\5Eb\\7Ec\\5Cd^FS'));
@@ -55,7 +55,7 @@ const checkQr = (src, templates) => t(`QR fields in ${src} have the LA, prefix`,
 checkQr('the default templates', [...html.matchAll(/^\s*"zpl": (".*"),$/gm)].map(m => ({ zpl: JSON.parse(m[1]) })));
 checkQr('the example config', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates);
 // Label designer: design → ZPL
-const { sanitizeDesign, designZpl } = new Function('const tr = k => k;\n' + ['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'turnedBox', 'turnDots', 'partsBits', 'imgDots', 'whiteRects', 'designWidth', 'monoFont', 'isBitmapFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+const { sanitizeDesign, designZpl } = new Function('const tr = k => k;\n' + ['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'turnedBox', 'turnDots', 'partsBits', 'imgDots', 'whiteRects', 'designWidth', 'monoFont', 'isBitmapFont', 'isPicFont', 'cleanFontName', 'fontText', 'fontNote', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
 const design = (...elements) => sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements, samples: { NAME: 'x' } });
 const last = d => designZpl(d).split('\n').pop();
 t('designer: text', () => assert.equal(last(design({ type: 'text', x: 10, y: 20, data: 'a ${NAME}', size: 25 })), '^FO10,20^A0N,25^FDa ${NAME}^FS'));
@@ -176,7 +176,7 @@ t('designer: monospace text uses bitmap fonts D / F, snapped heights, wrapped by
 });
 t('designer: Fira Mono prints the font file E:F.TTF with the printer monospace font as fallback', () => {
   const consts = html.match(/const FIRA_ADV = [^;]+;/)[0];
-  const f = new Function(['const tr = k => k;', consts, ...['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'turnedBox', 'turnDots', 'partsBits', 'imgDots', 'whiteRects', 'designWidth', 'monoFont', 'isBitmapFont', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn)].join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+  const f = new Function(['const tr = k => k;', consts, ...['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'turnedBox', 'turnDots', 'partsBits', 'imgDots', 'whiteRects', 'designWidth', 'monoFont', 'isBitmapFont', 'isPicFont', 'cleanFontName', 'fontText', 'fontNote', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn)].join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
   const d = f.sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements: [{ type: 'text', x: 10, y: 10, data: 'AB12', size: 20, font: 'fira', wd: 30 }] });
   assert.equal(d.elements[0].font, 'fira'); assert.equal(d.elements[0].wd, undefined);
   assert.equal(f.designZpl(d).split('\n').pop(), '^FO10,10^CFD,18,10^A@N,20,,E:F.TTF^FDAB12^FS');
@@ -237,7 +237,7 @@ t('designer: images are compressed (Zebra ASCII) and turned in 90 degree steps',
 });
 
 // ZPL from elsewhere into the designer (best effort, with a list of what was left out).
-const { gfaCompress: gC, gfaDecompress, zplToDesign } = new Function(['gfaCompress', 'gfaDecompress', 'isBitmapFont', 'bitmapFont', 'gs1FromRaw', 'zplBarcode', 'barcodeImg', 'zplToDesign'].map(fn).join('\n') + '\nreturn { gfaCompress, gfaDecompress, zplToDesign };')();
+const { gfaCompress: gC, gfaDecompress, zplToDesign } = new Function(['gfaCompress', 'gfaDecompress', 'isBitmapFont', 'isPicFont', 'cleanFontName', 'fontText', 'fontNote', 'bitmapFont', 'gs1FromRaw', 'zplBarcode', 'barcodeImg', 'zplToDesign'].map(fn).join('\n') + '\nreturn { gfaCompress, gfaDecompress, zplToDesign };')();
 t('^GFA decompression undoes the compression', () => {
   const bpr = 4, hex = '00000000FFFFFFFF0F0F0F0F0F0F0F0F00FF00FF000000000000000080000001';
   assert.equal(gfaDecompress(gC(hex, bpr), bpr, hex.length / 2), hex);
@@ -455,4 +455,34 @@ t('plain pictures: same dots without run lengths, everything else unchanged', ()
   assert.equal(PM.zplPlain(`^FO1,1^GFA,16,16,4,${z}^FS^FO2,2^A0N,30^FDG,H:!^FS`), `^FO1,1^GFA,16,16,4,${hex}^FS^FO2,2^A0N,30^FDG,H:!^FS`);
   assert.equal(PM.zplPlain(`^GFA,16,16,4,${hex}^FS`), `^GFA,16,16,4,${hex}^FS`);
   assert.equal(PM.zplPlain('^GFA,9,9,1,:Z64:eJxx:1234^FS'), '^GFA,9,9,1,:Z64:eJxx:1234^FS');
+});
+const PF = new Function(html.match(/const FONT_NOTE = [^\n]+/)[0] + '\n' + ['fontNoteText'].map(fn).join('\n') + '\nreturn { FONT_NOTE, fontNoteText };')();
+t('other fonts: a text becomes one note that reads back unchanged', () => {
+  const data = 'a\\b ^XZ~_1F\nµ, ${NAME}', z = last(design({ type: 'text', x: 5, y: 6, data, size: 30, font: 'f:My Font', block: 200, lines: 3, align: 'C', rot: 'R', ink: 'X' }));
+  assert.ok(z.startsWith('^FO5,6^FR^FXFONT,My Font,30,R,200,3,0,C,'));
+  assert.equal(z.match(/[\^~]/g).length, 4);   // ^FO ^FR ^FX ^FS: nothing in the text is a command
+  assert.equal(PF.fontNoteText(PF.FONT_NOTE.exec(z)[8], k => '${' + k + '}'), data);
+});
+t('other fonts: a font name cannot carry commands or placeholders', () => {
+  const d = design({ type: 'text', x: 0, y: 0, data: 'a', size: 30, font: 'f:A^XZ,"${NAME}~<b>', wd: 9 });
+  assert.equal(d.elements[0].font, 'f:A XZ NAME b');
+  assert.ok(!('wd' in d.elements[0]));
+  assert.equal(design({ type: 'text', x: 0, y: 0, data: 'a', size: 30, font: 'f:^^' }).elements[0].font, '0');
+});
+t('a turned text with placeholders keeps where its reading starts', () => {
+  const head = '^FX PRINT Studio designer ^FS\n', B = '^FXSTART,650^FS^FO10,300^A0B,40^FD${A}^FS', I = '^FXSTART,500^FS^FO300,20^FR^A0I,40^FDx ${A}^FS';
+  for (const A of ['Ann', 'Nobu Kobayashi', 'a^b_c\\&d']) {
+    const b = /^\^FO10,(\d+)\^A0B,40(\^FH_)?\^FD/.exec(subst(head + B, { A }).slice(head.length)), i = /^\^FO(\d+),20\^FR\^A0I,40(\^FH_)?\^FDx /.exec(subst(head + I, { A }).slice(head.length));
+    assert.ok(Math.abs(+b[1] + designWidth(A, 40) - 650) <= 1 && Math.abs(+i[1] + designWidth('x ' + A, 40) - 500) <= 1);
+  }
+  assert.ok(subst(head + B, { A: 'a^b_c\\&d' }).endsWith('^FH_^FDa_5Eb_5Fc\\&d^FS'));
+  const long = subst(head + B, { A: 'W'.repeat(60) });   // wider than the label: the start stays, the end is left out
+  assert.ok(/\^FO10,\d\d?\^A0B,40\^FDW{10,}\^FS$/.test(long) && !long.includes('W'.repeat(60)));
+});
+t('large labels go to the cloud in several requests, small ones stay together', () => {
+  const sizes = list => printChunks(list.map((n, i) => ({ id: i, data: 'x'.repeat(n) }))).map(c => c.map(p => p.id));
+  assert.deepEqual(sizes([17000, 21000]), [[0], [1]]);
+  assert.deepEqual(sizes([50000, 100, 9000, 9000, 9000]), [[0], [1, 2, 3], [4]]);
+  assert.equal(sizes(Array(60).fill(300)).length, 1);
+  assert.equal(printChunks([1, 2].map(id => ({ id, data: 'ä'.repeat(2000) }))).length, 2);   // sent on as \\u00e4
 });
