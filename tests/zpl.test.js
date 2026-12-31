@@ -55,7 +55,7 @@ const checkQr = (src, templates) => t(`QR fields in ${src} have the LA, prefix`,
 checkQr('the default templates', [...html.matchAll(/^\s*"zpl": (".*"),$/gm)].map(m => ({ zpl: JSON.parse(m[1]) })));
 checkQr('the example config', JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates);
 // Label designer: design → ZPL
-const { sanitizeDesign, designZpl } = new Function('const tr = k => k;\n' + ['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'turnedBox', 'turnDots', 'partsBits', 'imgDots', 'whiteRects', 'designWidth', 'monoFont', 'isBitmapFont', 'isPicFont', 'cleanFontName', 'fontText', 'fontNote', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
+const { sanitizeDesign, designZpl } = new Function('const tr = k => k;\n' + html.match(/const FIRA_ADV = [^\n]+/)[0] + '\n' + ['sanitizeStrokes', 'sanitizeDesign', 'imgHeight', 'gfaCompress', 'rotateBits', 'turnedBox', 'turnDots', 'partsBits', 'imgDots', 'whiteRects', 'designWidth', 'monoFont', 'isBitmapFont', 'isPicFont', 'cleanFontName', 'fontText', 'fontNote', 'dzIconNames', 'dzSymbols', 'iconParts', 'iconTurned', 'iconZpl', 'shapeZpl', 'designField', 'designZpl'].map(fn).join('\n') + '\nreturn { sanitizeDesign, designZpl };')();
 const design = (...elements) => sanitizeDesign({ v: 1, w: 300, h: 150, margin: 20, elements, samples: { NAME: 'x' } });
 const last = d => designZpl(d).split('\n').pop();
 t('designer: text', () => assert.equal(last(design({ type: 'text', x: 10, y: 20, data: 'a ${NAME}', size: 25 })), '^FO10,20^A0N,25^FDa ${NAME}^FS'));
@@ -141,7 +141,7 @@ t('default templates with a design match their ZPL, in app and example config', 
   const defs = JSON.parse(html.slice(i, html.indexOf('\n};\n', i) + 2)).templates;
   const ex = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'examples', 'print-studio-config-example.json'), 'utf8')).templates;
   assert.deepEqual(defs, ex);
-  assert.equal(defs.filter(x => x.design).length, 6);
+  assert.deepEqual(defs.filter(x => x.design).map(x => x.name), ['Type 1 - text only', 'Type 1 - qr code', 'Type 12 - cryo tube', 'Type 4 - visuals', 'Type 6 - GHS', 'Type 7 - GHS', 'Type 8 - barcode', 'Type 13 - histo barcode', 'Type 11 - PCR']);
   defs.filter(x => x.design).forEach(x => assert.equal(designZpl(sanitizeDesign(x.design)), x.zpl));
 });
 t('identical labels: ^PQ is set once and counted like the API does', () => {
@@ -444,10 +444,11 @@ t('the maker is known by name or model, FLUICS printers have none', () => {
     ['zebra', 'zebra', 'brady', 'brady', 'tsc', 'tsc', 'citizen', 'other', '', '', '', '', '', '']);
   assert.equal(PM.printerMaker({ LID: 'lab', serviceName: '192.168.1.5' }), 'tsc');
 });
-t('every suggested model sets a maker or a resolution', () => {
+t('the printer names offered: the FLUICS printer and the makes, the model is typed', () => {
   const names = [...html.match(/<datalist id="printer-models">(.*?)<\/datalist>/)[1].matchAll(/value="([^"]+)"/g)].map(m => m[1]);
-  assert.ok(names.length > 40);
-  assert.deepEqual(names.filter(n => !PM.modelDpi(n)), ['Brady i3311', 'Brady i4311', 'Brady i5311']);
+  assert.deepEqual(names, ['FLUICS FP230', 'Zebra', 'Godex', 'TSC', 'Brady', 'Brother']);
+  assert.deepEqual(names.map(n => PM.printerMaker({ LID: 'x', serviceName: n })), ['', 'zebra', '', 'tsc', 'brady', 'other']);
+  assert.deepEqual(['FLUICS FP230', 'Zebra', 'Godex RT200', 'Zebra ZD230', 'TSC TE310'].map(PM.modelDpi), [300, 0, 203, 203, 300]);
 });
 t('plain pictures: same dots without run lengths, everything else unchanged', () => {
   const hex = 'FFFF0000' + 'FFFF0000' + '0000000F' + '12345678', z = PM.gfaCompress(hex, 4);

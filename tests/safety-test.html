@@ -122,15 +122,15 @@ const clear = () => Object.keys(localStorage).filter(k => k.startsWith('lr_')).f
     check('Escape leaves the field first, then closes the settings', still && !open());
     // Every window: title on top, buttons in a bar at the bottom, Close at its right end, always visible.
     const bar = (name, win, close) => { const foot = win.querySelector('.win-foot'), box = foot.parentElement.getBoundingClientRect(), last = [...foot.querySelectorAll('button')].at(-1), q = last.getBoundingClientRect();
-      check(`${name}: title on top, Close at the bottom right`, !!win.querySelector('.win-head') && /^(Close|OK)$/.test(last.textContent.trim()) && Math.abs(box.bottom - q.bottom - 13) < 6 && Math.abs(box.right - q.right - 21) < 6 && q.bottom <= a.innerHeight && win.querySelectorAll('[data-win-close]').length === (close ? 1 : 0), JSON.stringify([box.bottom - q.bottom, box.right - q.right])); return last; };
+      check(`${name}: title on top, Close at the bottom right`, !!win.querySelector('.win-head') && /^(Close|OK|Cancel)$/.test(last.textContent.trim()) && Math.abs(box.bottom - q.bottom - 13) < 6 && Math.abs(box.right - q.right - 21) < 6 && q.bottom <= a.innerHeight && win.querySelectorAll('[data-win-close]').length === (close ? 1 : 0), JSON.stringify([box.bottom - q.bottom, box.right - q.right])); return last; };
     a.openSettings('general'); bar('Settings', $('settings-modal'), 1).click(); check('Close closes the settings', !open());
     a.openSettings('templates'); bar('My label designs', $('settings-modal'), 1).click();
     a.openHelp(); bar('Manual', $('help-modal'), 1).click(); check('Close closes the manual', $('help-modal').classList.contains('hidden'));
     a.openLabelGallery(); bar('New label', $('label-gallery'), 1).click(); check('Close closes the sizes', !$('label-gallery'));
-    for (const id of ['share-dialog', 'history-dialog', 'team-items-dialog']) { $(id).showModal(); bar(id, $(id), 1).click(); check(`Close closes ${id}`, !$(id).open); }
+    for (const id of ['share-dialog', 'history-dialog', 'team-items-dialog', 'label-dialog']) { $(id).showModal(); bar(id, $(id), 1).click(); check(`Close closes ${id}`, !$(id).open); }
     $('scanner-overlay').classList.remove('hidden'); bar('Scanner', $('scanner-overlay'), 1); esc(a.document.body); check('Escape closes the scanner', $('scanner-overlay').classList.contains('hidden'));
     { const p = a.openDialog({ title: 'Title', text: 'Text', cancel: '' }); await wait(50); bar('Message', $('app-dialog'), 0).click(); await p; }
-    check('FLUICS RT230 is offered and sets 300 dpi', !!a.document.querySelector('#printer-models option[value="FLUICS RT230"]') && a.modelDpi('FLUICS RT230') === 300); }
+    check('FLUICS FP230 is offered and sets 300 dpi, like the RT230 before', !!a.document.querySelector('#printer-models option[value="FLUICS FP230"]') && a.modelDpi('FLUICS FP230') === 300 && a.modelDpi('FLUICS RT230') === 300); }
 
   // ── Stopping the printer search, in each phase ──
   { const f = a.fetch, may = a.lanMayAsk, blocked = a.lanBlocked; a.lanBlocked = () => false;

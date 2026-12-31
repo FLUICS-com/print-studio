@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>PRINT Studio usage counting</title>
+</head>
+<body>
+<script>
+// Google Analytics for PRINT Studio, in a frame of its own. index.html (countUsage) opens it only after a Yes.
+// The frame is sandboxed without "allow-same-origin": Google's script cannot reach PRINT Studio, its label data,
+// its access key or its storage, and it cannot set cookies. All it is given is the message below.
+'use strict';
+const ROUTES = ['usb', 'lan', 'cloud', 'simulator'], MODES = ['single', 'table', 'batch', 'bundle'];
+// A sandboxed frame has no cookies, and Google's script sends nothing without them. So it gets a list in memory
+// that is gone when PRINT Studio is closed. Nothing is written to the device.
+Object.defineProperty(window, 'origin', { value: 'https://studio.fluics.com' });   // it also checks this, and a sandboxed frame has none
+const jar = new Map();
+Object.defineProperty(document, 'cookie', {
+  get: () => [...jar].map(([k, v]) => k + '=' + v).join('; '),
+  set: text => {
+    const [pair, ...rest] = String(text).split(';'), at = pair.indexOf('='), name = pair.slice(0, at).trim();
+    const gone = rest.some(r => /^\s*max-age\s*=\s*(0|-)/i.test(r) || (/^\s*expires\s*=/i.test(r) && Date.parse(r.slice(r.indexOf('=') + 1)) <= Date.now()));
+    if (at < 1) return;
+    if (gone) jar.delete(name); else jar.set(name, pair.slice(at + 1).trim());
+  },
+});
+// Only print jobs may leave, whatever is switched on in Google Analytics: its "enhanced measurement" would also report
+// page views and scrolling. One request can hold several events, one per line of the body.
+const isJob = text => new URLSearchParams(text).get('en') === 'print_job';
+function onlyJobs(url, body) {
+  const at = new URL(String(url), 'https://studio.fluics.com');
+  if (at.searchParams.has('en')) return isJob(at.search) && !body ? { url: at.href } : null;
+  const jobs = typeof body === 'string' ? body.split(/\r?\n/).filter(isJob) : [];
+  return jobs.length ? { url: at.href, body: jobs.join('\r\n') } : null;
+}
+const realFetch = window.fetch.bind(window), realBeacon = navigator.sendBeacon.bind(navigator);
+window.fetch = (url, o) => {
+  const m = onlyJobs(url?.url || url, o?.body);
+  return m ? realFetch(m.url, { method: 'POST', body: m.body, mode: 'no-cors', credentials: 'omit', keepalive: true }) : Promise.resolve(new Response(null, { status: 204 }));
+};
+navigator.sendBeacon = (url, body) => { const m = onlyJobs(url, body); return m ? realBeacon(m.url, m.body) : true; };
+window.XMLHttpRequest = undefined;
+window.dataLayer = [];
+function gtag() { window.dataLayer.push(arguments); }
+let started = false;
+function start(id) {
+  if (started) return;
+  started = true;
+  gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  gtag('js', new Date());
+  gtag('config', id, {
+    client_id: crypto.getRandomValues(new Uint32Array(2)).join('.'),   // new each time PRINT Studio is opened, stored nowhere
+    send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+    page_location: 'https://studio.fluics.com/print/', page_referrer: '', page_title: 'PRINT Studio',
+  });
+  const s = document.createElement('script');
+  s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+  document.head.append(s);
+}
+window.addEventListener('message', e => {
+  const m = e.data;
+  if (e.source !== window.parent || window.parent === window || !m || !/^G-[A-Z0-9]{6,12}$/.test(m.id)) return;
+  if (!ROUTES.includes(m.route) || !MODES.includes(m.mode) || !/^\d{1,3}\.\d{1,3}(\.\d{1,3})?$/.test(m.version)) return;
+  start(m.id);
+  gtag('event', 'print_job', { print_route: m.route, print_mode: m.mode, app_version: m.version });
+});
+window.parent.postMessage({ usage: 'ready' }, '*');
+</script>
+</body>
+</html>

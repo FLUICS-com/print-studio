@@ -12,4 +12,9 @@ Redirect 301 /print/PRINTStudio.html https://studio.fluics.com/print/index.html
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(self), usb=(self), microphone=(), geolocation=(), payment=()"
   Header always set Strict-Transport-Security "max-age=2592000"
+  # The frame for Google Analytics (after the user's Yes): only Google may be reached, and "sandbox" keeps it shut off from PRINT Studio even when opened directly.
+  <Files "usage.html">
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline' https://www.googletagmanager.com; connect-src https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; sandbox allow-scripts; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    Header always set Referrer-Policy "no-referrer"
+  </Files>
 </IfModule>

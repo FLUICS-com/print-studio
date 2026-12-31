@@ -51,6 +51,7 @@ const clickHandler = (name, nth = 0) => {
   localStorage.removeItem('lr_tour');
   await loadApp(); await wait(300);
   w.askConfirm = async () => true;
+  { const tiles = () => w.document.querySelectorAll('#print-editor .lg-tile').length, n = tiles(); w.renderTemplates(); check('the label sizes stay when the designs are drawn again, for example once a font is ready', n > 0 && tiles() === n); }
   check('first visit: Single Print shows the label sizes on the page, no pop-up', !w.document.getElementById('label-gallery') && w.document.querySelectorAll('#print-editor .lg-tile').length > 0 && $('template-select').value === '');
   // ── Text (i18n): tr() keys, placeholders, plural forms, markup in step with the English table ──
   { const en = w.eval('I18N').en, src = await (await fetch('../index.html?v=' + Date.now())).text();
@@ -86,14 +87,12 @@ const clickHandler = (name, nth = 0) => {
     w.tourGo(k); await wait(1500);   // the ring glides to the box
     const ring = w.document.getElementById('tour-ring').getBoundingClientRect(), box = w.document.getElementById('tf-general').getBoundingClientRect();
     check('tour: the optional team folder step opens Settings, Team folder and rings the box', k === 6 && !w.document.getElementById('settings-modal').classList.contains('hidden') && !w.document.getElementById('section-team').classList.contains('hidden') && /Share with your team/.test(w.document.getElementById('tour-title').textContent) && Math.abs(ring.top + 6 - box.top) < 40 && !!w.document.querySelector('#tour-card .btn-primary'));
+    for (let j = 0; j < 40; j++) { const c = $('tour-card').getBoundingClientRect(); if (Math.abs(c.bottom + 12 - w.innerHeight) < 1) break; await wait(100); }
+    { const c = $('tour-card').getBoundingClientRect(), p = w.document.querySelector('.settings-panel').getBoundingClientRect(); check('tour: in the settings the card stands below the window and covers nothing', c.top >= p.bottom && c.bottom <= w.innerHeight, [p.bottom, c.top, c.bottom].join()); }
     w.tourGo(k + 1); await wait(400);
     check('tour: the team folder step is the last one, Done closes the settings and ends the tour', k === w.eval('TOUR_STEPS').length - 1 && w.document.getElementById('settings-modal').classList.contains('hidden') && !w.document.getElementById('tour-card')); }
   w.tourEnd(false); await wait(20);
   check('tour: Skip removes it and it is not offered again', !w.document.getElementById('tour-card') && JSON.parse(localStorage.getItem('lr_tour')).seen === true);
-  w.setPrintMode('bundle'); await wait(50);
-  const hintShown = !!w.document.getElementById('tour-hint');
-  w.tourHintClose('bundle'); w.setPrintMode('batch'); await wait(30); w.tourHintClose('batch'); w.setPrintMode('bundle'); await wait(30);
-  check('mode hint: shown the first time only', hintShown && !w.document.getElementById('tour-hint'));
   w.setPrintMode('single'); await wait(50);
 
   // ── Table Print: manual column choices survive reload and new data ──────
@@ -169,8 +168,10 @@ const clickHandler = (name, nth = 0) => {
   check('Remove data removes the original too', $('paste-original-btn').classList.contains('hidden') && $('paste-original').classList.contains('hidden'));
   { const shown = id => $(id).getClientRects().length > 0, btn = id => $(id).click();
     check('menu order: Single, Table, Batch, Label Bundles', [...w.document.querySelectorAll('.mode-card')].map(b => b.id).join() === 'tab-single,tab-paste,tab-batch,tab-bundle' && /Table Print/.test($('tab-paste').textContent));
-    check('four equal tiles, paste field, link field and header choice hidden', ['table-fill', 'table-paste', 'table-upload', 'table-sheet'].every(shown) && !shown('sheet-url') && new Set([...w.document.querySelectorAll('.table-tile')].map(b => b.offsetHeight)).size === 1 && !shown('paste-input') && !shown('paste-header-row'));
-    check('Copy for AI and the spreadsheet template show before a tile is opened', shown('paste-link-offer')); btn('table-paste'); check('the paste tile opens the text field with Copy for AI and the spreadsheet below', shown('paste-input') && shown('paste-link-offer') && $('table-paste').getAttribute('aria-expanded') === 'true');
+    check('three equal tiles, the other ways in one line, paste field, link field and header choice hidden', w.document.querySelectorAll('.table-tile').length === 3 && ['table-fill', 'table-paste', 'table-upload', 'table-sheet'].every(shown) && !shown('sheet-url') && new Set([...w.document.querySelectorAll('.table-tile')].map(b => b.offsetHeight)).size === 1 && !shown('paste-input') && !shown('paste-header-row'));
+    check('without a table: the printer and the label show, no print buttons, no pager, no Got it box', shown('printer-field') && shown('label-preview') && !shown('print-buttons') && !shown('lbl-nav-row') && !shown('label-preview-note') && !$('tour-hint') && /Every row becomes one label/.test($('paste-intro').textContent));
+    w.setPrintMode('batch'); check('Batch Print has them', shown('print-buttons') && shown('lbl-nav-row')); w.setPrintMode('paste'); check('back in Table Print they are hidden again', !shown('print-buttons'));
+    check('AI assistant and the spreadsheet template show before a tile is opened', shown('paste-link-offer') && ['Google Sheet', 'AI assistant', 'Spreadsheet with print links'].every(t => [...$('paste-link-offer').querySelectorAll('button')].some(b => b.textContent === t && b.getClientRects().length))); btn('table-paste'); check('the paste tile opens the text field, the other ways stay', shown('paste-input') && shown('paste-link-offer') && $('table-paste').getAttribute('aria-expanded') === 'true');
     btn('table-paste'); check('and closes it', !shown('paste-input'));
     { const f = w.fetch, ask = w.askConfirm, say = w.showMessage, urls = [], asks = [], said = [], id = 'e/2PACX-' + 'a'.repeat(30), base = `https://docs.google.com/spreadsheets/d/${id}/`, status = () => $('paste-source-status').textContent;
       let csv = 'Name,Note\n"Buffer A, pH 7",5;6\n007,ä µ', type = 'text/csv; charset=utf-8', opts;
@@ -178,7 +179,7 @@ const clickHandler = (name, nth = 0) => {
       w.askConfirm = async m => { asks.push(m); return false; }; w.showMessage = async m => { said.push(m); };
       check('published links become the CSV address, with the chosen sheet', w.sheetCsvUrl(base + 'pubhtml?gid=12&single=true') === base + 'pub?gid=12&single=true&output=csv' && w.sheetCsvUrl(' ' + base + 'pub?output=csv ') === base + 'pub?output=csv');
       check('other addresses are refused', [base.replace('https', 'http') + 'pub', base.replace('docs.google.com', 'docs.google.com.evil.test') + 'pub', base.replace('docs.', 'x@evil.test/docs.') + 'pub', 'javascript:alert(1)', '', base + 'edit'].every(x => w.sheetCsvUrl(x) === ''));
-      btn('table-sheet'); check('the tile opens the link field with the warning that the sheet is public', shown('sheet-url') && /Anyone with the link/.test($('sheet-box').textContent) && !shown('paste-link-offer'));
+      btn('table-sheet'); check('Google Sheet opens the link field with the warning that the sheet is public', shown('sheet-url') && /Anyone with the link/.test($('sheet-box').textContent) && $('table-sheet').getAttribute('aria-expanded') === 'true');
       await w.loadSheetLink('https://docs.google.com/spreadsheets/d/1abcdefghijklmnopqrstuvwxyz/edit#gid=0'); check('a normal link is explained, nothing is requested', /normal link/.test(status()) && !urls.length);
       type = 'text/html'; await w.loadSheetLink(base + 'pub?output=csv'); check('a page instead of rows is named', /could not be read/.test(status()) && !w.pasteState().headers.length);
       type = 'text/csv; charset=utf-8'; await w.loadSheetLink(base + 'pub?output=csv'); await wait(30);
@@ -196,7 +197,7 @@ const clickHandler = (name, nth = 0) => {
       w.loadPastedText('X\tY\n1\t2'); check('other data has no Load again', !P().sheetUrl && !shown('sheet-reload'));
       await w.clearPaste(); delete S().lastUsed.sheetUrl; $('sheet-url').value = ''; w.toggleSheetBox(false); w.fetch = f; w.askConfirm = ask; w.showMessage = say; }
     const clip = (type, text, files = []) => { const d = new w.DataTransfer(); if (text) d.setData('text/plain', text); files.forEach(f => d.items.add(f)); return type === 'paste' ? new w.ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d }) : new w.DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d }); };
-    $('table-fill').dispatchEvent(clip('paste', 'Name\tType\nA\tblood\nB\tserum')); await wait(60);
+    $('table-fill').dispatchEvent(clip('paste', 'Name\tType\nA\tblood\nB\tserum')); await wait(60); check('with a table the print buttons and the pager are there', shown('print-buttons') && shown('lbl-nav-row'));
     check('pasting anywhere on the page loads the cells', S().lastUsed.paste.rows.length === 2 && S().lastUsed.paste.source === 'Clipboard' && shown('paste-header-row'), JSON.stringify(S().lastUsed.paste));
     w.document.body.dispatchEvent(clip('paste', 'X\nY')); await wait(40); check('a second paste does not replace a loaded table', S().lastUsed.paste.rows.length === 2);
     w.clearPaste(); await wait(60);
@@ -285,7 +286,19 @@ const clickHandler = (name, nth = 0) => {
     check('Table Print has no Copies target', !/Copies/.test(w.pasteMappingOptions('')));
     check('a choice outside the template is not offered unless already set', !/NOT_HERE_XYZ/.test(w.pasteMappingOptions('')) ); }
   w.setPrintMode('batch'); await wait(120);
-  check('Batch Print: no list of placeholders above the rows, one row each', $('tmpl-tokens').classList.contains('hidden') && w.templateTokens(w.currentTemplate()).length === $('batch-rows').children.length && $('batch-count-box').closest('#print-box') && !$('batch-count-box').classList.contains('hidden'));
+  check('Batch Print: no list of placeholders above the rows, one row each', $('tmpl-tokens').classList.contains('hidden') && w.templateTokens(w.currentTemplate()).length === $('batch-rows').children.length && $('batch-count-box').closest('#batch-pane') && $('batch-copies').getClientRects().length > 0);
+  { const box = $('preview-table-pane'), t = $('preview-list-toggle'), seen = e => e.getClientRects().length > 0, was = S().lastUsed.batch.copies;
+    w.onBatchCopies(3);
+    check('Batch Print: the list of labels is folded, Show list opens it', !seen(box) && seen(t) && t.getAttribute('aria-expanded') === 'false');
+    t.click(); check('Batch Print: the open list has one row per label', seen(box) && t.getAttribute('aria-expanded') === 'true' && $('preview-body').rows.length === 3); t.click();
+    check('Batch Print: folded again', !seen(box));
+    w.onBatchCopies(1001); check('too many labels are named with the list folded', seen($('preview-size-note')) && /too many/.test($('preview-size-note').textContent));
+    w.onBatchCopies(3); check('the note goes with a normal number', !seen($('preview-size-note')));
+    const open = $('print-range-open'), inp = $('print-range');
+    check('print range: a link until it is wanted', seen(open) && !seen(inp));
+    open.click(); check('print range: the link opens the field with the cursor in it', !seen(open) && seen(inp) && w.document.activeElement === inp);
+    w.setPrintMode('bundle'); await wait(80); check('Label Bundles: the list is folded too, the range is a link again', !seen(box) && seen(t) && !seen(inp)); w.setPrintMode('batch'); await wait(80);
+    inp.value = '2-3'; w.syncPrintButton(); check('print range: shown when a failed print filled it in', seen(inp) && !seen(open)); inp.value = ''; w.onBatchCopies(was); }
   { const link = $('tmpl-edit-link'), back = S().lastUsed.mode, ids = S().templates.map(x => x.id), single = S().lastUsed.byMode?.single?.template;
     for (const m of ['batch', 'paste', 'bundle']) { w.setPrintMode(m); await wait(80); check(`${m}: the design has a link to the designer`, link.getClientRects().length > 0); }
     w.setPrintMode('batch'); await wait(80); const sel = $('template-select'), was = sel.value, other = ids.find(x => x !== was && x !== single) || was;
@@ -368,6 +381,8 @@ const clickHandler = (name, nth = 0) => {
     { const d = { w: 460, h: 107, margin: 15 }, bg = w.dzShapeBackground(d), card = w.galleryCard('s39x9', w.eval('DZ_PRESETS').s39x9);
       check('Type 11 is drawn with hole, fold and tab, other labels are not', /evenodd/.test(bg) && /stroke-dasharray="9 5"/.test(bg) && /evenodd/.test(card) && !/evenodd/.test(w.dzShapeBackground({ w: 300, h: 150, margin: 8 })));
       check('Type 11: one field on each side of the fold, not over the hole or the notches, the tab counts', w.dzOverHole(d, 20, 30, 40, 40) && !w.dzOverHole(d, 96, 15, 100, 77) && w.dzInSafe(d, 96, 15, 120, 77) && w.dzInSafe(d, 232, 15, 170, 77) && !w.dzInSafe(d, 96, 15, 300, 77) && !w.dzInSafe(d, 350, 15, 90, 77) && w.dzInSafe(d, 350, 25, 90, 55) && !w.dzOverHole({ w: 300, h: 150, margin: 8 }, 20, 30, 40, 40)); }
+    check('label sizes: several types are listed short', w.shortTypes('50.8 × 25.4 mm (Type 4, Type 10, Type 17)') === '50.8 × 25.4 mm (Type 4, 10, 17)' && w.shortTypes('(Type 11, PCR strips)') === '(Type 11, PCR strips)' && (o => o.name === 'Type 1, 3' && o.size === '25.4 × 12.7 mm')(w.sizeItems().find(o => o.key === 's25x13')));
+    check('label sizes: width first, as the label comes out of the printer', Object.values(w.eval('DZ_PRESETS')).every(p => { const [, a, b] = /^([\d.]+) × ([\d.]+)/.exec(p.name); return Math.sign(a - b) === Math.sign(p.w - p.h); }) && (([, a, b]) => +a < +b)(/<svg width="(\d+)" height="(\d+)"/.exec(w.galleryCard('g65x35', w.eval('DZ_PRESETS').g65x35))));
     { const P = w.eval('DZ_PRESETS'), T = w.eval('DEFAULTS').templates.filter(x => x.design?.w === 300 && x.design.h === 150);
       check('Type 1 labels have the margin of the Type 12 rectangle', P.s25x13.margin === w.eval('SAFE_INSET') && T.length > 1 && T.every(x => x.design.margin === 8 && w.designOf(x))); }
     { const was = w.dzSelected()?.id; w.dzAdd('text'); w.document.getElementById('dz-inline-text')?.blur(); w.dzSet('block', '120'); w.renderDzProps();
@@ -439,10 +454,13 @@ const clickHandler = (name, nth = 0) => {
     check('FLUICS CONNECT comes last, after RAPID LABEL, with a demo invitation', !!cc && cc.previousElementSibling?.id === 'shop-rapid' && [...cc.querySelectorAll('a')].some(a => /Book an online demo/.test(a.textContent) && a.href === 'https://fluics.com/book-a-demo/'));
     const live = w.shopFromStore([{ id: 43080, name: 'Label &#8220;new&#8221; Type 1', description: '<p>1 ribbon roll Type R20 for 5 label rolls</p>', permalink: 'https://fluics.com/product/x/', prices: { price: '4650', currency_minor_unit: 2, currency_code: 'EUR' }, price_html: '<span class="uom">/1000 labels</span>', images: [{ thumbnail: 'https://fluics.com/i.png' }] }]);
     check('live shop data: current name (decoded), price, pack size and ribbon; products gone from the shop left out', live.products.length === 1 && live.products[0].name === 'Label \u201cnew\u201d Type 1' && live.products[0].price === '46.50' && live.products[0].unit === '1000 labels' && live.products[0].ribbon === 'R20' && live.products[0].perRibbon === 5 && live.products[0].labelType === 1 && !!live.connect);
-    w.__kit = w.shopFromStore([{ id: 45691, name: 'FLUICS PRINT Laboratory Cryo-Label Starter Kit', permalink: 'https://fluics.com/product/kit/', prices: { price: '187300', currency_minor_unit: 2, currency_code: 'EUR' } }, { id: 43083, name: 'Online Label Printer Type RT230', permalink: 'https://fluics.com/product/p/' }]);
+    w.__kit = w.shopFromStore([{ id: 45691, name: 'FLUICS PRINT Laboratory Cryo-Label Starter Kit', permalink: 'https://fluics.com/product/kit/', prices: { price: '187300', currency_minor_unit: 2, currency_code: 'EUR' } }, { id: 45805, name: 'FLUICS Printer Type FP230', permalink: 'https://fluics.com/product/p/' }]);
     w.eval("shopData = window.__kit; shopKey = ''"); w.renderShop();
     { const kg = [...w.document.querySelectorAll('#shop-section .shop-group')];
-      check('the starter kit shows once the shop lists it, first, in one row with the printer', /Starter kit/i.test(kg[0]?.firstElementChild.textContent) && /Starter Kit/.test(kg[0].textContent) && kg[0].querySelector('a').href === 'https://fluics.com/product/kit/' && /Printer/i.test(kg[0].children[1]?.textContent) && kg[0].children[1].className.includes('sm:col-start-3')); }
+      check('the starter kit shows once the shop lists it, first, in one row with the printer', /Starter kit/i.test(kg[0]?.firstElementChild.textContent) && /Starter Kit/.test(kg[0].textContent) && kg[0].querySelector('a').href === 'https://fluics.com/product/kit/' && /Printer/i.test(kg[0].children[1]?.textContent) && kg[0].children[1].className.includes('sm:col-start-4')); }
+    w.eval("shopData = { ...window.__kit, products: [{ ...window.__kit.products[0], id: 'k2', name: 'Second Starter Kit' }, ...window.__kit.products] }; shopKey = ''"); w.renderShop();
+    { const kg = [...w.document.querySelectorAll('#shop-section .shop-group')];
+      check('two starter kits and the printer share one row', kg[0].children.length === 2 && kg[0].children[0].querySelectorAll('.shop-card').length === 2 && kg[0].children[0].className.includes('col-span-2') && /Printer/i.test(kg[0].children[1].textContent) && kg[0].children[1].className.includes('sm:col-start-4')); }
     w.eval("shopData = SHOP_SNAPSHOT; shopKey = ''"); w.renderShop();
     check('RAPID LABEL is always shown, right above CONNECT', !!$('shop-rapid') && $('shop-rapid').nextElementSibling?.id === 'shop-connect' && [...$('shop-rapid').querySelectorAll('a')].some(a => a.href === 'https://rapid.fluics.com/app'));
     check('CONNECT has a Learn more link', [...$('shop-connect').querySelectorAll('a')].some(a => /Learn more about FLUICS CONNECT/.test(a.textContent) && a.href === 'https://fluics.com/'));
@@ -455,6 +473,17 @@ const clickHandler = (name, nth = 0) => {
     const tok = w.templateTokens(w.currentTemplate()).find(t => t !== b.items[0]?.token && t !== b.counter?.token);
     w.setBundleTypeToken(tok); await wait(80);
     check('the label type placeholder is chosen once for every row', b.items.length > 0 && b.items.every(it => it.token === tok) && !w.wantedTokens('bundle').includes(tok));
+    { const seen = id => $(id).getClientRects().length > 0, text = () => $('bundle-setup-text').textContent, all = S().bundles, last = JSON.stringify(S().lastUsed), was = $('template-select').value;
+      check('Label Bundles: the bundle stands above the design, type and number are one sentence', $('bundle-select').getBoundingClientRect().bottom <= $('tmpl-pick-btn').getBoundingClientRect().top && !seen('bundle-setup') && text().includes(tok), text());
+      $('bundle-setup-btn').click(); check('Change opens the fields for type and number, Done closes them', seen('bundle-type') && seen('bundle-counter') && $('bundle-setup-btn').getAttribute('aria-expanded') === 'true');
+      $('bundle-setup-btn').click(); check('closed again', !seen('bundle-setup'));
+      w.setBundleCounter('token', ''); check('no numbering is said in the sentence', /without numbering/.test(text()), text());
+      const keep = w.askText; w.askText = async () => 'New one'; S().bundles = [...all]; w.addBundle(); await wait(50); w.askText = keep;
+      check('a new bundle starts with the fields open', seen('bundle-setup') && w.currentBundle().name === 'New one');
+      w.selectBundle(b.id); check('choosing another bundle folds them', !seen('bundle-setup'));
+      b.items.forEach(it => { it.token = 'NOT_THERE'; }); w.renderBundlePane(); check('a placeholder the design does not have: the fields are open', seen('bundle-setup') && !seen('bundle-setup-btn') && /Choose the placeholder/.test(text()));
+      S().bundles = []; w.renderBundlePane(); check('no bundle yet: no fields, no + Label type', !seen('bundle-setup') && !seen('bundle-add-type') && /Click \+ New/.test($('bundle-items').textContent));
+      S().bundles = all; S().lastUsed = JSON.parse(last); $('template-select').value = was; w.setBundleTypeToken(tok); w.renderBundlePane(); await wait(50); }
     const keepAsk = w.askText; w.askText = async () => 'Renamed bundle'; await w.renameBundle(); w.askText = keepAsk;
     check('Rename names the bundle through the app dialog', b.name === 'Renamed bundle' && /Renamed bundle/.test($('bundle-select').selectedOptions[0].textContent));
     w.setPrintMode('single'); await wait(120); }
@@ -576,10 +605,18 @@ const clickHandler = (name, nth = 0) => {
     face.click(); await wait(300);
     check('My label designs opens the designs with previews, without the settings menu', open() && $('settings-title').textContent === 'My label designs' && !w.document.querySelector('.settings-side').offsetWidth && $('designs-new').offsetWidth > 0 && w.document.querySelectorAll('#templates-list [id^="tpl-preview-"] svg').length > 1 && !s.offsetWidth);
     w.closeSettings(); w.openSettings('general'); check('the settings have their menu again, without the designs', $('settings-title').textContent === 'Settings' && w.document.querySelector('.settings-side').offsetWidth > 0 && !$('snav-templates') && !$('designs-new').offsetWidth); w.closeSettings(); await wait(100);
-    { s.value = 'manage'; w.onTemplateSelect(); const o = open(); w.closeSettings(); await wait(100);
-      check('My label designs in the list of the other modes opens them and keeps the design', o && s.value === was); }
     check('name and Save sit in the designer; Placeholders box only with placeholders, apart from Print', !!$('dz-save').closest('#print-design') && $('single-vars').classList.contains('hidden') === !$('single-rows').children.length && !$('print-box').contains($('single-rows')));
-    w.setPrintMode('paste'); check('the other modes show the chosen design in the list', !face.offsetWidth && w.getComputedStyle(s).opacity === '1'); w.setPrintMode('single'); }
+    for (const mode of ['paste', 'batch', 'bundle']) {
+      w.setPrintMode(mode); await wait(80);
+      const btn = $('tmpl-pick-btn'), before = s.value, name = id => S().templates.find(t => t.id === id)?.name, next = S().templates.find(t => t.id !== before);
+      const shown = !face.offsetWidth && btn.offsetWidth > 0 && !s.offsetWidth && $('tmpl-pick-name').textContent === name(before);
+      btn.click(); await wait(250);
+      const over = open() && $('settings-title').textContent === 'Choose a label design' && w.document.querySelectorAll('#templates-list .tpl-chosen').length === 1 && w.document.querySelector('#templates-list .tpl-chosen').dataset.tplCard === before;
+      $(`tpl-preview-${next.id}`).click(); await wait(200);
+      check(`${mode}: Label design opens all designs with previews; a click chooses one and stays in the mode`, shown && over && !open() && w.eval('printMode') === mode && s.value === next.id && $('tmpl-pick-name').textContent === next.name && w.eval('modeSel().template') === next.id && (mode !== 'bundle' || w.eval('currentBundle()?.templateId') === next.id), `${shown} ${over} ${s.value}`);
+      s.value = before; w.onTemplateSelect(); await wait(80);
+    }
+    w.setPrintMode('single'); await wait(80); }
 
   // Fingers on the canvas: a corner is taken from nearby, two fingers size the selected element.
   { w.setPrintMode('single'); const keepDz = JSON.stringify(w.eval('dz')); w.dzAdd('box'); await wait(50);
@@ -630,6 +667,25 @@ const clickHandler = (name, nth = 0) => {
     const mid = $('m-tzpl').value === zpl && el().x > was;
     P('pointerup', w.document, x + 20); check('the ZPL is written when a dragged element is let go', mid && $('m-tzpl').value !== zpl && $('m-tzpl').value === w.designZpl(now()));
     w.__keep = JSON.parse(keepDz); w.eval('dz = window.__keep; dzTouch = null; dzUndoStack = []; dzRedoStack = []'); w.dzSelectIds([]); w.dzChanged(); w.renderDz(); }
+
+  // Moving an element: it snaps to the margin, the centre and other elements, with a line; Alt moves freely.
+  { w.setPrintMode('single'); const keepDz = JSON.stringify(w.eval('dz')); w.eval("dz = { w: 600, h: 300, margin: 20, elements: [{ id: 'a', type: 'box', x: 200, y: 60, rot: 'N', data: '', w: 100, h: 50, t: 4, ink: 'B', fill: '', round: 0 }, { id: 'b', type: 'box', x: 400, y: 170, rot: 'N', data: '', w: 60, h: 30, t: 4, ink: 'B', fill: '', round: 0 }] }"); w.dzSelectIds([]); w.dzChanged(); w.renderDz(); await wait(50);
+    const svg = $('dz-svg'); svg.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const el = id => w.eval('dz').elements.find(e => e.id === id), lines = () => [...w.document.querySelectorAll('#dz-guides path')].map(q => q.getAttribute('d')), frame = () => new Promise(done => w.requestAnimationFrame(() => w.requestAnimationFrame(done)));
+    // Drag element id so that without snapping its corner would be at x, y.
+    const drag = async (id, x, y, altKey = false, end = true) => { const e = el(id), k = w.eval("(document.querySelector('#dz-svg [data-dz-turn]') || document.getElementById('dz-svg')).getScreenCTM()"), at = (a, b) => new w.DOMPoint(a, b).matrixTransform(k), n = w.document.querySelector(`[data-dz-el="${id}"]`), from = at(e.x + 10, e.y + 10), to = at(x + 10, y + 10);
+      const P = (type, target, q) => target.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', pointerId: 1, altKey, clientX: q.x, clientY: q.y }));
+      P('pointerdown', n, from); P('pointermove', w.document, to); await frame(); const seenLines = lines(); if (end) { P('pointerup', w.document, to); await wait(30); } return seenLines; };
+    let g = await drag('b', 202, 200); check('snaps to the left edge of another element and shows one line reaching both', el('b').x === 200 && el('b').y === 200 && g.length === 1 && g[0] === 'M200 60V230', g + ' ' + el('b').x + ',' + el('b').y);
+    check('the line is gone when it is let go, the ZPL is written', !lines().length && $('m-tzpl').value === w.designZpl(w.eval('dz')));
+    g = await drag('b', 272, 133); check('snaps to the centre of the label, both ways', el('b').x === 270 && el('b').y === 135 && g.length === 2 && g[0] === 'M300 0V300', g + ' ' + el('b').x + ',' + el('b').y);
+    g = await drag('b', 21, 249); check('snaps to the dotted margin', el('b').x === 20 && el('b').y === 250 && g.length === 2, g + ' ' + el('b').x + ',' + el('b').y);
+    g = await drag('b', 202, 200, true); check('Alt moves freely, without a line', el('b').x === 202 && !g.length, el('b').x);
+    g = await drag('b', 341, 201); check('nothing near: it stays where it is put', el('b').x === 341 && el('b').y === 201 && !g.length, g + ' ' + el('b').x);
+    w.eval("dz.turn = '1'"); w.renderDz(); await wait(30); $('dz-svg').scrollIntoView({ block: 'center', behavior: 'instant' }); g = await drag('b', 201, 220); check('also on a label shown turned', el('b').x === 200 && g.length === 1, g + ' ' + el('b').x); w.eval('delete dz.turn'); w.renderDz();
+    w.eval("dz.elements.push({ ...dz.elements[1], id: 'c', x: 460, y: 200 }); dz.elements[1].x = 400; dz.elements[1].y = 200"); w.dzSelectIds(['b', 'c']); w.renderDz(); await wait(30); $('dz-svg').scrollIntoView({ block: 'center', behavior: 'instant' });
+    g = await drag('b', 202, 230); check('several elements move together and snap as one', el('b').x === 200 && el('c').x === 260 && el('b').y === el('c').y, el('b').x + ',' + el('c').x);
+    w.__keep = JSON.parse(keepDz); w.eval('dz = window.__keep; dzUndoStack = []; dzRedoStack = []'); w.dzSelectIds([]); if (w.__keep) w.dzChanged(); w.renderDz(); }
 
   // Unit of length: label sizes in mm or inch, the fields of an element always in printer dots.
   { const keepUnit = S().settings.unit, field = k => +$('dz-p-' + k).value, shown = () => { const r = w.document.querySelector('#dz-svg [data-dz-el="' + w.eval('dzSel') + '"] > rect:last-child').getBoundingClientRect(), o = w.document.querySelector('#dz-svg .dz-surround').nextElementSibling.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, o.width]; };
@@ -700,10 +756,28 @@ const clickHandler = (name, nth = 0) => {
     check('size, rotate, undo and Visual / Code stand in one row', tops().size === 1, [...tops()].join());
     w.eval('tmplDirty = false'); w.openDialog = od; w.setPrintMode(keepMode); await wait(150); }
 
+  // Cloud printing: many printers are folded away behind a button, a few are always shown.
+  { const was = w.eval('printers'), many = n => { w.eval('cloudAll = false'); w.eval(`printers = Array.from({ length: ${n} }, (_, i) => ({ LID: 'CL' + i, serviceName: 'Cloud ' + i, comment: '' }))`); w.renderPrinters(); };
+    const btn = $('cloud-all'), hidden = id => $(id).classList.contains('hidden');
+    many(9); check('9 cloud printers: a button offers the list', !hidden('cloud-all') && btn.textContent === 'Show all 9 printers' && hidden('cloud-printers') && btn.getAttribute('aria-expanded') === 'false', btn.textContent);
+    btn.click(); check('the button opens the list with every printer, and closes it', !hidden('cloud-printers') && $('printers-list').querySelectorAll('.list-row').length === 9 && btn.textContent === 'Hide printers'); btn.click(); check('hidden again', hidden('cloud-printers'));
+    many(3); check('3 printers are shown without a button', hidden('cloud-all') && !hidden('cloud-printers'));
+    w.eval('cloudAll = false'); w.__was = was; w.eval('printers = window.__was'); w.renderPrinters(); }
+  // A new label has a name at once: type or size and date; it follows the size until the user writes one.
+  { const name = () => $('m-tname2').value, day = w.formatDate(w.todayIso(), w.dateFmt()), mm = S().settings.unit === 'mm', n = S().templates.length;
+    w.eval('tmplDirty = false'); w.startLabel('s25x13'); await wait(80);
+    check('a new label is named by type and date, the name does not wait for typing', new RegExp('^Type \\d+, ').test(name()) && name().endsWith(day) && w.document.activeElement?.dataset?.dzAdd === 'text' && !w.eval('tmplDirty'), name());
+    w.dzPreset('s51x25'); await wait(50); const other = name(); check('the proposed name follows another size', other !== 'Type 1, ' + day && /^Type (4|10|17), /.test(other), other);
+    w.dzPreset('own'); w.dzOwn('w', mm ? '40' : '1.575'); w.dzOwn('h', mm ? '20' : '0.787'); await wait(50); check('an own size gives the size', /^40(\.\d)? × 20(\.\d)? mm, /.test(name()), name());
+    $('m-tname2').value = 'My tube'; w.dzNameChanged(); w.dzPreset('s25x13'); await wait(50); check('a name the user wrote stays', name() === 'My tube', name());
+    $('m-tname2').value = ''; w.dzNameChanged(); w.renderDz(); check('an emptied name is not filled again', name() === '');
+    w.eval('tmplDirty = false'); w.startLabel('s25x13'); await wait(50); const first = name(), id = w.saveTemplate(); w.startLabel('s25x13'); await wait(50);
+    check('the same name on the same day gets a number', name() === first + ' (2)', name());
+    w.eval('tmplDirty = false'); S().templates = S().templates.filter(t => t.id !== id); w.save(); w.syncPrintDesigner(); check('the test label is gone again', S().templates.length === n); }
   // New label: every tile is one button, without links to ready designs; the tour finds the Type 1 tile.
   { w.openLabelGallery(); const g = $('label-gallery'), tiles = [...g.querySelectorAll('.lg-tile')], t1 = w.eval('tourType1Tile()');
     check('size tiles have no pre-filled links', tiles.length === 9 && !/pre-filled|empty label/i.test(g.textContent) && tiles.every(b => b.tagName === 'BUTTON' && b.parentElement.classList.contains('grid')), tiles.length);
-    check('the tour rings the Type 1 tile', t1?.parentElement.closest('#label-gallery') === g && /25\.4 × 12\.7/.test(t1.textContent) && /Type 1, 2, 3/.test(t1.textContent), t1?.textContent);
+    check('the tour rings the Type 1 tile', t1?.parentElement.closest('#label-gallery') === g && /25\.4 × 12\.7/.test(t1.textContent) && /Type 1, 3/.test(t1.textContent), t1?.textContent);
     w.closeLabelGallery(); }
 
   // Type 4 factory design: a valid GS1 barcode from the start, on the label and on the saved card.
@@ -859,7 +933,7 @@ const clickHandler = (name, nth = 0) => {
     // Resolution: by model name or chosen; the sent ZPL fits it, the saved design does not change.
     { const row = () => $('lan-printers').querySelector('.list-row'), zpl = w.currentTemplate().zpl;
       { const f = $('label-type-field'), rows = w.printCounts().rows.filter(r => r.lid === id), type = w.loadedLabel(id, w.currentTemplate());
-        check('the label type field shows below the printer, with a suggestion', !f.classList.contains('hidden') && $('label-type').value === type.code && type.from === 'suggested' && /Suggested/.test($('label-type').title));
+        check('the label type field shows below the printer, with a suggestion', !f.classList.contains('hidden') && $('label-type').value === type.code && type.from === 'suggested' && /Suggested/.test($('label-line-text').title));
         check('labels sent to a network printer are counted', rows.length === 1 && rows[0].printed === n && rows[0].type === type.code);
         const size = { labelWidth: 2, labelHeight: 1 };
         check('Type 4 and Type 10: the name decides, else the first of the size, and a choice is remembered for the printer', w.loadedLabel(id, { name: 'Box Type 10', ...size }).code === 'T10' && w.loadedLabel(id, { name: 'Box', ...size }).code === 'T04' && w.loadedLabel(id, { name: 'x', labelWidth: 3, labelHeight: 3 }).code === ''
@@ -933,7 +1007,7 @@ const clickHandler = (name, nth = 0) => {
     const realGodex = w.lanIsGodex; w.lanIsGodex = async ip => ip === '10.1.2.50';
     $('lan-ip').value = '10.1.2'; await w.lanFind();
     const rows = [...$('lan-found').querySelectorAll('.list-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim());
-    check('Find printers lists what answered, the GoDEX first, also from the second pass', rows.length === 3 && /GoDEX label printer 10\.1\.2\.50/.test(rows[0]) && /Other device.*10\.1\.2\.7/.test(rows[1]) && /10\.1\.2\.9/.test(rows[2]) && /3 devices found/.test($('lan-status').textContent) && $('lan-btn').textContent === 'Find printers');
+    check('Find printers lists what answered, the label printer first, also from the second pass', rows.length === 3 && /Label printer found 10\.1\.2\.50/.test(rows[0]) && /Other device.*10\.1\.2\.7/.test(rows[1]) && /10\.1\.2\.9/.test(rows[2]) && /3 devices found/.test($('lan-status').textContent) && $('lan-btn').textContent === 'Find printers');
     check('the search never touches the print port or another network', tried.length > 254 && tried.every(u => /^http:\/\/10\.1\.2\.\d+\/$/.test(u)));
     $('lan-found').querySelector('[data-onclick="lanAddFound"]').click(); await wait(150);
     check('Add takes a found printer over', S().lanPrinters.length === 1 && S().lanPrinters[0].ip === '10.1.2.50' && /In the list/.test($('lan-found').querySelector('.list-row').textContent));
@@ -946,17 +1020,17 @@ const clickHandler = (name, nth = 0) => {
       $('lan-ip').value = ''; await w.lanGo(); const a = $('lan-status').textContent; $('lan-ip').value = '192.168.1.60'; await w.lanGo(); const b = $('lan-status').textContent;
       const ready = await w.lanReady(S().lanPrinters[0].id);
       check('a browser that blocks network printers says so for search, add and print', !http && /every browser on iPhone/.test(a) && a === b && ready === false && !tried.length && S().lanPrinters.length === n);
-      w.lanIos = () => false; w.lanRefresh(); $('lan-ip').value = ''; const btn = $('lan-btn').textContent, note = !$('lan-safari-note').classList.contains('hidden') && $('lan-safari-note').textContent; await w.lanGo(); const c = $('lan-status').textContent; $('lan-ip').value = '192.168.1.61'; await w.lanGo(); const d = $('lan-status').textContent;
+      w.lanIos = () => false; w.lanRefresh(); $('lan-ip').value = ''; const btn = !$('lan-search').classList.contains('hidden'), note = !$('lan-safari-note').classList.contains('hidden') && $('lan-safari-note').textContent; await w.lanGo(); const c = $('lan-status').textContent; $('lan-ip').value = '192.168.1.61'; await w.lanGo(); const d = $('lan-status').textContent;
       const ok = await w.lanReady(S().lanPrinters.at(-1).id);
-      check('Safari on a Mac: the button says Add printer, a line points to Chrome or Edge for the search', btn === 'Add printer' && /In Chrome or Edge, Find printers searches/.test(note));
+      check('Safari on a Mac: only the address field, a line points to Chrome or Edge for the search', !btn && /self-test label/.test($('lan-new-how').textContent) && /In Chrome or Edge, Find printers searches/.test(note));
       check('Safari on a Mac: no search, but adding and printing go ahead without asking the printer', w.lanSafari() && /own network/.test(c) && /Safari cannot check the printer/.test(d) && S().lanPrinters.length === n + 1 && ok === true && !tried.length);
-      S().lanPrinters.pop(); w.lanIos = ios; w.lanPageHttps = https; w.lanRefresh(); const back = $('lan-btn').textContent === 'Find printers' && $('lan-safari-note').classList.contains('hidden'); w.lanPageHttps = () => true;
+      S().lanPrinters.pop(); w.lanIos = ios; w.lanPageHttps = https; w.lanRefresh(); const back = !$('lan-search').classList.contains('hidden') && $('lan-safari-note').classList.contains('hidden'); w.lanPageHttps = () => true;
       check('other browsers keep Find printers', back);
       set('Google Inc.'); check('Chrome on https is not blocked', !w.lanBlocked()); w.lanPageHttps = https; set(vendor); $('lan-status').textContent = ''; }
-    // One button: what it does follows the field.
-    { const says = v => { $('lan-ip').value = v; $('lan-ip').dispatchEvent(new w.Event('input', { bubbles: true })); return $('lan-btn').textContent; };
-      check('the button searches, or adds once an address is typed', says('') === 'Find printers' && says('192.168.1') === 'Find printers' && says('192.168.1.60') === 'Add printer' && says('192,168,1,60') === 'Add printer');
-      $('lan-btn').click(); await wait(150);
+    // Two ways: search, or type the address.
+    { const says = v => { $('lan-ip').value = v; return w.lanAction(); };
+      check('Find printers and Add stand side by side; Enter searches, or adds once an address is typed', $('lan-btn').textContent === 'Find printers' && $('lan-add-btn').textContent === 'Add' && says('') === 'find' && says('192.168.1') === 'find' && says('192.168.1.60') === 'add' && says('192,168,1,60') === 'add');
+      $('lan-add-btn').click(); await wait(150);
       check('it adds the typed address, also with commas from a phone keyboard', S().lanPrinters.some(p => p.ip === '192.168.1.60') && $('lan-btn').textContent === 'Find printers' && !$('lan-ip').value);
       says('10.1.2'); const f = w.fetch; w.fetch = (u, o) => new Promise((ok, no) => o.signal.addEventListener('abort', () => no(new w.DOMException('x', 'AbortError'))));
       const run = w.lanGo(); await wait(50); const during = $('lan-btn').textContent; says('10.1.2.99'); w.lanGo(); await run; await wait(100);
@@ -969,7 +1043,7 @@ const clickHandler = (name, nth = 0) => {
       check('without a label printer a third, patient pass looks again, and the logo is asked twice', w.eval('lanFound').length === 1 && w.eval('lanFound')[0].godex && n['10.1.2.5'] === 3);
       w.__keep = keep; w.eval('lanFound = window.__keep'); w.fetch = f; w.lanIsGodex = async ip => ip === '10.1.2.50'; }
     tried.length = 0; $('lan-ip').value = '8.8.8'; await w.lanFind();
-    check('public networks are not searched', !tried.length && /was not found/.test($('lan-status').textContent));
+    check('public networks are not searched', tried.every(u => /^http:\/\/(192\.168|10|172\.16)\.[\d.]+\.1\/$/.test(u)) && /was not found/.test($('lan-status').textContent));
     // Behind two routers: the far one answers (slowly), the near one only fails (https with its own certificate); a printer saved elsewhere does not decide.
     { const was = w.eval('LAN_LAST_MS'), f = w.fetch; w.eval('LAN_LAST_MS = 300; lanFound = []'); $('lan-ip').value = ''; tried.length = 0;
       w.lanIsGodex = async ip => ip === '192.168.1.138';
@@ -1005,6 +1079,65 @@ const clickHandler = (name, nth = 0) => {
       w.eval(`LAN_LAST_MS = ${was}`); w.fetch = f; }
     $('lan-ip').value = ''; w.eval('lanFound = []'); w.askConfirm = async () => true; await w.lanForget(S().lanPrinters[0].id); w.lanIsGodex = realGodex;
     w.fetch = keepFetch; w.eval(`LAN_STEP_MS = ${lanWas[0]}; LAN_LAST_MS = ${lanWas[1]}`); }
+
+  // 3D printer: a window of its own that gets finished dots, no ZPL. Here an imitation that answers like it.
+  { const open3 = w.open, fetch3 = w.fetch, ask3 = w.askConfirm, sel = $('printer-select'), got = [], urls = []; let power = 'on', there = true;
+    const imitation = { closed: false, focus() {}, close() {}, location: { href: 'about:blank' } };
+    const own = w.p3dSend; w.p3dSend = async m => { got.push(m); return { type: m.type === 'hello' ? 'ready' : m.type === 'print' ? 'taken' : power === 'on' ? 'done' : 'refused', why: 'off', power }; };
+    w.open = (u, n) => { urls.push(n); return imitation; }; w.fetch = async u => ({ ok: there, u }); w.askConfirm = async () => true;
+    S().printer3dWindow = true;   // first in its own window
+    w.openSettings('connect'); w.lanRefresh();
+    const row = () => $('p3d-row').textContent;
+    { const boxes = [...w.document.querySelectorAll('.connect-box')], state = k => $(k + '-card-state').textContent;
+      check('Connect printer: four boxes in this order', boxes.map(b => b.querySelector('h2').textContent).join() === 'Simulator,Network printer (LAN),USB printer,Cloud printing');
+      $('lan-card').open = true; $('usb-card').open = true; await wait(50); check('one box is open at a time', boxes.filter(b => b.open).map(b => b.id).join() === 'usb-card');
+      const keep = S().lanPrinters; S().lanPrinters = [{ id: 'lan-x1', ip: '192.168.1.5' }, { id: 'lan-x2', ip: '192.168.1.6' }]; w.lanRefresh(); check('a box says what is connected', state('lan') === '✓ 2 printers' && !state('sim'));
+      S().lanPrinters = keep; w.lanRefresh(); }
+    check('the simulator has its own box, to add with one click', /FP230 simulator/.test(row()) && !!$('p3d-row').querySelector('img[alt=""]') && /Add/.test(row()) && !w.allPrinters().some(p => p.LID === 'lan-3d'));
+    $('p3d-row').querySelector('[data-onclick="p3dAdd"]').click(); await wait(100);
+    check('added: selected, 300 dpi, its window opens, not among the addresses', sel.value === 'lan-3d' && w.printerDpi(w.allPrinters().find(p => p.LID === 'lan-3d')) === 300 && urls[0] === 'print-studio-3d' && /printer-3d\.html\?lang=/.test(imitation.location.href) && !S().lanPrinters.length && /Remove/.test(row()));
+    w.closeSettings(); w.setPrintMode('batch'); await wait(100); sel.value = 'lan-3d'; got.length = 0;
+    const audits = S().auditLog.length, counts = JSON.stringify(w.printCounts().rows), n = w.buildLabels().length, t = w.currentTemplate();
+    await w.printLabels();
+    const job = got.find(m => m.type === 'print'), l = job?.labels[0], wide = Math.round(t.labelWidth * 300), high = Math.round(t.labelHeight * 300);
+    check('it gets every label as black and white dots in the label size, and no ZPL', job?.labels.length === n && l.w === wide && l.h === high && l.bits.length === Math.ceil(wide / 8) * high && l.bits.some(b => b !== 255) && !/\^X|\^F/.test(JSON.stringify(job)), $('print-status').textContent);
+    check('its labels are not counted and not in the audit log', /3D simulator/.test($('print-status').textContent) && S().auditLog.length === audits && JSON.stringify(w.printCounts().rows) === counts);
+    power = 'off'; got.length = 0; await w.printLabels();
+    check('switched off: nothing is sent and it says so', !got.some(m => m.type === 'print') && /switched off/.test($('print-status').textContent));
+    power = 'on'; there = false; await w.printLabels();
+    check('without its file it says where the file belongs', /printer-3d\.html/.test($('print-status').textContent));
+    w.open = () => null; there = true; await w.printLabels();
+    check('a blocked window is explained', /blocked the window/.test($('print-status').textContent));
+    { const order = [], real = w.labelProblems; w.eval('p3dWin = null; printAnyway.clear()'); w.labelProblems = () => ['test problem']; w.open = () => { order.push('window'); return imitation; }; w.askConfirm = async () => { order.push('question'); return true; };
+      await w.printLabels(); check('the questions before printing come first, then the window of the 3D printer opens', order[0] === 'question' && order[1] === 'window', order.join());
+      w.askConfirm = async () => false; w.eval('p3dWin = null; printAnyway.clear()'); order.length = 0; await w.printLabels(); check('stopped at the question: no window opens', !order.length, order.join());
+      w.labelProblems = real; w.askConfirm = async () => true; }
+    { w.p3dSound({ tones: [[600, 0.05]], pcm: null }); const on = w.eval('p3dAudio.tones.length === 1 && !!p3dAudio.watch'); w.p3dSound({ tones: [[1e9, 5]] }); w.p3dSound({ tones: 'x' });
+      check('PRINT Studio plays the sounds of the 3D printer, odd values are left out', on && w.eval('p3dAudio.tones[0].g.gain.value') < 0.1); w.p3dSound({ tones: [] }); }
+    { const say = (newHeight, swapped) => w.dispatchEvent(new w.MessageEvent('message', { source: w, origin: w.location.origin, data: { ps: 'printer3d', type: 'roll', newHeight, swapped } })), lit = cmd => $('p3d-row').querySelector(`[data-cmd=${cmd}]`).classList.contains('btn-primary');
+      w.eval(`p3dWin = window; p3dHello = async () => ({ type: 'ready', power: 'on' })`); sel.value = 'lan-3d';
+      say(true, true); const height = lit('calibrate') && !lit('feed'); say(false, true);
+      check('a roll changed in the 3D printer highlights Calibrate, or Feed with the same height', height && lit('feed') && !lit('calibrate'));
+      say(false, false); w.open = () => w; got.length = 0; await w.printerCommand('feed', 'lan-3d'); power = 'off'; await w.printerCommand('calibrate', 'lan-3d');
+      check('Feed and Calibrate reach the 3D printer, and it says when it is off', got.map(m => m.type).join() === 'feed,calibrate' && /switched off/.test($('p3d-row').textContent), got.map(m => m.type).join() + $('p3d-row').textContent);
+      w.eval('p3dWin = null; p3dRoll = null'); }
+    check('added: its box says so, it is not in the network box', !!$('sim-printer').querySelector('#p3d-row') && $('sim-card-state').textContent === '✓ Added' && !$('lan-printers').querySelector('#p3d-row'));
+    w.openPrinterSettings(); check('the gear beside the printer opens its box', $('sim-card').open && !$('lan-card').open); w.closeSettings();
+    { const calls = [], panel = $('p3d-panel'), links = () => [...$('p3d-links').querySelectorAll('button')], press = t => links().find(b => b.textContent === t).click(), hello = w.p3dHello; w.eval('p3dHello = async () => ({ type: "ready", power: "on" })'); w.closeSettings();
+      w.open = (u, n) => { calls.push([u, n]); return null; }; sel.value = 'lan-3d'; w.renderLabelType();
+      check('own window chosen: the panel says so and offers to show it here', !panel.classList.contains('hidden') && /own window/.test(panel.textContent) && !panel.querySelector('iframe') && links().map(b => b.textContent).join() === 'Open,Show it here');
+      press('Show it here'); const f = panel.querySelector('iframe');
+      check('shown here: a frame in the Print column, filled through its name, no window', !!f && $('single-pane').contains(f) && calls.length === 1 && calls[0][1] === f.name && /printer-3d\.html\?lang=/.test(calls[0][0]) && w.eval('p3dWin') === f.contentWindow && S().printer3dWindow === false, JSON.stringify(calls));
+      press('Larger'); const big = panel.classList.contains('large') && links().map(b => b.textContent).join() === 'Smaller'; w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+      check('Larger covers the page, Esc makes it small again, the frame stays', big && !panel.classList.contains('large') && w.document.body.style.overflow === '' && panel.querySelector('iframe') === f);
+      press('Hide'); const off = $('p3d-view').inert && $('p3d-view').offsetHeight === 0; press('Show'); check('Hide and Show keep the frame', off && !$('p3d-view').inert && $('p3d-view').offsetHeight > 200 && panel.querySelector('iframe') === f);
+      w.eval('p3dFailed = "slow"'); w.renderLabelType(); const bad = /slow/.test(panel.textContent) && $('p3d-view').classList.contains('hidden');
+      w.dispatchEvent(new w.MessageEvent('message', { source: f.contentWindow, origin: w.location.origin, data: { ps: 'printer3d', type: 'ready' } })); check('a slow simulator: the error goes as soon as it answers', bad && !/slow/.test(panel.textContent) && !$('p3d-view').classList.contains('hidden'));
+      sel.value = ''; w.renderLabelType(); const gone = panel.classList.contains('hidden'); sel.value = 'lan-3d'; w.renderLabelType();
+      check('another printer hides the panel, the simulator goes on when it is chosen again', gone && !panel.classList.contains('hidden') && panel.querySelector('iframe') === f && calls.length === 1);
+      w.p3dHello = hello; w.eval('p3dRoll = null'); }
+    w.p3dRemove(); check('removed: its frame is gone', !w.document.querySelector('#p3d-view iframe') && $('p3d-panel').classList.contains('hidden') && w.eval('p3dWin') === null); check('Remove takes it out of the list', /Add/.test($('p3d-row').textContent) && !$('sim-card-state').textContent && !w.allPrinters().some(p => p.LID === 'lan-3d') && S().printer3d === false);
+    w.p3dSend = own; w.open = open3; w.fetch = fetch3; w.askConfirm = ask3; }
 
   // Sharing templates: link, text line and picture carry the same packed design; no server.
   { w.askConfirm = async () => true; w.closeSettings?.();
@@ -1063,6 +1196,10 @@ const clickHandler = (name, nth = 0) => {
       if (many > 1) { w.previewNav(1); const two = $('lbl-nav-info').textContent; w.previewNav(-1); check('the arrows page through the labels', two === `2 / ${many}` && $('lbl-prev').disabled); }
       else check('the arrows page through the labels', $('lbl-prev').disabled && $('lbl-next').disabled);
       w.setPrintMode('single'); await wait(100); w.setPrintMode('batch'); await wait(100); }
+    { const cut = [...w.document.querySelectorAll('dialog')].filter(d => {
+        const was = d.open, x = w.document.createElement('div'); x.style.cssText = 'height:3000px'; d.querySelector('.win-body').append(x); if (!was) d.showModal();
+        const bad = d.querySelector('.win-foot').getBoundingClientRect().bottom > d.getBoundingClientRect().bottom + 1; x.remove(); if (!was) d.close(); return bad; }).map(d => d.id);
+      check('long pop-ups show their buttons in full', !cut.length, cut.join()); }
     { const d = $('share-dialog'), press = (x, y) => d.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, clientX: x, clientY: y })), b = d.getBoundingClientRect();
       press(b.left + 5, b.top + 5); const inside = d.open; press(b.left - 5, b.top + 5);
       check('a click in the gray closes the share dialog, a click inside does not', inside && !d.open); }
@@ -1079,7 +1216,7 @@ const clickHandler = (name, nth = 0) => {
       w.showDirectoryPicker = async () => dir;
       w.openSettings('templates'); await wait(150);
       check('Team folder: its section offers Choose folder, My label designs points there', /Choose folder/.test($('tf-general').textContent) && /Set up team folder/.test($('tf-card').textContent) && $('tf-card').classList.contains('bg-[#fffbe0]') && $('tf-opt-tfDesigns').checked && $('tf-opt-tfAudit').checked);
-      check('every design card has Save to folder, also before a folder is chosen', [...$('templates-list').querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Save to folder').length === S().templates.length);
+      check('every design card has Save to folder, also before a folder is chosen', [...$('templates-list').querySelectorAll('button')].filter(b => b.textContent === 'Save to team folder').length === S().templates.length);
       $('tf-card').querySelector('button').click(); await wait(100);
       check('Set up team folder opens its own section in Settings', !$('section-team').classList.contains('hidden') && $('section-general').classList.contains('hidden') && $('snav-team').classList.contains('active'));
       w.showSection('templates');
@@ -1091,13 +1228,13 @@ const clickHandler = (name, nth = 0) => {
       await w.tfSaveDesign(S().templates[0].id);   // Choose folder: the picker opens, then the design is saved
       w.askConfirm = ask;
       await wait(150);   // the folder is read again after saving
-      check('Save to folder saves once the folder is chosen, the picture with the design into the folder', files.size === 1 && w.pngText(new Uint8Array(await [...files.values()][0].arrayBuffer()), 'fluics-print-studio-template').startsWith('PRINTSTUDIO1:') && !!$('templates-list').querySelector('[data-tpl-card].bg-\\[\\#fffbe0\\]') && !$('templates-list').querySelector('.border-dashed'));
+      check('Save to folder saves once the folder is chosen, the picture with the design into the folder', files.size === 1 && w.pngText(new Uint8Array(await [...files.values()][0].arrayBuffer()), 'fluics-print-studio-template').startsWith('PRINTSTUDIO1:') && !!$('templates-list').querySelector('[data-in-team]') && !$('templates-list').querySelector('.border-dashed'));
       $('share-dialog').close();
       const other = { ...S().templates[1], name: 'Folder colleague label' };
       files.set('colleague.png', (await w.sharePicture(other, await w.packTemplate(other))).blob); files.set('photo.png', new w.Blob(['x']));
       await w.tfRefresh();
-      const onlyList = () => $('templates-list').querySelector('.border-dashed')?.closest('ul'), yellow = () => [...$('templates-list').querySelectorAll('[data-tpl-card].bg-\\[\\#fffbe0\\]')];
-      check('own designs first, those also in the team folder in yellow; below them only the ones not here yet', w.eval('tfEntries').length === 2 && yellow().length === 1 && !!onlyList() && onlyList().children.length === 1 && /Folder colleague label/.test(onlyList().textContent) && /Only in the team folder/.test($('templates-list').textContent) && !$('tf-card').querySelector('ul') && ($('templates-list').innerHTML.indexOf('data-tpl-card') < $('templates-list').innerHTML.indexOf('border-dashed')));
+      const onlyList = () => $('templates-list').querySelector('.border-dashed')?.closest('ul'), yellow = () => [...$('templates-list').querySelectorAll('[data-in-team]')];
+      check('own designs first, those also in the team folder marked; below them only the ones not here yet', w.eval('tfEntries').length === 2 && yellow().length === 1 && !!onlyList() && onlyList().children.length === 1 && /Folder colleague label/.test(onlyList().textContent) && /Only in the team folder/.test($('templates-list').textContent) && !$('tf-card').querySelector('ul') && ($('templates-list').innerHTML.indexOf('data-tpl-card') < $('templates-list').innerHTML.indexOf('border-dashed')));
       { const t = $('tf-list-shown'); t.checked = false; t.dispatchEvent(new w.Event('change', { bubbles: true })); }
       check('Show designs only in the folder off hides them and keeps the count, remembered in the settings', !onlyList() && /Show designs only in the folder \(1\)/.test($('tf-card').textContent) && S().settings.tfListHidden === true);
       { const t = $('tf-list-shown'); t.checked = true; t.dispatchEvent(new w.Event('change', { bubbles: true })); }
@@ -1108,17 +1245,23 @@ const clickHandler = (name, nth = 0) => {
       { w.renderTemplates();
         const same = S().templates.find(t => w.tfSync(t) === 'same'), behind = S().templates.filter(t => ['missing', 'changed'].includes(w.tfSync(t)));
         const card = id => $('templates-list').querySelector(`[data-tpl-card="${id}"]`);
-        check('cards show which designs are in the team folder and mark the others', !!same && /In the team folder/.test(card(same.id).textContent) && behind.length > 0 && /Not in the team folder yet/.test(card(behind[0].id).textContent) && /not in the team folder yet/.test($('tf-card').textContent));
+        check('cards say which designs are in the team folder; the others say nothing and have it in the menu', !!same && /✓ Team folder/.test(card(same.id).textContent) && behind.length > 0 && !/✓ Team folder/.test(card(behind[0].id).textContent) && /Save to team folder/.test(card(behind[0].id).textContent) && !/Save to team folder|Update in/.test(card(same.id).textContent));
         const zpl = same.zpl; same.zpl += '^FX changed^FS'; w.renderTemplates();
-        check('a design changed after saving it to the folder says so and offers Update in folder', w.tfSync(same) === 'changed' && !!card(same.id).querySelector('[aria-label="Update in folder"]'));
-        same.zpl = zpl; w.renderTemplates(); }
+        check('a design changed after saving it to the folder says so, with Compare and Update in team folder', w.tfSync(same) === 'changed' && /Changed here, not in the team folder/.test(card(same.id).textContent) && !!card(same.id).querySelector('[data-onclick="tfCompare"]') && /Update in team folder/.test(card(same.id).textContent));
+        same.zpl = zpl; w.renderTemplates();
+        { const c = card(same.id), btn = c.querySelector('[data-card-menu]'), menu = c.querySelector('.card-menu'), seen = e => e.getClientRects().length > 0;
+          check('design card: name, size and one menu; spreadsheet and AI are in Table Print only', !seen(menu) && seen(btn) && !/Excel|AI/.test(menu.textContent) && ['Edit', 'Rename', 'Make a copy', 'Earlier versions', 'Delete'].every(x => menu.textContent.includes(x)));
+          btn.click(); check('the menu opens', seen(menu) && btn.getAttribute('aria-expanded') === 'true');
+          menu.querySelector('button').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+          check('Esc closes the menu only, not the window', !seen(menu) && w.document.activeElement === btn && !$('settings-modal').classList.contains('hidden'));
+          btn.click(); $('settings-title').click(); check('a click elsewhere closes it', !seen(menu)); } }
       w.eval("tfState = 'prompt'"); w.tfRender(); w.renderAuditFolderNote();
       check('folder not connected: says so above the designs, in Settings and in the Audit Log, with Reconnect', /is not connected/.test($('tf-card').textContent) && /Reconnect/.test($('tf-general').textContent) && /is not connected/.test($('audit-folder').textContent) && !$('audit-local-warn').classList.contains('hidden'));
       { const v = dir.values; dir.values = () => ({ next: async () => { throw new w.DOMException('gone', 'NotFoundError'); } });
         dir.queryPermission = async () => 'granted'; await w.tfCheck(); dir.values = v;
         check('folder moved or deleted: cannot be opened, with Try again and Choose folder', w.eval('tfState') === 'error' && /cannot be opened/.test($('tf-card').textContent) && /Choose folder/.test($('tf-card').textContent)); }
       await w.tfReconnect();
-      check('Reconnect reads the folder again and the yellow marks are back at once', w.eval('tfState') === 'ready' && yellow().length === 2);
+      check('Reconnect reads the folder again and the marks are back at once', w.eval('tfState') === 'ready' && yellow().length === 2);
       { const inp = w.document.createElement('input'); inp.id = 'scan-test'; w.document.body.appendChild(inp); let got = '';
         const on = e => { if (e.target === inp) got = inp.value; }; w.document.addEventListener('input', on);
         w.eval("scannerTargetId = 'scan-test'"); w.scannerFill('ABC-123');
@@ -1128,7 +1271,7 @@ const clickHandler = (name, nth = 0) => {
         let opts = null; const pic = [...files.values()][0];
         w.showOpenFilePicker = async o => { opts = o; return [{ getFile: async () => new w.File([pic], 'a.png', { type: 'image/png' }) }]; };
         const ask = w.askConfirm; w.askConfirm = async () => true; const n = S().templates.length;
-        [...$('tf-general').querySelectorAll('button')].find(b => /Connected folder/.test(b.textContent)).click(); await wait(300);
+        [...$('tf-general').querySelectorAll('button')].find(b => /Show files/.test(b.textContent)).click(); await wait(300);
         w.askConfirm = ask; delete w.showOpenFilePicker;
         check('clicking the connected folder line opens the file dialog inside the folder; a picked design picture is added', opts && opts.startIn === designs && S().templates.length === n + 1);
         w.openSettings('general'); await wait(50); }
@@ -1137,7 +1280,7 @@ const clickHandler = (name, nth = 0) => {
       check('Audit Log without a folder: yellow box with Set up team folder', $('audit-folder').classList.contains('bg-[#fffbe0]') && /Set up team folder/.test($('audit-folder').textContent));
       check('Notes is the last settings section', [...w.document.querySelectorAll('.settings-nav .snav-btn')].pop().id === 'snav-notes');
       w.tfSetOption('tfDesigns', false);
-      check('Share label designs off: no folder box and no Save to folder on the cards', $('tf-card').classList.contains('hidden') && ![...$('templates-list').querySelectorAll('button')].some(b => b.getAttribute('aria-label') === 'Save to folder'));
+      check('Share label designs off: no folder box and no Save to folder on the cards', $('tf-card').classList.contains('hidden') && ![...$('templates-list').querySelectorAll('button')].some(b => b.textContent === 'Save to team folder'));
       w.tfSetOption('tfDesigns', true);
       // Audit log in the design folder: one file per browser, new entries added to its end.
       { const af = new Map(); let perm = 'granted';
@@ -1145,7 +1288,8 @@ const clickHandler = (name, nth = 0) => {
           if (!af.has(n)) { if (!o.create) throw new w.DOMException('missing', 'NotFoundError'); af.set(n, ''); }
           return { getFile: async () => new w.File([af.get(n)], n), createWritable: async (opt = {}) => { let d = opt.keepExistingData ? af.get(n) : '', pos = 0;
             return { seek: async q => { pos = q; }, write: async t => { d = d.slice(0, pos) + t; pos = d.length; }, close: async () => { af.set(n, d); } }; } }; } };
-        const team = { kind: 'directory', name: 'Team', getDirectoryHandle: async () => sub, queryPermission: async () => perm, async *entries() {} };
+        const team = { kind: 'directory', name: 'Team', getDirectoryHandle: async () => sub, queryPermission: async () => perm, async *entries() {}, async *values() {} };
+        sub.entries = async function* () { for (const n of af.keys()) yield [n, { kind: 'file', ...await sub.getFileHandle(n) }]; };
         w.eval('tfDir = null'); w.localStorage.removeItem('lr_audit_written:Team');
         const keepLog = S().auditLog; S().auditLog = [];
         w.addAuditEntry({ status: 'success', count: 1, lid: 'PDF', tmplName: 'Old print', zpl: ['^FDold^FS'] });
@@ -1162,7 +1306,7 @@ const clickHandler = (name, nth = 0) => {
         perm = 'granted'; await w.auditToFolder();
         check('Clear in the app keeps the file; waiting prints are added once access is back', /Old print/.test(file()) && /Offline print/.test(file()) && w.eval('auditFolderNote') === '');
         w.renderAuditFolderNote();
-        check('with the copy on, the Audit Log names both places and when, without the local-only warning', /Kept in this browser and copied to the team folder Team after every print/.test($('audit-folder').textContent) && $('audit-local-warn').classList.contains('hidden'));
+        check('with the copy on, the Audit Log names both places and when, without the local-only warning', /all computers that use the team folder Team\. This browser writes to Audit log\//.test($('audit-folder').textContent) && $('audit-local-warn').classList.contains('hidden'));
         w.tfSetOption('tfAudit', false); await new Promise(r => setTimeout(r, 5));
         w.addAuditEntry({ status: 'success', count: 1, lid: 'PDF', tmplName: 'Private print', zpl: ['^FDp^FS'] }); await w.auditToFolder();
         check('Copy the audit log off: prints are not added, the Audit Log says so and warns again', !/Private print/.test(file()) && /switched off/.test($('audit-folder').textContent) && !$('audit-local-warn').classList.contains('hidden'));
@@ -1171,6 +1315,24 @@ const clickHandler = (name, nth = 0) => {
         await new Promise(r => setTimeout(r, 5));
         w.addAuditEntry({ status: 'success', count: 1, lid: 'PDF', tmplName: 'Later print', zpl: ['^FDl^FS'] }); await w.auditToFolder();
         check('switched on again, new prints are copied', /Later print/.test(file()));
+        { // The log lists what is in the folder, also when this browser's own log is empty.
+          const quiet = async () => { await new Promise(r => setTimeout(r, 60)); for (let i = 0; i < 40 && /Reading the team folder/.test($('audit-list').textContent); i++) await new Promise(r => setTimeout(r, 50)); }, list = () => $('audit-list').textContent, saved = S().auditLog;
+          af.set('Windows-Edge-ab12.csv', w.eval('AUDIT_CSV_HEADER').split(',').slice(0, 12).join(',') + '\r\n"2026-12-01 10:00:00 UTC+01:00","Lab <b>1</b>","P1","Other computer","batch","","","3","success","","1.20","--- Label 1 ---\n^XA^FD""q""^FS^XZ"');
+          S().auditLog = []; w.openSettings('audit'); await quiet();
+          check('own log empty: the prints in the team folder are listed, newest first, with the computer', /Old print/.test(list()) && /Later print/.test(list()) && /Windows-Edge-ab12/.test(list()) && list().indexOf('Later print') < list().indexOf('Old print') && list().indexOf('Old print') < list().indexOf('Other computer'), list().slice(0, 300));
+          check('values from the folder stay text; Clear is not offered', !$('audit-list').querySelector('b') && $('audit-clear').classList.contains('hidden'));
+          const rows = w.eval('auditRows'), i = rows.findIndex(r => r.template === 'Other computer'); w.toggleAuditZpl(i);
+          check('View shows the ZPL of a print of another computer', /\^FD"q"\^FS/.test($('audit-zpl-' + i).querySelector('textarea').value));
+          S().auditLog = saved; w.renderAuditLog(); await quiet();
+          check('a print in both places is listed once, one that was not copied is listed too', list().split('Later print').length === 2 && /Private print/.test(list()));
+          let csv = ''; const make = w.URL.createObjectURL, click = w.HTMLAnchorElement.prototype.click; w.URL.createObjectURL = b => { csv = b; return 'blob:x'; }; w.HTMLAnchorElement.prototype.click = () => {};
+          await w.exportAuditLog(); w.URL.createObjectURL = make; w.HTMLAnchorElement.prototype.click = click;
+          const table = w.parseDelimited(await csv.text(), ',');
+          check('Export CSV has all prints with the computer, every line as wide as the header', table.length === rows.length + 2 - (/Private print/.test(rows.map(r => r.template).join()) ? 1 : 0) && table.every(r => r.length === 18) && table[0][16] === 'Label Size' && table[0][17] === 'Computer', table.map(r => r.length).join());
+          const real = sub.entries; sub.entries = async function* () { yield* real(); yield ['Mac-Chrome-zz99.csv', { kind: 'file', getFile: async () => { throw new Error('syncing'); } }]; };
+          w.renderAuditLog(); for (let i = 0; i < 100 && !/could not be read/.test(list()); i++) await wait(50);
+          check('a file that cannot be read is named as missing', /1 file in the team folder could not be read/.test(list()));
+          w.eval("tfState = 'prompt'"); w.tfRender(); check('folder lost while the log is open: only this browser, Clear is back', !/Other computer/.test(list()) && !$('audit-clear').classList.contains('hidden')); w.eval("tfState = 'ready'"); }
         S().auditLog = keepLog; w.eval('tfDir = null'); }
       w.closeSettings(); }
     { // Team folder: save choice, team master, password, label stock
@@ -1197,6 +1359,10 @@ const clickHandler = (name, nth = 0) => {
       const inFolder = async () => (await w.unpackTemplate(w.pngText(new Uint8Array(await new w.File([dz().get(file)], 'a').arrayBuffer()), 'fluics-print-studio-template'))).zpl;
       const put = async zpl => { const t = { ...T(), zpl }; delete t.design; dz().set(file, (await w.sharePicture(t, await w.packTemplate(t))).blob); await w.tfRefresh(); };
       await w.tfRefresh(); await w.tfSaveDesign(id);
+      { const ask = w.askConfirm, said = []; w.askConfirm = async (x, o) => { said.push(o.title + ' ' + x); return false; };
+        const t = T(), zpl = t.zpl; await w.deleteTemplate(t.id); t.zpl = zpl + '^FXx^FS'; await w.deleteTemplate(t.id); t.zpl = zpl;
+        const team = t.team; w.eval("tfState = 'ask'"); t.team = true; await w.deleteTemplate(t.id); t.team = false; await w.deleteTemplate(t.id); t.team = team; w.eval("tfState = 'ready'"); w.askConfirm = ask;
+        check('Delete says that only this browser is meant, and what happens to the copy in the team folder', /in this browser\?.*stays in the team folder/.test(said[0]) && !/is lost/.test(said[0]) && /is lost/.test(said[1]) && /cannot check/.test(said[2]) && /^Delete design\? .*only in this browser\. This cannot be undone/.test(said[3]) && S().templates.includes(t), said.join(' | ')); }
       check('a design saved to the team folder is the team master', w.tfSync(T()) === 'same' && /one/.test(await inFolder()) && T().master === w.tfFingerprint(T()));
       let saving = null; const realSave = w.tfSaveDesign; w.tfSaveDesign = (...a) => (saving = realSave(...a));   // waited for: checking a password takes its time
       const settle = async () => { await wait(30); await w.tfFlush(); await saving; };
@@ -1204,11 +1370,20 @@ const clickHandler = (name, nth = 0) => {
       answer = false; await saveAs('two');
       check('a team design is saved in both places at once, without a question', asks.length === 0 && /two/.test(T().zpl) && /two/.test(await inFolder()) && w.tfSync(T()) === 'same' && !T().teamWait);
       asks = []; w.saveTemplate(); await settle();
-      check('saving without a difference to the team master asks nothing and says so', asks.length === 0 && /^No changes to save\. The team folder has the same version\. Keep later changes only here$/.test($('dz-saved-note').textContent), $('dz-saved-note').textContent);
+      check('saving without a difference to the team master asks nothing and says so', asks.length === 0 && /^No changes to save\. The team folder has the same version\.$/.test($('dz-saved-note').textContent), $('dz-saved-note').textContent);
       { const a = { zpl: '^FDx^FS', labelWidth: 1, labelHeight: 1, design: { samples: {} } }, f = d => w.tfFingerprint({ ...a, design: d });
         check('a turned view and sample values count as a difference too', f({ samples: {} }) === w.tfFingerprint({ ...a, design: undefined }) && f({ turn: '1', samples: {} }) !== f({ samples: {} }) && f({ samples: { A: '1' } }) !== f({ samples: {} }) && f({ samples: { A: '1', B: '2' } }) === f({ samples: { B: '2', A: '1' } })); }
       await put('^FDcolleague^FS');
-      check('changed by a colleague: the card says there is a new version and offers it', w.tfSync(T()) === 'newer' && /New version in the team folder/.test($('templates-list').textContent) && !!$('templates-list').querySelector('[data-onclick="tfTake"]'));
+      check('changed by a colleague: the card says there is a new version and offers it', w.tfSync(T()) === 'newer' && /New version in the team folder/.test($('templates-list').textContent) && !!$('templates-list').querySelector('[data-onclick="tfCompare"]') && /has another version|have another version/.test($('tf-card').textContent));
+      { const cmp = $('compare-dialog'), text = () => $('compare-text').textContent, main = () => $('compare-sides').querySelector('.btn-primary')?.dataset.onclick, mine = T().zpl, master = T().master;
+        w.tfCompare(id); check('Compare: both versions side by side, the new one recommended', cmp.open && /has a new version/.test(text()) && $('compare-sides').querySelectorAll('svg').length === 2 && main() === 'tfCompareTake', text());
+        asks = []; w.tfCompareTake(id); check('Get the team version: replaced at once, the own version stays in Earlier versions', !cmp.open && asks.length === 0 && T().zpl === '^FDcolleague^FS' && w.tfSync(T()) === 'same' && (await (await w.eval('historyQueue'), w.historyLocal(id))).some(v => v.t.zpl === mine));
+        T().zpl = mine; delete T().master; w.save();
+        check('never had the version of the folder: different, not "changed here"', w.tfSync(T()) === 'differs'); w.renderTemplates();
+        check('the card says different and does not offer to overwrite the team', /Different version in the team folder/.test($('templates-list').textContent) && !/Update in team folder/.test($('templates-list').querySelector(`[data-tpl-card="${id}"]`).textContent));
+        w.tfCompare(id); check('different: neither side is recommended', /are different/.test(text()) && !main());
+        asks = []; await w.tfComparePut(id); check('Save mine for the team: saved there without a second question', asks.length === 0 && await inFolder() === mine && w.tfSync(T()) === 'same');
+        void master; await put('^FDcolleague^FS'); }
       { const note = () => $('dz-saved-note').textContent;
         answer = true; await w.tfTake(id); team.perm = 'prompt'; w.eval("tfState = 'prompt'"); answer = false; await saveAs('off1');
         check('folder not connected: saved here at once, no question, waiting for the folder', asks.length === 0 && /off1/.test(T().zpl) && !!T().teamWait && /Waiting for the team folder/.test(note()) && /collea/.test(await inFolder()));
@@ -1225,14 +1400,25 @@ const clickHandler = (name, nth = 0) => {
         await w.tfRefresh(); await settle();
         check('read: then it is saved there', /slow/.test(await inFolder()) && !T().teamWait);
         delete T().team; delete T().master; const kept = dz().get(file); dz().delete(file); await w.tfRefresh(); answer = false; await saveAs('mine');
-        check('a design that is not a team design yet is asked about once', asks.length === 1 && asks[0].ok === 'Team design' && asks[0].cancel === 'Only in this browser' && T().team === false && !dz().has(file) && /Only in this browser\. Make it a team design/.test(note()));
+        check('a design that is not a team design yet is asked about once', asks.length === 1 && asks[0].ok === 'Team design' && asks[0].cancel === 'Only in this browser' && T().team === false && !dz().has(file) && $('dz-place').querySelector('[aria-pressed=true]')?.dataset.place === 'false');
         await saveAs('mine2');
         check('Only in this browser: not asked again', asks.length === 0 && !dz().has(file));
-        w.tfMakeTeam(id); await settle();
-        check('Make it a team design: saved in the team folder', T().team === true && /mine2/.test(await inFolder()));
-        w.tfMakeMine(id); await saveAs('mine3');
-        check('Keep later changes only here: the team master stays', asks.length === 0 && T().team === false && /mine2/.test(await inFolder()));
-        w.tfMakeTeam(id); await settle(); answer = true; void kept; }
+        w.setDesignPlace(true); await settle();
+        check('Save in: team folder, chosen for a saved design: saved in the team folder', T().team === true && /mine2/.test(await inFolder()));
+        w.setDesignPlace(false); await saveAs('mine3');
+        check('Save in: only in this browser: the team master stays', asks.length === 0 && T().team === false && /mine2/.test(await inFolder()));
+        { const n0 = S().templates.length, place = () => $('dz-place').querySelector('[aria-pressed=true]')?.dataset.place, typeNew = name => { w.newPrintDraft('zpl'); $('m-tname2').value = name; $('m-tzpl').value = '^FO10,10^A0N,30,30^FDnew^FS'; w.eval('tmplDirty = true'); };
+          const made = name => S().templates.find(t => t.name === name), files = () => [...dz().keys()].join();
+          typeNew('Place A'); check('a new design shows where it is saved before the first save, nothing chosen', !$('dz-place').classList.contains('hidden') && $('dz-place').querySelectorAll('button').length === 2 && place() === undefined);
+          $('dz-place').querySelector('[data-place=false]').click(); check('the choice waits for Save', place() === 'false' && S().templates.length === n0);
+          asks = []; saving = null; w.saveTemplate(); await settle(); check('only in this browser, chosen before the first save: no question, nothing in the folder', asks.length === 0 && made('Place A').team === false && !/Place-A/.test(files()), files());
+          typeNew('Place B'); $('dz-place').querySelector('[data-place=true]').click(); w.draftWrite(); check('the choice is kept with unsaved changes', JSON.parse(w.localStorage.getItem(w.eval('DRAFT_KEY + DRAFT_TAB'))).place === true);
+          asks = []; saving = null; w.saveTemplate(); await settle(); check('team folder, chosen before the first save: no question, saved in the folder', asks.length === 0 && made('Place B').team === true && /Place-B/.test(files()), files());
+          w.editInSinglePrint(made('Place B').id); w.eval('tmplDirty = true'); w.setDesignPlace(false); check('with unsaved changes the saved design is not touched yet', made('Place B').team === true && place() === 'false');
+          w.eval('tmplDirty = false; placeChoice = null');
+          for (const k of [...dz().keys()]) if (/Place-B/.test(k)) dz().delete(k);
+          S().templates.splice(0, S().templates.length, ...S().templates.filter(t => !/^Place [AB]$/.test(t.name))); w.save(); w.initPrintTab(); await w.tfRefresh(); }
+        w.editInSinglePrint(id); w.setDesignPlace(true); await settle(); answer = true; void kept; }
       await put('^FDcolleague^FS');
       answer = false; await saveAs('four');
       check('changed in both places: the question warns that the changes of the colleague are lost', asks.length === 1 && /those changes are lost/.test(asks[0].text) && /colleague/.test(await inFolder()));
@@ -1331,6 +1517,32 @@ const clickHandler = (name, nth = 0) => {
         check('colleagues have it in the size list; broken files are left out, odd values limited', w.teamSizes().length === 2 && w.teamSizes().some(z => z.w === 4000 && z.h === 20 && z.margin === 0) && $('dz-size').value === 'team:Box 9.json' && !$('dz-size').querySelector('img'));
         w.dzPreset('s25x13'); w.dzPreset('team:Box 9.json');
         check('a size from the team folder can be chosen', w.eval('dz.w') === 321 && w.eval('dz.h') === 123);
+        { const key = k => w.document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true })), btn = () => $('dz-size-btn'), keep = S().labelSizes;
+          S().labelSizes = [{ id: 'tall', name: 'Tall <b>', w: 240, h: 600, margin: 5 }]; w.renderDz();
+          btn().click(); const list = $('size-menu'), rows = [...list.querySelectorAll('[role=option]')];
+          check('the size list shows a picture for every size, own and team sizes too', rows.length === 11 + 1 + w.teamSizes().length + 1 && rows.every(o => o.querySelector('svg')) && !list.querySelector('b b, img') && w.document.activeElement.dataset.key === 'team:Box 9.json' && btn().getAttribute('aria-expanded') === 'true');
+          key('Home'); key('ArrowDown'); key('Enter');
+          check('arrow keys and Enter choose a size', w.eval('dz.w') === 300 && !$('size-menu') && w.document.activeElement === btn() && /\(Type 1\)/.test(btn().textContent));
+          btn().click(); key('Escape'); check('Esc closes the size list and changes nothing', !$('size-menu') && w.eval('dz.w') === 300 && w.document.activeElement === btn());
+          btn().click(); w.document.querySelector('#size-menu [data-key="own"]').click(); const f = k => w.document.querySelector(`[data-dz-own="${k}"]`);
+          check('Own size goes to the width; width and height are highlighted', w.document.activeElement === f('w') && f('w').classList.contains('ask') && f('h').classList.contains('ask') && !f('margin').classList.contains('ask'));
+          w.dzOwn('w', '30'); check('a field that is filled in loses the highlight', !f('w').classList.contains('ask') && f('h').classList.contains('ask'));
+          { const row = k => $('size-menu').querySelector(`[data-key="${k}"]`), face = () => btn().innerHTML, colors = JSON.stringify(S().sizeColors), loaded = S().loadedLabels; S().loadedLabels = {};
+            w.dzPreset('my:tall'); check('the size button is never empty', /Tall <b>/.test(btn().textContent) && !!btn().querySelector('svg') && /#ffffff/i.test(face()), face());
+            btn().click(); check('own sizes offer colours, white first chosen, no GHS', row('my:tall').querySelector('[data-on=true]').dataset.color === 'WH' && row('own').querySelector('[data-on=true]').dataset.color === 'WH' && !row('my:tall').querySelector('[data-color=GHS]') && !!row('my:tall').querySelector('[data-color=add]'));
+            row('my:tall').querySelector('[data-color=BL]').click(); check('the colour is kept for the size and shown', S().sizeColors['20x51'] === 'BL' && /#1f6fd1/.test(face()) && /Blue/.test(btn().getAttribute('aria-label')), JSON.stringify(S().sizeColors));
+            w.dzPreset('s25x13'); btn().click(); check('also in the list', /#1f6fd1/.test(row('my:tall').innerHTML)); row('own').querySelector('[data-color=RE]').click();
+            w.dzOwn('w', '40'); w.dzOwn('h', '20'); check('Own size with a colour: the entered size takes it', S().sizeColors['40x20'] === 'RE' && /#e41e2d/.test(face()), JSON.stringify(S().sizeColors));
+            S().sizeColors = JSON.parse(colors); S().loadedLabels = loaded; w.eval("dzOwnColor = ''"); }
+          w.dzPreset('s25x13');
+          const pic = new w.DOMParser().parseFromString(w.eval("labelPicture(DZ_PRESETS.g65x35)"), 'image/svg+xml'), ys = [...pic.querySelectorAll('path')].map(p => +/^M\S+ (\S+?)l/.exec(p.getAttribute('d'))[1]), spots = w.eval("ghsSpots({ ghs: '6', turn: '1', w: 420, h: 768 }).map(p => p[1] - 84)");
+          check('the red diamonds in the picture are where they are on the label', ys.length === 4 && ys.every((y, i) => Math.abs(y - spots[i]) < 1), ys + ' / ' + spots);
+          w.openLabelGallery(); const tile = [...$('label-gallery').querySelectorAll('.lg-tile')].find(t => t.textContent.includes('Tall <b>'));
+          check('New label offers the saved and team sizes with a picture', !!tile?.querySelector('svg') && $('label-gallery').textContent.includes('Box 9'));
+          w.closeLabelGallery();
+          const got = [], sent = w.p3dSend; w.p3dSend = m => { got.push(m); return Promise.resolve({}); }; w.eval('p3dWin = window'); w.p3dSizes(true); w.p3dSizes();
+          check('the 3D simulator gets the same sizes, once until they change', got.length === 1 && got[0].type === 'sizes' && got[0].sizes.some(z => z.name === 'Tall <b>' && z.w === 240 && z.h === 600) && got[0].sizes.some(z => z.name === 'Box 9'));
+          w.eval('p3dWin = null'); w.p3dSend = sent; S().labelSizes = keep; w.dzPreset('team:Box 9.json'); }
         asks = []; await w.tfItemRemove('sizes', 'Box 9.json');
         check('Remove takes it out of the team folder after asking', asks.length === 1 && !sub('Label sizes').has('Box 9.json') && !w.teamSizes().some(z => z.name === 'Box 9'));
 
@@ -1369,11 +1581,11 @@ const clickHandler = (name, nth = 0) => {
 
         // Table
         use('paste', back.id); S().lastUsed.paste = null; w.renderPastePane();
-        w.ingestRows([['LIBNAME', 'LIBNO', 'Note'], ['a', '1', 'x'], ['b', '2', 'y']], 'list.xlsx'); typed = 'Plate 1'; answer = true; await w.saveTeamItem('tables');
+        w.ingestRows([['LIBNAME', 'LIBNO', 'Remark'], ['a', '1', 'x'], ['b', '2', 'y']], 'list.xlsx'); typed = 'Plate 1'; answer = true; await w.saveTeamItem('tables');
         const tb = [...$('paste-source-summary').querySelectorAll('button')].filter(b => b.offsetHeight), look = b => { const c = w.getComputedStyle(b); return [b.offsetHeight, c.fontSize, c.fontWeight, c.fontFamily, c.backgroundColor].join(); };
         check('table open: Save in and Open from team folder below it, all buttons alike', tb.map(b => b.textContent).join().includes('Save in team folder,Open from team folder') && tb.length >= 6 && new Set(tb.map(look)).size === 1);
         S().lastUsed.paste = null; w.renderPastePane();
-        check('no table open: Open from team folder is below the tiles', $('paste-source-input').querySelector('[data-team-items] button')?.textContent === 'Open from team folder');
+        check('no table open: Team folder is one of the other ways', !$('table-team').classList.contains('hidden') && $('table-team').textContent === 'Team folder');
         await w.openTeamItem('tables', 'Plate 1.json');
         check('table: rows, columns and the assignment to placeholders are back', S().lastUsed.paste.rows.length === 2 && S().lastUsed.paste.mapping.join() === 'LIBNAME,LIBNO,' && w.buildLabels().length === 2 && w.buildLabels()[1].LIBNO === '2');
         sub('Tables').set('bad.json', '{"v":1,"kind":"tables","data":{"headers":[]}}'); messages = []; await w.openTeamItem('tables', 'bad.json');
@@ -1392,7 +1604,7 @@ const clickHandler = (name, nth = 0) => {
         check('the window lists the bundles of the folder', $('team-items-dialog').open && /Patient set/.test($('team-items-list').textContent) && $('team-items-list').querySelectorAll('button').length === 2);
         $('team-items-dialog').close();
         w.tfSetOption('tfLibrary', false);
-        check('switched off: no buttons, no sizes and icons from the folder', !$('bundle-pane').querySelector('[data-team-items] button') && w.teamIcons().length === 0 && w.teamSizes().length === 0);
+        check('switched off: no buttons, no sizes and icons from the folder', !$('bundle-info-wrap').querySelector('[data-team-items] button') && w.teamIcons().length === 0 && w.teamSizes().length === 0);
         w.tfSetOption('tfLibrary', true);
         w.askText = keepText; S().labelSizes = keepSizes; S().ownIcons = keepIcons; S().bundles = keepBundles; S().lastUsed = keepLast; S().templates = S().templates.filter(t => t.id !== back.id); w.save(); w.fillTemplateSelect(); w.syncModeUI(); answer = true; asks = []; messages = []; }
 
@@ -1428,14 +1640,14 @@ const clickHandler = (name, nth = 0) => {
         sub('Print count').set('Windows-Edge-ab12.json', JSON.stringify(other)); sub('Print count').set('<b>.json', '{}');
         await w.countSync(); w.renderPrintCounts();
         const net = w.countSharedLines().find(l => l.lid === 'ip:192.168.9.77');
-        check('the table adds up all computers; a network printer is one line by its address', line().all === mine + 7 && line().unclear >= 1 && net?.all === 5 && /computers so far: 2/.test($('print-counts').textContent), JSON.stringify([line(), net]));
+        check('the table adds up all computers; a network printer is one line by its address', line().all === mine + 7 && line().unclear >= 1 && net?.all === 5 && /computers: 2/.test($('print-counts').textContent), JSON.stringify([line(), net]));
         asks = []; answer = true; await w.resetPrintCount('cnt-cloud', 'T01');
         check('a reset asks, says it counts for all computers, and starts at 0 everywhere', asks.length === 1 && /on all computers/.test(asks[0].text) && line().all === 0);
         other.rows[0].printed = 9; sub('Print count').set('Windows-Edge-ab12.json', JSON.stringify(other)); await w.countSync();
         const ownAfter = JSON.parse(txt(sub('Print count').get(me + '.json')));
         check('labels printed after the reset count again; the reset travels in the own file, the own rows stay', line().all === 2 && !!ownAfter.teamResets['cnt-cloud|T01'] && ownAfter.rows.some(r => r.lid === 'cnt-cloud'));
         w.tfSetOption('tfCount', false);
-        check('switched off: the table counts this browser only', !/computers so far/.test($('print-counts').textContent) && w.printCountLines(w.printCounts()).find(l => l.lid === 'cnt-cloud').all === mine);
+        check('switched off: the table counts this browser only', !/computers:/.test($('print-counts').textContent) && w.printCountLines(w.printCounts()).find(l => l.lid === 'cnt-cloud').all === mine);
         w.tfSetOption('tfCount', true);
 
         w.lanProbe = async () => true; $('lan-ip').value = '192.168.9.78'; await w.lanAdd(); await wait(50); await w.teamPrintersRead();
@@ -1495,7 +1707,7 @@ const clickHandler = (name, nth = 0) => {
       check('Remove takes a label out for everyone', w.stockLines().length === 0 && bar.classList.contains('hidden') && JSON.parse(dirS().files.get(me + '.json')).stock['T04|BL'].gone === true);
       w.tfSetOption('tfStock', false);
       w.stockSet('T02|WH', { amount: 3, limit: 5 }); await w.stockSync();
-      check('not shared: the stock stays in this browser', /Only prints from this browser/.test($('stock-table').textContent) && !/T02/.test(dirS().files.get(me + '.json')) && /running low/.test(bar.textContent));
+      check('not shared: the stock stays in this browser', /Counts prints from this browser only/.test($('stock-table').textContent) && !/T02/.test(dirS().files.get(me + '.json')) && /running low/.test(bar.textContent));
       w.tfSetOption('tfStock', true);
       check('the local stock is not mixed into the shared one', w.stockLines().length === 0);
 
@@ -1534,7 +1746,7 @@ const clickHandler = (name, nth = 0) => {
         clip = [...names, 'Print list'].join('\t') + '\n' + [1, 2].map(r => names.map(n => n + r).join('\t') + '\tPrint').join('\n') + ('\n' + '\t'.repeat(names.length)).repeat(198); await press();
         check('the whole sheet copied: only the filled rows, without the Print column', S().lastUsed.paste.rows.length === 2 && JSON.stringify(S().lastUsed.paste.mapping) === JSON.stringify(names) && S().lastUsed.paste.rows[1][0] === names[0] + '2');
         S().lastUsed.paste = null; w.renderPastePane(); const hid = $('paste-tiles').classList.contains('hidden'); w.leaveLinkPaste();
-        check('Other ways brings back the three tiles', hid && !$('paste-tiles').classList.contains('hidden') && $('paste-link').classList.contains('hidden'));
+        check('Other ways brings back the tiles', hid && !$('paste-tiles').classList.contains('hidden') && $('paste-link').classList.contains('hidden'));
         w.eval(`pasteLinkCols = ${JSON.stringify({ code, names })}`); delete w.navigator.clipboard; }
       w.loadPastedText(names.map((n, i) => 'v' + i).join('\t') + '\tPrint'); await wait(80);
       check('rows without a header are matched in the order of the link', JSON.stringify(S().lastUsed.paste.mapping) === JSON.stringify(names) && S().lastUsed.paste.rows.length === 1);
@@ -1545,9 +1757,8 @@ const clickHandler = (name, nth = 0) => {
         Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async v => { if (denied) throw new Error('denied'); clip = v; }, readText: async () => clip } });
         const keepS = t.design?.samples, plain2 = names.find(n => !w.isDateToken(n)); if (t.design) t.design.samples = { [plain2]: 'SECRET-PATIENT' };
         S().lastUsed.single.fields.forEach(x => { x.value = 'SECRET-PATIENT'; });
-        w.renderTemplates(); const btn = [...$('templates-list').querySelectorAll(`[data-tpl-card="${t.id}"] button`)].find(b => /^Copy for AI/.test(b.getAttribute('aria-label')));
-        btn.click(); await wait(100); const text = clip;
-        check('Copy for AI on the design card copies the instructions, without any values', names.every(n => text.includes('- ' + n)) && text.includes(t.name) && !/SECRET/.test(text) && /provider/.test(dlg()) && /check every label/.test(dlg()), text.slice(0, 200)); shut();
+        w.copyForAi(t.id); await wait(100); const text = clip;
+        check('Copy for AI copies the instructions, without any values', names.every(n => text.includes('- ' + n)) && text.includes(t.name) && !/SECRET/.test(text) && /provider/.test(dlg()) && /check every label/.test(dlg()), text.slice(0, 200)); shut();
         if (t.design) t.design.samples = keepS;
         denied = true; clip = ''; await Promise.race([w.copyForAi(t.id), wait(100)]); check('Copy for AI: a blocked clipboard says so', /blocked/.test(dlg()) && !clip); shut(); denied = false;
         const links = text.split('\n').filter(l => /^https?:/.test(l)).map(l => l.slice(l.indexOf('#'))), audits = S().auditLog.length;
@@ -1586,7 +1797,7 @@ const clickHandler = (name, nth = 0) => {
       check('a clone has no code', S().templates.length === n + 1 && !clone.code);
       S().templates = S().templates.filter(x => x !== clone); S().lastUsed.paste = null; w.eval("setPasteStatus('')"); w.save(); w.initPrintTab(); w.renderTemplates(); }
     w.openSettings('templates'); await wait(150);
-    check('every local template has a Share button', [...$('templates-list').querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Share as link or picture').length === S().templates.length && /Add a shared design/.test($('templates-list').textContent));
+    check('every local template has a Share button', [...$('templates-list').querySelectorAll('button')].filter(b => b.textContent === 'Share').length === S().templates.length && /Add a shared design/.test($('templates-list').textContent));
     w.closeSettings(); }
 
   // ── Other fonts: printed as a picture ── (Test Font: made for this test; A is a 1000 × 700 box, B 500 × 700, a 250 × 500, per 1000 units)
@@ -1721,7 +1932,7 @@ const clickHandler = (name, nth = 0) => {
       w.fetch = realFetch; await E("fontStore('readwrite', s => s.delete('Lato Bold'))"); await E('fontsRead')(); E('tmplDirty = false'); }
     let asked = ''; w.askConfirm = async q => { asked = q; return true; };
     await w.dzRemoveFont('Test Font Regular');
-    check('own font removed, the design that uses it is mentioned', /1 design/.test(asked) && !w.eval('PIC_FONTS').has('Test Font Regular') && !(await w.eval("fontStore('readonly', s => s.getAllKeys())")).length, asked);
+    check('own font removed, the design that uses it is mentioned', /1 design/.test(asked) && !w.eval('PIC_FONTS').has('Test Font Regular') && !(await w.eval("fontStore('readonly', s => s.getAllKeys())")).includes('Test Font Regular'), asked);
     S().templates = S().templates.filter(x => x.id !== 'fonttest'); w.save(); }
 
   localStorage.removeItem('lr_server_templates');

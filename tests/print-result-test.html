@@ -73,6 +73,35 @@ function loadApp() {
   const status = () => w.document.getElementById('print-status').textContent;
   const lastAudit = () => S.auditLog[0];
 
+  // 0. Calibration hint: before the first print and after another label height, until printed.
+  { const hint = () => !w.document.getElementById('calibrate-hint').classList.contains('hidden'), t = S.templates.at(-1);
+    S.printedHeights = {}; w.renderLabelType(); const first = hint();
+    labels = make(1); await w.printLabels();
+    check('calibration hint before the first print on a printer, and once after it', first && !hint() && /Calibrate the printer/.test(status()) && S.printedHeights.TST1 === 13, status());
+    await w.printLabels(); check('not again for the same label height', !hint() && !/Calibrate/.test(status()), status());
+    t.labelWidth = 2; w.renderLabelType(); const wider = hint(); t.labelHeight = 1; w.renderLabelType();
+    check('shown for another label height, not for another width', !wider && hint());
+    t.labelWidth = 1; t.labelHeight = 0.5; w.renderLabelType(); check('and gone with the height from before', !hint());
+    const $ = id => w.document.getElementById(id), rowOf = w.document.createElement('div'), btn = cmd => rowOf.querySelector(`[data-cmd=${cmd}]`), lit = cmd => btn(cmd).classList.contains('btn-primary'), said = () => rowOf.querySelector('[data-cmd-status]').textContent, sent = [], fetchApi = w.apiFetch, audits = S.auditLog.length;
+    let answer = { printerStatus: '00', labels: [] };
+    w.apiFetch = async (path, o) => { if (/batchprint/.test(path)) { sent.push(JSON.parse(o.body)); return answer; } return { connected: true }; };
+    rowOf.innerHTML = w.printerActionsHtml('TST1') + w.printerNoteHtml('TST1') + w.printerActionsHtml('TST2') + w.printerNoteHtml('TST2'); w.document.body.append(rowOf);
+    check('Calibrate and Feed stand in the settings, not on the print page, not highlighted without a reason', !$('printer-calibrate') && !lit('calibrate') && !lit('feed'));
+    t.labelHeight = 1; w.renderLabelType(); check('another label height highlights Calibrate only, and only on the chosen printer', lit('calibrate') && !lit('feed') && !rowOf.querySelector('[data-printer-actions=TST2] .btn-primary'));
+    await w.printerCommand('calibrate', 'TST1');
+    check('Calibrate sends ~JC like a label and is done for this height', sent.length === 1 && sent[0].length === 1 && sent[0][0].data === '~JC' && !lit('calibrate') && !hint() && S.printedHeights.TST1 === 25, status());
+    t.labelHeight = 0.5; w.renderLabelType(); await w.printerCommand('calibrate', 'TST1'); sent.length = 0;
+    const types = $('label-type'), was = types.value, loaded = S.loadedLabels; S.loadedLabels = {};
+    types.value = 'T03'; await w.setLabelType(); check('another roll with the same height highlights Feed only', lit('feed') && !lit('calibrate') && !$('feed-hint').classList.contains('hidden'));
+    await w.printerCommand('feed', 'TST1'); check('Feed sends ^PH and is done', sent[0]?.[0].data === '^PH' && !lit('feed') && /Feed sent/.test(said()), said());
+    types.value = was; await w.setLabelType(); w.apiFetch = async path => /status/.test(path) ? { connected: false } : sent.push('no');
+    sent.length = 0; await w.printerCommand('feed', 'TST1'); check('an offline printer gets nothing, Feed stays highlighted', !sent.length && lit('feed') && /offline/.test(said()) && !btn('feed').disabled, said());
+    check('neither is counted nor in the audit log', S.auditLog.length === audits);
+    w.apiFetch = fetchApi; S.loadedLabels = loaded; await w.printLabels(); check('a print ends the highlight', !lit('feed'));
+    w.apiFetch = async (p, o) => { if (/batchprint/.test(p)) { sent.push(p); return answer; } return { connected: true }; }; sent.length = 0; const kept = JSON.stringify(S.printedHeights); await w.printerCommand('calibrate', 'TST2');
+    check('another printer than the chosen one can be calibrated from its row', sent.length === 1 && /TST2/.test(sent[0]) && JSON.stringify(S.printedHeights) === kept); w.apiFetch = fetchApi; rowOf.remove();
+    check('stored heights are checked when loaded', JSON.stringify(w.sanitizePrintedHeights({ TST1: 25, 'a b': 3, X: 'y', Z: -1 })) === '{"TST1":25}'); w.localStorage.removeItem('lr_print_counts'); }
+
   // 1. All labels OK.
   labels = make(3);
   await w.printLabels();
@@ -90,7 +119,7 @@ function loadApp() {
     check('the chosen type and colour are counted separately', row('T03-BL')?.printed === 4 && row('T01').printed === 15 && lastAudit().labelType === 'T03-BL', JSON.stringify(rows()));
     reply = chunk => ({ status: 200, body: { status: 'OK', printerStatus: '01', labels: chunk.map((l, i) => ({ jobID: l.id, status: i < 1 ? 'OK' : 'error' })) } });
     labels = make(3, 4); await w.printLabels(); $('print-range').value = '';
-    check('audit CSV: as many values as column names, type and colour apart', (c => c.length === w.eval('AUDIT_CSV_HEADER').split(',').length && c.slice(-4).join() === 'Type 3,Blue,4,0')(w.auditCsvRow({ ...S.auditLog[1], zpl: [], error: '' }).slice(1, -1).split('","')), w.auditCsvRow({ ...S.auditLog[1], zpl: [] }));
+    check('audit CSV: as many values as column names, type and colour apart', (c => c.length === w.eval('AUDIT_CSV_HEADER').split(',').length && c.slice(-5).join() === 'Type 3,Blue,4,0,25.4 × 12.7 mm')(w.auditCsvRow({ ...S.auditLog[1], zpl: [], error: '' }).slice(1, -1).split('","')), w.auditCsvRow({ ...S.auditLog[1], zpl: [] }));
     check('refused labels are not counted', row('T03-BL').printed === 8 && row('T03-BL').unclear === 0 && lastAudit().printed === 4 && lastAudit().count === 12, JSON.stringify(rows()));
     reply = chunk => ({ status: 200, body: { status: 'OK', printerStatus: '04', labels: chunk.map(l => ({ jobID: l.id, status: 'OK' })) } });
     labels = make(2, 3); await w.printLabels(); $('print-range').value = '';
@@ -101,12 +130,13 @@ function loadApp() {
     w.renderPrintCounts(); const txt = $('print-counts').textContent;
     check('the table shows type, colour and total', /Type 3Blue/.test(txt) && /Total323323/.test(txt.replace(/\s+/g, '')), txt);
     const color = v => { $('label-type').value = v; w.setLabelType(); return [$('label-color').value, $('label-color').selectedOptions[0].textContent].join(); };
-    check('each label starts in its own colour; other labels are not specified', [color('T01'), color('T04'), color('T06'), (S.ownLabels = [{ code: 'LTEST', name: 'Own' }], w.redrawLabelType(), color('LTEST'))].join('|') === 'YE,Yellow|WH,White|GHS,GHS|,Not specified', [color('T01'), color('T04'), color('T06'), color('LTEST')].join('|')); S.ownLabels = [];
+    S.labelColorOf = {}; S.loadedLabels = {}; w.redrawLabelType();
+    check('each label starts in its own colour; other labels are not specified', [color('T01'), color('T03'), (S.ownLabels = [{ code: 'LTEST', name: 'Own' }], w.redrawLabelType(), color('LTEST'))].join('|') === 'YE,Yellow|WH,White|,Not specified', [color('T01'), color('T03'), color('LTEST')].join('|')); S.ownLabels = [];
     check('the own colour has no code of its own, so it counts as one label type', w.labelTypeCode('T01-YE') === 'T01' && w.labelTypeCode('T04-YE') === 'T04-YE' && w.labelTypeCode('other-GHS') === 'other-GHS' && w.labelTypeName('T04') === 'Type 4' && w.labelColorName(w.labelTypeParts('T04').color) === 'White');
     // Remembered colour per type, own colours.
     const pick = async (id, v) => { $(id).value = v; await w.setLabelType(); }, shown = () => $('label-type').value + ':' + $('label-color').selectedOptions[0].textContent;
-    await pick('label-type', 'T04'); await pick('label-color', 'BL'); await pick('label-type', 'T10'); const t10 = shown(); await pick('label-type', 'T04');
-    check('a changed colour comes back with its label type', t10 === 'T10:Yellow' && shown() === 'T04:Blue', t10 + ' ' + shown());
+    await pick('label-type', 'T03'); await pick('label-color', 'BL'); await pick('label-type', 'T01'); const t10 = shown(); await pick('label-type', 'T03');
+    check('a changed colour comes back with its label type', t10 === 'T01:Yellow' && shown() === 'T03:Blue', t10 + ' ' + shown());
     await pick('label-type', 'T01'); await pick('label-color', 'RE'); S.loadedLabels = {}; w.redrawLabelType();
     check('and is suggested for a printer without a choice', w.loadedLabel('TST2', w.currentTemplate()).code === 'T01-RE' && shown() === 'T01:Red', shown());
     await pick('label-color', 'YE'); check('back to the own colour forgets it', !('T01' in S.labelColorOf) && S.loadedLabels.TST1 && shown() === 'T01:Yellow', shown());
@@ -115,6 +145,11 @@ function loadApp() {
     w.askNameAndColor = async () => ({ text: ' <b>Orange</b> ', color: '#ff8800' }); await pick('label-color', 'add');
     const own = S.labelColors[0];
     check('Other colour adds an own colour, shown as text and chosen', S.labelColors.length === 1 && shown() === 'T01:<b>Orange</b>' && !$('label-color').querySelector('b') && S.labelColorOf.T01 === own.code, shown());
+    { const has = (type, c) => w.labelRow(type, type, '').colors.includes(c), all = ['T03', 'T04', 'T06', 'T10'];
+      check('an added colour is in the list of all labels', all.every(x => has(x, own.code)) && w.sizeMenuItems().filter(o => o.colors).every(o => o.colors.includes(own.code)));
+      const name = w.labelColorName('GA'); w.askNameAndColor = async () => ({ text: name, color: '#00ff00' });
+      const before = all.some(x => has(x, 'GA')); await pick('label-color', 'add'); check('also one with the name of a standard colour', !before && shown() === 'T01:' + name && all.every(x => has(x, 'GA')) && !$('label-color-remove').classList.contains('hidden'), shown());
+      await w.removeLabelColor(); check('removed: gone from all lists', !all.some(x => has(x, 'GA')) && !S.addedColors.length); await pick('label-color', own.code); }
     labels = make(2, 3); await w.printLabels(); w.renderPrintCounts();
     check('it is counted on its own', row('T01-' + own.code)?.printed === 6 && /Type 1<b>Orange<\/b>/.test($('print-counts').textContent) && !$('print-counts').querySelector('b'), JSON.stringify(rows()));
     await w.removeLabelColor(); w.renderPrintCounts();
@@ -123,15 +158,41 @@ function loadApp() {
     // Own labels.
     const realText = w.askText, types = () => [...$('label-type').options].map(o => o.value);
     check('Other label… is the last entry, without a plain Other label', types().at(-1) === 'add' && !types().includes('other') && $('label-type').options[types().length - 1].textContent === 'Other label…');
+    { const wait = ms => new Promise(r => setTimeout(r, ms)), row2 = row; await pick('label-type', 'T01'); const btn = $('label-type-btn'); btn.click(); const list = $('size-menu'), item = k => list.querySelector(`[data-key="${k}"]`);
+      check('Change lists the types of this size with picture and colours, no others', /25\.4 × 12\.7 mm/.test(item('T01').textContent) && /#ffe000/.test(item('T01').innerHTML) && /#1f6fd1/.test(item('T03').innerHTML) && !['T02', 'T04', 'T05', 'T10', 'T16', 'T18'].some(item) && item('T01').getAttribute('aria-selected') === 'true' && item('T03').querySelectorAll('.lc-pick').length === 3 && /support@fluics\.com/.test(list.querySelector('a').href) && item('T03').querySelector('[data-on=true]').dataset.color === 'BL' && /Type 3.*Blue/.test(item('T03').getAttribute('aria-label')), list.textContent);
+      item('T03').querySelector('[data-color=WH]').click(); await wait(50);
+      check('one click on a colour chooses type and colour', shown() === 'T03:White' && !$('size-menu') && /Counts as Type 3, White/.test($('label-type-field').textContent) && !!$('label-line-face').querySelector('svg'), shown() + $('label-type-field').textContent);
+      const key = k => w.document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true })); btn.click(); key('ArrowRight'); key('Enter'); await wait(50);
+      check('left and right arrow choose the colour, Enter takes it', shown() === 'T03:Blue', shown());
+      S.loadedLabels = { TST1: { '25x13': 'T04-GHS' } }; w.redrawLabelType(); check('a type of another size is not kept', shown().startsWith('T01:'), shown());
+      const stock = w.stockLines; S.labelColorOf = {}; w.stockLines = () => [{ key: 'T01|BL' }]; check('the only colour in the label stock is suggested', w.loadedLabel('TST9', w.currentTemplate()).code === 'T01-BL'); w.stockLines = () => [{ key: 'T01|BL' }, { key: 'T01|RE' }];
+      check('with several the own colour stays; those in stock come first', w.loadedLabel('TST9', w.currentTemplate()).code === 'T01' && w.eval("labelRow('T01', 'T01', '')").colors.slice(0, 2).join() === 'BL,RE'); w.stockLines = () => [{ key: 'T02|WH' }]; const kept = w.fittingLabelTypes(w.currentTemplate()).includes(2); w.stockLines = stock; check('a type that is not in the shop shows only when it is in the label stock or was printed on', kept && !w.fittingLabelTypes(w.currentTemplate()).includes(2));
+      // Own label sizes.
+      const cur = S.templates.at(-1), size = [cur.labelWidth, cur.labelHeight], code = (a, b) => { cur.labelWidth = a / 25.4; cur.labelHeight = b / 25.4; return w.loadedLabel('TST1', w.currentTemplate()).code; };
+      check('an own size within 1 mm counts as that label, any other as none', code(25, 12) === 'T01' && code(24, 11) === '' && code(40, 20) === '');
+      S.printedHeights = {}; labels = make(2); w.redrawLabelType(); const count = rows().length, dlg = $('label-dialog'); let job = w.printLabels(); for (let i = 0; i < 40 && !dlg.open; i++) await wait(50);
+      const asked = dlg.open && /40 × 20 mm/.test($('label-dialog-text').textContent) && dlg.querySelectorAll('[role=option]').length >= 12 && !dlg.querySelector('[data-key=T05]'); dlg.close(); await job;
+      check('own size: asked before printing, nothing is sent without an answer', asked && rows().length === count && /Not printed: choose/.test(status()) && !w.loadedLabel('TST1', w.currentTemplate()).code, status());
+      job = w.printLabels(); for (let i = 0; i < 40 && !dlg.open; i++) await wait(50); const one = [...dlg.querySelectorAll('[data-key=T04] .lc-pick')].map(d => d.dataset.color).join(); dlg.querySelector('[data-key=T04]').click(); await job;
+      check('a type offers only the colour of the shop', one === 'WH,add', one); check('with an answer it prints and counts under it, with the size in the audit log', row2('T04')?.printed === 2 && lastAudit().labelSize === '40 × 20 mm' && w.loadedLabel('TST1', w.currentTemplate()).from === 'remembered', JSON.stringify(rows()));
+      labels = make(1); await w.printLabels(); check('and is not asked again for this printer and size', !dlg.open && row2('T04').printed === 3);
+      [cur.labelWidth, cur.labelHeight] = size; S.loadedLabels = {}; w.redrawLabelType(); const sizes = S.labelSizes; S.labelSizes = [{ id: 'fb', name: 'Freezer <b>box', w: 472, h: 236, margin: 10 }];
+      btn.click(); $('size-menu').querySelector('[data-key=add]').click(); await wait(50); const rowsOf = () => [...dlg.querySelectorAll('[role=option]')], mineRow = dlg.querySelector('[data-key="size:my:fb"]');
+      check('Other label opens a list with the saved sizes, New label last', dlg.open && !!mineRow?.querySelector('svg') && /40 × 20 mm/.test(mineRow.textContent) && !mineRow.querySelector('b b') && rowsOf().at(-1).dataset.key === 'new' && !$('app-dialog').open);
+      mineRow.querySelector('[data-color=BL]').click(); await wait(50); const made = S.ownLabels.at(-1);
+      check('choosing one counts the prints under its name and colour', made?.name === 'Freezer <b>box' && shown() === made.code + ':Blue' && !!$('label-line-face').querySelector('svg') && /Counts as Freezer <b>box, Blue/.test($('label-line-text').textContent), shown());
+      btn.click(); check('then it stands once in the list', [...$('size-menu').querySelectorAll('[role=option]')].filter(o => /Freezer/.test(o.textContent)).length === 1 && $('size-menu').querySelector('[aria-selected=true]').dataset.key === made.code); btn.click();
+      S.ownLabels = []; S.labelSizes = sizes; S.loadedLabels = {}; S.labelColorOf = {}; w.redrawLabelType(); await pick('label-type', 'T01'); }
+    const chooser = w.chooseOtherLabel; w.chooseOtherLabel = async () => ['new'];   // New label… in the window
     w.askText = async () => null; await pick('label-type', 'add');
     check('Other label cancelled: nothing changes', shown() === 'T01:Yellow' && !S.ownLabels.length, shown());
     w.askText = async () => ' <i>Brady 25 mm</i> '; await pick('label-type', 'add'); const mine = S.ownLabels[0];
     check('Other label adds an own label, shown as text and chosen', S.ownLabels.length === 1 && shown() === mine.code + ':Not specified' && $('label-type').selectedOptions[0].textContent === '<i>Brady 25 mm</i>' && w.loadedLabel('TST1', w.currentTemplate()).code === mine.code, shown());
     labels = make(2, 3); await w.printLabels(); await pick('label-color', 'BL'); labels = make(1); await w.printLabels(); w.renderPrintCounts();
     check('own labels are counted on their own, by colour', row(mine.code)?.printed === 6 && row(mine.code + '-BL')?.printed === 1 && /<i>Brady 25 mm<\/i>Blue/.test($('print-counts').textContent) && !$('print-counts').querySelector('i'), JSON.stringify(rows()));
-    await pick('label-type', 'T04'); await pick('label-type', 'add');
+    await pick('label-type', 'T03'); await pick('label-type', 'add');
     check('the same name again chooses the same label, with its colour', S.ownLabels.length === 1 && shown() === mine.code + ':Blue', shown());
-    w.askText = async () => 'type 4'; await pick('label-type', 'add'); check('the name of a FLUICS type chooses that type', S.ownLabels.length === 1 && shown().startsWith('T04:'), shown());
+    w.askText = async () => 'type 3'; await pick('label-type', 'add'); check('the name of a FLUICS type chooses that type', S.ownLabels.length === 1 && shown().startsWith('T03:'), shown());
     { const url = w.URL.createObjectURL, click = w.HTMLAnchorElement.prototype.click; let blob; w.URL.createObjectURL = b => { blob = b; return 'blob:x'; }; w.HTMLAnchorElement.prototype.click = () => {};
       w.exportState('share'); w.URL.createObjectURL = url; w.HTMLAnchorElement.prototype.click = click;
       check('own labels travel with an export', JSON.parse(await blob.text()).ownLabels?.[0].code === mine.code); }
@@ -191,6 +252,12 @@ function loadApp() {
   let asked = '';
   w.askConfirm = async m => { asked = m; return false; };
   await w.printLabels();
+  {   // the 3D simulator reads the ZPL that is sent: an inverted picture on an inverted box is white, as in the preview and in print
+    const zpl = '^PW420^FO319,0^FR^GB93,150,93,B,0^FS^FO340,40^FR^GFA,8,8,1,:FFFFFFFFFFFFFFFF^FS^FO20,20^FR^GFA,8,8,1,FFFFFFFFFFFFFFFF^FS'.replace(':F', 'F'), d = await w.p3dDots({ labelWidth: 1.4, labelHeight: 0.5, zpl }, zpl);
+    const row = Math.ceil(d.w / 8), black = (x, y) => !(d.bits[y * row + (x >> 3)] & (128 >> (x & 7)));
+    check('simulator: inverted pictures are white on black and black on white', black(330, 20) && !black(343, 43) && black(350, 43) && black(23, 23) && !black(40, 23));
+    check('a Type 12 label has its rectangle against the circle', /<rect x="130" width="283"/.test(w.labelPicture(w.eval('DZ_PRESETS').s24x13c)));
+  }
   check('printer problem before printing is asked about', requests.length === 0 && /labels are empty or jammed/.test(asked) && /Not printed/.test(status()), status());
   w.askConfirm = async () => true;
 
@@ -384,6 +451,37 @@ function loadApp() {
   check('shared export has no pasted table, the backup has it', !('paste' in share.lastUsed) && 'pasteMemory' in share.lastUsed && backup.lastUsed.paste && backup.lastUsed.paste.rows.length === 1);
   check('private backup has the key and the audit log', backup.settings.apiKey === 'test-key' && Array.isArray(backup.auditLog) && /PRIVATE-backup/.test(files[1].name));
 
+  // 9b. Usage counting: only on studio.fluics.com with a measurement ID, only after a Yes, only route, mode and version. Nothing here reaches Google: the frame is replaced by a stand-in.
+  { const $ = id => w.document.getElementById(id), KEY = 'lr_usage', keepHere = w.usageHere, keepLid = ps.value, counted = [], frame = () => w.document.querySelector('iframe[src^="usage.html"], iframe[data-usage-test]');
+    const shown = () => !$('usage-ask').classList.contains('hidden'), print = async () => { labels = make(2); await w.printLabels(); $('print-range').value = ''; };
+    const ok = chunk => ({ status: 200, body: { status: 'OK', labels: chunk.map(l => ({ jobID: l.id, status: 'OK' })) } }), until = async t => { for (let n = 0; n < 60 && !t(); n++) await new Promise(r => setTimeout(r, 50)); };
+    const STAND_IN = "<script>onmessage = e => parent.postMessage({ stand: e.data }, '*'); let a = []; for (const f of [() => localStorage.length, () => document.cookie, () => parent.document.title]) { try { f(); a.push('open'); } catch { a.push('shut'); } } parent.postMessage({ reach: a.join() }, '*'); parent.postMessage({ usage: 'ready' }, '*');<\/script>";
+    const append = w.document.body.append; let sandbox = '', reach = '', dead = false;
+    w.document.body.append = function (el) { if (el.tagName === 'IFRAME' && el.getAttribute('src') === 'usage.html') { sandbox = el.getAttribute('sandbox'); el.removeAttribute('src'); el.dataset.usageTest = '1'; if (!dead) el.srcdoc = STAND_IN; } return append.call(this, el); };
+    w.addEventListener('message', e => { if (e.data?.stand) counted.push(e.data.stand); if (e.data?.reach) reach = e.data.reach; });
+    w.localStorage.removeItem(KEY); reply = ok;
+    check('usage: without a measurement ID or on another address it is off', w.eval('USAGE_ID') !== '' || !w.usageHere());
+    await print(); check('usage: a copy on another address never asks and never counts', !shown() && !frame());
+    w.usageHere = () => true;
+    await print(); check('usage: asked after the first print, no Google frame before the answer', shown() && !frame() && !w.localStorage.getItem(KEY));
+    await print(); check('usage: no answer means no', !frame());
+    const [no, yes] = $('usage-ask').querySelectorAll('[data-usage-answer]'); check('usage: Yes and No look the same', yes.className === no.className && yes.offsetHeight === no.offsetHeight);
+    no.click(); await print(); check('usage: after No there is no frame and it is not asked again', !shown() && !frame() && w.usageChoice() === 'no');
+    w.openSettings('general'); check('usage: the switch in Settings shows No', !$('usage-on').checked && !$('usage-on').disabled);
+    $('usage-on').click(); check('usage: a Yes alone does not load Google, only a print job does', !frame()); w.closeSettings(); await print(); await until(() => counted.length);
+    check('usage: after Yes one message per job, exactly route, mode and version', counted.length === 1 && JSON.stringify(counted[0]) === JSON.stringify({ id: w.eval('USAGE_ID'), route: 'cloud', mode: w.eval('USAGE_MODES[printMode]'), version: w.eval('APP_VERSION') }), JSON.stringify(counted));
+    check('usage: the frame is sandboxed and cannot reach app, storage or cookies', sandbox === 'allow-scripts' && reach === 'shut,shut,shut', sandbox + ' ' + reach);
+    counted.length = 0; for (const m of ['paste', 'batch', 'bundle']) w.countUsage('usb', m); await until(() => counted.length > 2);
+    check('usage: table, batch and bundle are counted as such, in one frame', counted.map(c => c.mode).join() === 'table,batch,bundle' && w.document.querySelectorAll('iframe[data-usage-test]').length === 1, JSON.stringify(counted));
+    counted.length = 0; reply = chunk => ({ status: 200, body: { status: 'OK', labels: chunk.map(l => ({ jobID: l.id, status: 'error' })) } }); await print(); await new Promise(r => setTimeout(r, 200));
+    check('usage: a job without any printed label is not counted', !counted.length);
+    { const keep3d = [w.p3dReady, w.p3dPrint, w.is3dLid]; w.is3dLid = () => true; w.p3dReady = async () => null; w.p3dPrint = async () => ({ details: 'handed to the 3D printer' }); reply = ok; counted.length = 0; await print(); await until(() => counted.length);
+      check('usage: a print on the 3D simulator is counted as simulator', counted.length === 1 && counted[0].route === 'simulator', JSON.stringify(counted)); [w.p3dReady, w.p3dPrint, w.is3dLid] = keep3d; counted.length = 0; }
+    w.openSettings('general'); $('usage-on').click(); w.closeSettings(); check('usage: switched off in Settings, the frame is gone at once', !frame());
+    reply = ok; await print(); check('usage: switched off, nothing is sent', !counted.length && !frame());
+    dead = true; w.setUsageCounting(true); await print(); check('usage: printing succeeds when Google cannot be reached', /2 labels printed/.test(status()) && !counted.length, status());
+    w.setUsageCounting(false); w.localStorage.setItem(KEY, JSON.stringify({ choice: 'yes', asked: 0 })); check('usage: a Yes to an older question does not count', w.usageChoice() === '');
+    w.localStorage.removeItem(KEY); delete w.document.body.append; w.usageHere = keepHere; ps.value = keepLid; $('usage-ask').classList.add('hidden'); }
   // 10. Importing a shared file keeps this browser's key and audit log.
   const auditBefore = S.auditLog.length;
   w.importState(new w.File([JSON.stringify(share)], 'shared.json', { type: 'application/json' }));

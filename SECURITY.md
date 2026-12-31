@@ -16,4 +16,4 @@ We reply as soon as we can, keep you informed while we work on a fix, and credit
 
 ## Scope
 
-This repository: `index.html`, the tools and the tests. PRINT Studio has no server of its own; settings, API key and audit log stay in the user's browser. Issues with the FLUICS PRINT API or the printers can go to the same address.
+This repository: `index.html`, `usage.html`, the tools and the tests. Settings, API key and audit log stay in the user's browser. PRINT Studio has no server of its own. Google Analytics is loaded only on studio.fluics.com, only after the user agreed, and only in the sandboxed frame `usage.html`, which receives route, print mode and app version of a print job. Issues with the FLUICS PRINT API or the printers can go to the same address.

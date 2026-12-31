@@ -14,13 +14,15 @@ Optional: import `examples/print-studio-config-example.json` (gear icon, General
 
 Everything you configure (Cloud Print Access Key, templates, bundles, audit log) is stored only in this browser on this device. **Export** saves the setup to share with others, without the key, the audit log, entered values and notes. **Private backup** contains all of them: keep it private.
 
+On studio.fluics.com, PRINT Studio asks once whether FLUICS may count print jobs with Google Analytics (USB, network, cloud or 3D simulator; print mode; app version). Without a Yes nothing is sent, and a downloaded copy never counts. Google Analytics runs in a sandboxed frame, [usage.html](usage.html), that cannot reach labels, settings or the key.
+
 The Cloud Print Access Key is only sent to print-api.fluics.com. If you open the downloaded file directly, other HTML files on your computer can read the browser storage in Chrome and Edge; with a key, use a web server or https://studio.fluics.com/print/index.html.
 
 ## Supported browsers
 
 Current versions of Chrome, Edge, Firefox and Safari, on computers, phones and tablets. These features need Chrome or Edge:
 
-- printing to a network printer (tested with the FLUICS RT230 on Mac, Windows and Android; experimental with non-FLUICS printers). Safari on a Mac can print to one by its IP address, but not search for it.
+- printing to a network printer (tested with the FLUICS FP230 on Mac, Windows and Android; other ZPL printers may work too). Safari on a Mac can print to one by its IP address, but not search for it.
 - USB printing (Mac, Linux, ChromeOS, Android with a USB-OTG cable)
 - the team folder for sharing designs
 
