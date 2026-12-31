@@ -466,7 +466,7 @@ const clickHandler = (name, nth = 0) => {
     check('CONNECT has a Learn more link', [...$('shop-connect').querySelectorAll('a')].some(a => /Learn more about FLUICS CONNECT/.test(a.textContent) && a.href === 'https://fluics.com/'));
     const bad = w.sanitizeShop({ products: [{ name: 'x', url: 'javascript:alert(1)' }, { name: 'ok', url: 'https://fluics.com/p/', image: 'http://x/y.png', price: '1<b>' }] });
     check('feed data: only https links and pictures, plain prices', bad.products.length === 1 && bad.products[0].image === '' && bad.products[0].price === ''); }
-  check('name hint: a type that no longer fits the size gets a corrected name', w.suggestedName('Type 4 Labels (x)', { w: 300, h: 150 }) === 'Type 1 Labels (x)' && w.suggestedName('Type 4 Labels', { w: 600, h: 300 }) === '' && w.suggestedName('Freezer box', { w: 300, h: 150 }) === '' && w.suggestedName('Type 4', { w: 333, h: 150 }) === '');
+  check('name hint: a type that no longer fits the size gets a corrected name', w.suggestedName('Type 4 Labels (x)', { w: 300, h: 150 }) === 'Type 1 Labels (x)' && w.suggestedName('Type 4 Labels', { w: 600, h: 300 }) === '' && w.suggestedName('50.8 × 25.4 mm (Type 4), 31Dec26', { w: 300, h: 150 }) === '25.4 × 12.7 mm (Type 1), 31Dec26' && w.suggestedName('Freezer box', { w: 300, h: 150 }) === '' && w.suggestedName('Type 4', { w: 333, h: 150 }) === '');
   { w.setPrintMode('bundle'); await wait(200);
     const b = w.currentBundle();
     check('bundle shared values: fixed placeholder names like Batch Print, no + Row or ×', !!$('bundle-rows').querySelector('.field-token') && !$('bundle-rows').querySelector('select.font-mono') && !$('bundle-rows').querySelector('[title="Remove row"]'));
@@ -763,11 +763,18 @@ const clickHandler = (name, nth = 0) => {
     btn.click(); check('the button opens the list with every printer, and closes it', !hidden('cloud-printers') && $('printers-list').querySelectorAll('.list-row').length === 9 && btn.textContent === 'Hide printers'); btn.click(); check('hidden again', hidden('cloud-printers'));
     many(3); check('3 printers are shown without a button', hidden('cloud-all') && !hidden('cloud-printers'));
     w.eval('cloudAll = false'); w.__was = was; w.eval('printers = window.__was'); w.renderPrinters(); }
+  // The simulator box: only where its file is, or while the simulator is in the list.
+  { const f = w.fetch, was = w.eval('p3dThere'), had = S().printer3d, hidden = () => $('sim-card').classList.contains('hidden'); let there = false;
+    w.fetch = (u, o) => String(u) === 'printer-3d.html' ? Promise.resolve({ ok: there }) : f.call(w, u, o);
+    S().printer3d = false; w.eval('p3dThere = false'); await w.p3dLook(); check('without its file there is no Simulator box', hidden() && !w.p3dOffered());
+    S().printer3d = true; w.p3dBox(); check('a simulator in the list keeps its box, so it can be removed', !hidden());
+    S().printer3d = false; there = true; await w.p3dLook(); check('with the file the box is there', !hidden());
+    w.fetch = f; w.eval('p3dThere = ' + was); S().printer3d = had; w.p3dBox(); }
   // A new label has a name at once: type or size and date; it follows the size until the user writes one.
   { const name = () => $('m-tname2').value, day = w.formatDate(w.todayIso(), w.dateFmt()), mm = S().settings.unit === 'mm', n = S().templates.length;
     w.eval('tmplDirty = false'); w.startLabel('s25x13'); await wait(80);
-    check('a new label is named by type and date, the name does not wait for typing', new RegExp('^Type \\d+, ').test(name()) && name().endsWith(day) && w.document.activeElement?.dataset?.dzAdd === 'text' && !w.eval('tmplDirty'), name());
-    w.dzPreset('s51x25'); await wait(50); const other = name(); check('the proposed name follows another size', other !== 'Type 1, ' + day && /^Type (4|10|17), /.test(other), other);
+    check('a new label is named by size, type and date, the name does not wait for typing', /^25\.4 × 12\.7 mm \(Type \d+\), /.test(name()) && name().endsWith(day) && w.document.activeElement?.dataset?.dzAdd === 'text' && !w.eval('tmplDirty'), name());
+    w.dzPreset('s51x25'); await wait(50); const other = name(); check('the proposed name follows another size', /^50\.8 × 25\.4 mm \(Type (4|10|17)\), /.test(other) && other.endsWith(day), other);
     w.dzPreset('own'); w.dzOwn('w', mm ? '40' : '1.575'); w.dzOwn('h', mm ? '20' : '0.787'); await wait(50); check('an own size gives the size', /^40(\.\d)? × 20(\.\d)? mm, /.test(name()), name());
     $('m-tname2').value = 'My tube'; w.dzNameChanged(); w.dzPreset('s25x13'); await wait(50); check('a name the user wrote stays', name() === 'My tube', name());
     $('m-tname2').value = ''; w.dzNameChanged(); w.renderDz(); check('an emptied name is not filled again', name() === '');
